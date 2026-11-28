@@ -132,3 +132,29 @@ export async function getSpendingPlanTransactions(
     [planId],
   );
 }
+
+// The rows getCategorySpendByMonth sums for one category and month, newest first, capped at `limit`.
+export async function getCategoryMonthTransactions(
+  db: SQLiteDatabase,
+  categoryId: string,
+  dateFrom: string,
+  dateTo: string,
+  limit: number,
+): Promise<Transaction[]> {
+  return db.getAllAsync<Transaction>(
+    `SELECT transaction_row.*
+       FROM transactions transaction_row
+       JOIN accounts account_row ON account_row.id = transaction_row.account_id
+      WHERE transaction_row.category_id = ?
+        AND transaction_row.type IN ('expense', 'income')
+        AND transaction_row.transaction_date >= ?
+        AND transaction_row.transaction_date <= ?
+        AND (${REPORTING_SIGN_SQL.out}) <> 0
+      ORDER BY transaction_row.transaction_date DESC,
+               transaction_row.transaction_time DESC,
+               transaction_row.created_at DESC,
+               transaction_row.id DESC
+      LIMIT ?`,
+    [categoryId, dateFrom, dateTo, limit],
+  );
+}
