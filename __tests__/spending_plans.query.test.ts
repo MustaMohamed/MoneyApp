@@ -207,6 +207,34 @@ describe('spending plan query file', () => {
     expect(await loadPlans('2026-07')).toEqual([]);
   });
 
+  it('MA-335: deleting a plan leaves no spending_plan_categories row for it', async () => {
+    await savePlan(
+      {
+        id: 'plan_trip',
+        name: 'Trip',
+        start_date: '2026-07-18',
+        end_date: '2026-07-21',
+        total_amount: 8000,
+        created_at: NOW,
+        updated_at: NOW,
+      },
+      [
+        { plan_id: 'plan_trip', category_id: 'cat_plan_food', allocated_amount: 3000 },
+        { plan_id: 'plan_trip', category_id: 'cat_plan_travel', allocated_amount: 2000 },
+      ],
+    );
+    expect(
+      realDb.prepare("SELECT * FROM spending_plan_categories WHERE plan_id = 'plan_trip'").all(),
+    ).toHaveLength(2);
+
+    await deleteSpendingPlan(db, 'plan_trip');
+
+    expect(
+      realDb.prepare("SELECT * FROM spending_plan_categories WHERE plan_id = 'plan_trip'").all(),
+    ).toEqual([]);
+    expect(realDb.prepare("SELECT * FROM spending_plans WHERE id = 'plan_trip'").all()).toEqual([]);
+  });
+
   it('allows a category to be deleted and removes its plan assignments', async () => {
     realDb
       .prepare(

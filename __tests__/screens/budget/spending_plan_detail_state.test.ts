@@ -18,11 +18,17 @@ describe('useSpendingPlanDetailState', () => {
       activeId: 'plan-1',
       status: 'ready',
       refreshError: false,
+      removeOpen: false,
+      removeBusy: false,
+      removeFailed: false,
     });
     expect(entryOf('owner-b')).toEqual({
       activeId: 'plan-2',
       status: 'firstLoadError',
       refreshError: false,
+      removeOpen: false,
+      removeBusy: false,
+      removeFailed: false,
     });
   });
 
@@ -65,4 +71,178 @@ describe('useSpendingPlanDetailState', () => {
     expect(entryOf('owner-a').status).toBe('firstLoadError');
     expect(entryOf('owner-a').refreshError).toBe(false);
   });
+});
+
+describe('useSpendingPlanDetailState Remove dialog flags (MA-335)', () => {
+  const flagsOf = (owner: string) => {
+    const { removeOpen, removeBusy, removeFailed } = entryOf(owner);
+    return { removeOpen, removeBusy, removeFailed };
+  };
+
+  beforeEach(() => {
+    useSpendingPlanDetailState.getState().beginLoad('owner-a', 'plan-1', false);
+    useSpendingPlanDetailState.getState().resolve('owner-a', 'plan-1');
+  });
+
+  it('a new entry starts with the dialog closed, idle and not failed', () => {
+    expect(flagsOf('owner-a')).toEqual({
+      removeOpen: false,
+      removeBusy: false,
+      removeFailed: false,
+    });
+  });
+
+  it('open, begin, fail leaves the entry open and failed, not busy', () => {
+    const { openRemove, beginRemove, failRemove } = useSpendingPlanDetailState.getState();
+
+    openRemove('owner-a');
+    expect(flagsOf('owner-a')).toEqual({
+      removeOpen: true,
+      removeBusy: false,
+      removeFailed: false,
+    });
+    beginRemove('owner-a');
+    expect(flagsOf('owner-a')).toEqual({ removeOpen: true, removeBusy: true, removeFailed: false });
+    failRemove('owner-a');
+
+    expect(flagsOf('owner-a')).toEqual({ removeOpen: true, removeBusy: false, removeFailed: true });
+  });
+
+  it('opening again after a failure clears the failure', () => {
+    const { openRemove, beginRemove, failRemove } = useSpendingPlanDetailState.getState();
+    openRemove('owner-a');
+    beginRemove('owner-a');
+    failRemove('owner-a');
+
+    openRemove('owner-a');
+
+    expect(flagsOf('owner-a')).toEqual({
+      removeOpen: true,
+      removeBusy: false,
+      removeFailed: false,
+    });
+  });
+
+  it('cancel closes an idle dialog and clears its failure', () => {
+    const { openRemove, beginRemove, failRemove, cancelRemove } =
+      useSpendingPlanDetailState.getState();
+    openRemove('owner-a');
+    beginRemove('owner-a');
+    failRemove('owner-a');
+
+    cancelRemove('owner-a');
+
+    expect(flagsOf('owner-a')).toEqual({
+      removeOpen: false,
+      removeBusy: false,
+      removeFailed: false,
+    });
+  });
+
+  it('cancel while busy changes nothing', () => {
+    const { openRemove, beginRemove, cancelRemove } = useSpendingPlanDetailState.getState();
+    openRemove('owner-a');
+    beginRemove('owner-a');
+    const before = entryOf('owner-a');
+
+    cancelRemove('owner-a');
+
+    expect(entryOf('owner-a')).toEqual(before);
+    expect(flagsOf('owner-a')).toEqual({ removeOpen: true, removeBusy: true, removeFailed: false });
+  });
+
+  it('succeed closes the dialog and ends busy', () => {
+    const { openRemove, beginRemove, succeedRemove } = useSpendingPlanDetailState.getState();
+    openRemove('owner-a');
+    beginRemove('owner-a');
+
+    succeedRemove('owner-a');
+
+    expect(flagsOf('owner-a')).toEqual({
+      removeOpen: false,
+      removeBusy: false,
+      removeFailed: false,
+    });
+  });
+
+  it('a beginLoad for the same plan with the dialog open and failed keeps both', () => {
+    const { openRemove, beginRemove, failRemove, beginLoad } =
+      useSpendingPlanDetailState.getState();
+    openRemove('owner-a');
+    beginRemove('owner-a');
+    failRemove('owner-a');
+
+    beginLoad('owner-a', 'plan-1', true);
+
+    expect(flagsOf('owner-a')).toEqual({ removeOpen: true, removeBusy: false, removeFailed: true });
+  });
+
+  it('a beginLoad for the same plan while busy keeps the dialog open and busy', () => {
+    const { openRemove, beginRemove, beginLoad } = useSpendingPlanDetailState.getState();
+    openRemove('owner-a');
+    beginRemove('owner-a');
+
+    beginLoad('owner-a', 'plan-1', true);
+
+    expect(flagsOf('owner-a')).toEqual({ removeOpen: true, removeBusy: true, removeFailed: false });
+  });
+
+  it('a beginLoad for another plan clears the flags', () => {
+    const { openRemove, beginRemove, failRemove, beginLoad } =
+      useSpendingPlanDetailState.getState();
+    openRemove('owner-a');
+    beginRemove('owner-a');
+    failRemove('owner-a');
+
+    beginLoad('owner-a', 'plan-2', false);
+
+    expect(flagsOf('owner-a')).toEqual({
+      removeOpen: false,
+      removeBusy: false,
+      removeFailed: false,
+    });
+  });
+
+  it('resolve and failLoad keep the flags', () => {
+    const { openRemove, beginRemove, failRemove, beginLoad, resolve, failLoad } =
+      useSpendingPlanDetailState.getState();
+    openRemove('owner-a');
+    beginRemove('owner-a');
+    failRemove('owner-a');
+    beginLoad('owner-a', 'plan-1', true);
+
+    failLoad('owner-a', 'plan-1', true);
+    expect(flagsOf('owner-a')).toEqual({ removeOpen: true, removeBusy: false, removeFailed: true });
+    resolve('owner-a', 'plan-1');
+
+    expect(flagsOf('owner-a')).toEqual({ removeOpen: true, removeBusy: false, removeFailed: true });
+  });
+
+  it("two owners' flags stay apart", () => {
+    const { beginLoad, openRemove, beginRemove, failRemove } =
+      useSpendingPlanDetailState.getState();
+    beginLoad('owner-b', 'plan-1', false);
+
+    openRemove('owner-a');
+    beginRemove('owner-a');
+    failRemove('owner-a');
+
+    expect(flagsOf('owner-a')).toEqual({ removeOpen: true, removeBusy: false, removeFailed: true });
+    expect(flagsOf('owner-b')).toEqual({
+      removeOpen: false,
+      removeBusy: false,
+      removeFailed: false,
+    });
+  });
+
+  it.each(['openRemove', 'cancelRemove', 'beginRemove', 'failRemove', 'succeedRemove'] as const)(
+    '%s on a released owner leaves entries empty',
+    (action) => {
+      useSpendingPlanDetailState.getState().release('owner-a');
+
+      useSpendingPlanDetailState.getState()[action]('owner-a');
+
+      expect(useSpendingPlanDetailState.getState().entries).toEqual({});
+    },
+  );
 });
