@@ -13,6 +13,7 @@ import {
 } from '@/modules/budget/database/budget_month_profiles';
 import {
   getBudgetSpendByMonth,
+  getCategoryMonthTransactions,
   getCategorySpendByMonth,
   getSpendingPlanSpend,
   getSpendingPlanTransactions,
@@ -48,6 +49,9 @@ import { getCategoriesByType } from '@/modules/categories/database/categories';
 import type { Transaction } from '@/modules/transactions/entities/transaction.entity';
 import { roundMoney } from '@/utils/money';
 import { spendingPlanInputSchema, type SpendingPlanInput } from '@/utils/schemas/budget.schema';
+import { lastDayOfMonth, toIsoDay } from '@/utils/year_month';
+
+export const CATEGORY_SPENDING_ROW_LIMIT = 10;
 
 export function currentYearMonth(now: Date = new Date()): string {
   return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
@@ -82,6 +86,7 @@ export interface IBudgetRepository {
   copyLimitsToMonth(sourceMonth: string, targetMonth: string, categoryIds: string[]): Promise<void>;
   getSpendByMonth(yearMonths: string[]): Promise<Record<string, Record<string, number>>>;
   getSpendByBudget(yearMonths: string[]): Promise<Record<string, number>>;
+  getCategoryMonthTransactions(categoryId: string, yearMonth: string): Promise<Transaction[]>;
   getSpendingPlansForMonth(yearMonth: string): Promise<SpendingPlansForMonthResult>;
   getSpendingPlanDetails(id: string): Promise<SpendingPlanDetailsResult | undefined>;
   setSpendingPlan(input: SetSpendingPlanInput): Promise<void>;
@@ -419,6 +424,20 @@ export class BudgetRepository implements IBudgetRepository {
   async getSpendByBudget(yearMonths: string[]): Promise<Record<string, number>> {
     const db = await getDb();
     return getBudgetSpendByMonth(db, yearMonths);
+  }
+
+  async getCategoryMonthTransactions(
+    categoryId: string,
+    yearMonth: string,
+  ): Promise<Transaction[]> {
+    const db = await getDb();
+    return getCategoryMonthTransactions(
+      db,
+      categoryId,
+      toIsoDay(yearMonth, 1),
+      toIsoDay(yearMonth, lastDayOfMonth(yearMonth)),
+      CATEGORY_SPENDING_ROW_LIMIT,
+    );
   }
 
   async getSpendingPlansForMonth(yearMonth: string): Promise<SpendingPlansForMonthResult> {

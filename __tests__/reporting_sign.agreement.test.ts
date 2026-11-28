@@ -2,6 +2,7 @@ import { AccountType, Currency, TransactionType } from '@/constants/enums';
 import type { Account } from '@/modules/accounts/entities/account.entity';
 import {
   getBudgetSpendByMonth,
+  getCategoryMonthTransactions,
   getCategorySpendByMonth,
   getSpendingPlanSpend,
   getSpendingPlanTransactions,
@@ -328,6 +329,27 @@ describe('every query on the reporting sign agrees with the domain classifier', 
     ).map((entry) => entry.row.id);
 
     const rows = await getSpendingPlanTransactions(db, PLAN.id);
+
+    expect(expectedIds.length).toBeGreaterThan(0);
+    expect(new Set(rows.map((row) => row.id))).toEqual(new Set(expectedIds));
+    expect(rows).toHaveLength(expectedIds.length);
+  });
+
+  it('category month transactions', async () => {
+    const expectedIds = FOLDED.filter(
+      (entry) =>
+        entry.row.category_id === FOOD &&
+        entry.row.transaction_date.startsWith(`${MONTH}-`) &&
+        entry.effect.spendingEgp !== 0,
+    ).map((entry) => entry.row.id);
+
+    const rows = await getCategoryMonthTransactions(
+      db,
+      FOOD,
+      '2026-05-01',
+      '2026-05-31',
+      TRANSACTIONS.length,
+    );
 
     expect(expectedIds.length).toBeGreaterThan(0);
     expect(new Set(rows.map((row) => row.id))).toEqual(new Set(expectedIds));
