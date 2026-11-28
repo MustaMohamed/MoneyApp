@@ -1,7 +1,10 @@
 import Database from 'better-sqlite3';
 
 import { MIGRATIONS } from '@/database/migrations';
-import { BudgetRepository } from '@/modules/budget/repositories/budget.repository';
+import {
+  BudgetRepository,
+  CATEGORY_SPENDING_ROW_LIMIT,
+} from '@/modules/budget/repositories/budget.repository';
 import { bridgeBetterSQLite, getExpoSQLiteTestDatabase } from '@/test_helpers/sqlite';
 
 const sqlite = getExpoSQLiteTestDatabase();
@@ -60,6 +63,7 @@ describe('BudgetRepository.getCategoryMonthTransactions', () => {
 
     const rows = await repo.getCategoryMonthTransactions('cat_food', '2028-02');
 
+    expect(rows).toHaveLength(CATEGORY_SPENDING_ROW_LIMIT);
     expect(rows.map((row) => row.id)).toEqual([
       'feb_29',
       'feb_10',

@@ -3,6 +3,12 @@ import type { SQLiteDatabase } from 'expo-sqlite';
 import { REPORTING_SIGN_SQL } from '@/modules/transactions/database/reporting_sign';
 import type { Transaction } from '@/modules/transactions/entities/transaction.entity';
 
+// The transactions list's order, qualified for queries that join accounts.
+const TRANSACTION_ROW_LIST_ORDER = `transaction_row.transaction_date DESC,
+               transaction_row.transaction_time DESC,
+               transaction_row.created_at DESC,
+               transaction_row.id DESC`;
+
 // Net spend per (category, month).
 export async function getCategorySpendByMonth(
   db: SQLiteDatabase,
@@ -125,10 +131,7 @@ export async function getSpendingPlanTransactions(
        JOIN accounts account_row ON account_row.id = transaction_row.account_id
       WHERE plan.id = ?
         AND (${REPORTING_SIGN_SQL.out}) <> 0
-      ORDER BY transaction_row.transaction_date DESC,
-               transaction_row.transaction_time DESC,
-               transaction_row.created_at DESC,
-               transaction_row.id DESC`,
+      ORDER BY ${TRANSACTION_ROW_LIST_ORDER}`,
     [planId],
   );
 }
@@ -141,19 +144,17 @@ export async function getCategoryMonthTransactions(
   dateTo: string,
   limit: number,
 ): Promise<Transaction[]> {
+  // Unary + keeps the read on idx_transactions_date: with no ANALYZE, SQLite prefers an equality index.
   return db.getAllAsync<Transaction>(
     `SELECT transaction_row.*
        FROM transactions transaction_row
        JOIN accounts account_row ON account_row.id = transaction_row.account_id
-      WHERE transaction_row.category_id = ?
-        AND transaction_row.type IN ('expense', 'income')
+      WHERE +transaction_row.category_id = ?
+        AND +transaction_row.type IN ('expense', 'income')
         AND transaction_row.transaction_date >= ?
         AND transaction_row.transaction_date <= ?
         AND (${REPORTING_SIGN_SQL.out}) <> 0
-      ORDER BY transaction_row.transaction_date DESC,
-               transaction_row.transaction_time DESC,
-               transaction_row.created_at DESC,
-               transaction_row.id DESC
+      ORDER BY ${TRANSACTION_ROW_LIST_ORDER}
       LIMIT ?`,
     [categoryId, dateFrom, dateTo, limit],
   );

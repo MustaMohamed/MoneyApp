@@ -88,14 +88,41 @@ describe('createCategorySpendingStore', () => {
     const store = createCategorySpendingStore({ getCategoryMonthTransactions: repo.read });
 
     const first = store.getState().ensure(input());
-    await store.getState().ensure(input());
+    const duplicate = store.getState().ensure(input());
     expect(repo.read).toHaveBeenCalledTimes(1);
 
     repo.next().resolve(rows('tx_a'));
-    await first;
+    await Promise.all([first, duplicate]);
     await store.getState().ensure(input());
 
     expect(repo.read).toHaveBeenCalledTimes(1);
+    expect(store.getState().status).toBe('ready');
+    expect(ids(store.getState().transactions)).toEqual(['tx_a']);
+  });
+
+  it('settles a same-key ensure during loading with the read it joined', async () => {
+    const repo = queuedRepository();
+    const store = createCategorySpendingStore({ getCategoryMonthTransactions: repo.read });
+    void store.getState().ensure(input());
+
+    const joined = store.getState().ensure(input());
+    repo.next().resolve(rows('tx_a'));
+    await joined;
+
+    expect(store.getState().status).toBe('ready');
+    expect(ids(store.getState().transactions)).toEqual(['tx_a']);
+  });
+
+  it('makes no second read on a same-key retry during loading', async () => {
+    const repo = queuedRepository();
+    const store = createCategorySpendingStore({ getCategoryMonthTransactions: repo.read });
+    const first = store.getState().ensure(input());
+
+    const retried = store.getState().retry(input());
+    expect(repo.read).toHaveBeenCalledTimes(1);
+    repo.next().resolve(rows('tx_a'));
+    await Promise.all([first, retried]);
+
     expect(store.getState().status).toBe('ready');
     expect(ids(store.getState().transactions)).toEqual(['tx_a']);
   });

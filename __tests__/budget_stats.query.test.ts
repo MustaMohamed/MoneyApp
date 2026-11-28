@@ -8,6 +8,7 @@ import {
   getCategorySpendByMonth,
 } from '@/modules/budget/database/budget_stats';
 import { resolveSuggestedAmounts } from '@/modules/budget/screens/budget/suggested_amounts.helpers';
+import { explainQueryPlan } from '@/test_helpers/sqlite_fixtures';
 
 const sqlite = SQLite as unknown as { __reset: () => void };
 let realDb: ReturnType<typeof Database>;
@@ -286,6 +287,21 @@ describe('getCategoryMonthTransactions', () => {
     const rows = await getCategoryMonthTransactions(db, 'cat_food', '2028-02-01', '2028-02-29', 10);
 
     expect(ids(rows)).toEqual(['feb_29']);
+  });
+
+  it('searches the transaction-date index for the month range', async () => {
+    const fake = (SQLite as unknown as { __fakeDb: { getAllAsync: jest.Mock } }).__fakeDb;
+    await getCategoryMonthTransactions(db, 'cat_food', '2026-05-01', '2026-05-31', 10);
+    const [sql, params] = fake.getAllAsync.mock.calls.at(-1) as [string, unknown[]];
+    const details = explainQueryPlan(realDb, sql, [params]);
+
+    expect(
+      details.some((detail) =>
+        /SEARCH transaction_row USING INDEX idx_transactions_date \(transaction_date>\?/.test(
+          detail,
+        ),
+      ),
+    ).toBe(true);
   });
 });
 

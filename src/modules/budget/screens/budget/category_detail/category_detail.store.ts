@@ -29,6 +29,12 @@ interface CategorySpendingStoreActions {
 
 type CategorySpendingStore = CategorySpendingStoreShape & CategorySpendingStoreActions;
 
+type InFlight = {
+  key: string;
+  generation: number;
+  promise: Promise<void>;
+};
+
 const NO_TRANSACTIONS: readonly Transaction[] = Object.freeze([]);
 
 const INITIAL_STATE: CategorySpendingStoreShape = {
@@ -45,39 +51,57 @@ export function createCategorySpendingStore(
   repository: Pick<IBudgetRepository, 'getCategoryMonthTransactions'>,
 ) {
   let generation = 0;
+  let inFlight: InFlight | undefined;
 
   return createMoneyAppSelectors(
     create<CategorySpendingStore>((set, get) => {
-      const startRequest = async (input: CategorySpendingLoadInput): Promise<void> => {
+      const startRequest = (input: CategorySpendingLoadInput, force: boolean): Promise<void> => {
         const requestedKey = categorySpendingKey(input);
+        if (inFlight?.key === requestedKey) return inFlight.promise;
+
+        if (!force && get().requestedKey === requestedKey && get().status === 'ready') {
+          return Promise.resolve();
+        }
+
         const ownerGeneration = ++generation;
         set({ requestedKey, transactions: NO_TRANSACTIONS, status: 'loading' });
 
+        let repositoryRequest: Promise<Transaction[]>;
         try {
-          const transactions = await repository.getCategoryMonthTransactions(
-            input.categoryId,
-            input.yearMonth,
+          repositoryRequest = Promise.resolve(
+            repository.getCategoryMonthTransactions(input.categoryId, input.yearMonth),
           );
-          if (ownerGeneration !== generation) return;
-          set({ transactions, status: 'ready' });
         } catch (error) {
-          if (ownerGeneration !== generation) return;
-          console.error('[categorySpendingStore] month transactions request failed:', error);
-          set({ status: 'error' });
+          repositoryRequest = Promise.reject(error);
         }
+
+        const request = repositoryRequest
+          .then(
+            (transactions) => {
+              if (ownerGeneration !== generation) return;
+              set({ transactions: Object.freeze(transactions), status: 'ready' });
+            },
+            (error: unknown) => {
+              if (ownerGeneration !== generation) return;
+              console.error('[categorySpendingStore] month transactions request failed:', error);
+              set({ status: 'error' });
+            },
+          )
+          .finally(() => {
+            if (inFlight?.generation === ownerGeneration) inFlight = undefined;
+          });
+
+        inFlight = { key: requestedKey, generation: ownerGeneration, promise: request };
+        return request;
       };
 
       return {
         ...INITIAL_STATE,
-        ensure: (input) => {
-          const { requestedKey, status } = get();
-          const isCurrent = requestedKey === categorySpendingKey(input);
-          if (isCurrent && (status === 'loading' || status === 'ready')) return Promise.resolve();
-          return startRequest(input);
-        },
-        retry: (input) => startRequest(input),
+        ensure: (input) => startRequest(input, false),
+        retry: (input) => startRequest(input, true),
         reset: () => {
           generation += 1;
+          inFlight = undefined;
           set(INITIAL_STATE);
         },
       };

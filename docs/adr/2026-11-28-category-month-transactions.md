@@ -26,7 +26,9 @@ predicate. Rows on archived and soft-deleted accounts are listed, as the spent f
 
 The month is a range on the bare `transaction_date` column, `>=` its first day and `<=` its last,
 where `getCategorySpendByMonth` matches `substr(transaction_date, 1, 7)`; on a date-only column
-the two select the same rows.
+the two select the same rows. The `category_id` and `type` predicates carry a unary `+`, so the
+read searches `idx_transactions_date` rather than the category index, as
+`docs/adr/2026-09-24-transactions-month-aggregate.md` §1 does for the transactions list.
 
 ## 2. Order
 
