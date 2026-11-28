@@ -4,6 +4,7 @@ import * as SQLite from 'expo-sqlite';
 import { MIGRATIONS } from '@/database/migrations';
 import {
   getBudgetSpendByMonth,
+  getCategoryMonthTransactions,
   getCategorySpendByMonth,
 } from '@/modules/budget/database/budget_stats';
 import { resolveSuggestedAmounts } from '@/modules/budget/screens/budget/suggested_amounts.helpers';
@@ -181,6 +182,110 @@ describe('getBudgetSpendByMonth', () => {
     await expect(getBudgetSpendByMonth(db, ['2026-05'])).resolves.toEqual({
       food_monthly: 450,
     });
+  });
+});
+
+describe('getCategoryMonthTransactions', () => {
+  const ids = (rows: { id: string }[]) => rows.map((row) => row.id);
+
+  beforeAll(() => {
+    const insert = realDb.prepare(
+      `INSERT OR IGNORE INTO accounts (id,name,type,currency,opening_balance,current_balance,interest_tracking,is_archived,is_deleted,sort_order,created_at,updated_at)
+       VALUES (?,?,'bank','EGP',0,0,0,?,?,0,?,?)`,
+    );
+    insert.run('acc_archived', 'Archived', 1, 0, NOW, NOW);
+    insert.run('acc_deleted', 'Deleted', 0, 1, NOW, NOW);
+  });
+
+  it('lists the expenses and card credits the spent figure counts, and no other row', async () => {
+    tx({ id: 'expense', transaction_date: '2026-05-10' });
+    tx({
+      id: 'card_credit',
+      type: 'income',
+      account_id: 'acc_card',
+      transaction_date: '2026-05-09',
+    });
+    tx({ id: 'bank_income', type: 'income', account_id: 'acc', transaction_date: '2026-05-08' });
+    tx({
+      id: 'transfer',
+      type: 'transfer',
+      to_account_id: 'acc_card',
+      to_amount: 100,
+      transaction_date: '2026-05-07',
+    });
+    tx({ id: 'other_category', category_id: 'cat_bills', transaction_date: '2026-05-06' });
+    tx({ id: 'month_before', transaction_date: '2026-04-30' });
+    tx({ id: 'month_after', transaction_date: '2026-06-01' });
+    tx({ id: 'first_day', transaction_date: '2026-05-01' });
+    tx({ id: 'last_day', transaction_date: '2026-05-31' });
+
+    const rows = await getCategoryMonthTransactions(db, 'cat_food', '2026-05-01', '2026-05-31', 50);
+
+    expect(ids(rows)).toEqual(['last_day', 'expense', 'card_credit', 'first_day']);
+  });
+
+  it('lists expenses on archived and deleted accounts, as getCategorySpendByMonth counts them', async () => {
+    tx({ id: 'archived_expense', account_id: 'acc_archived', transaction_date: '2026-05-12' });
+    tx({ id: 'deleted_expense', account_id: 'acc_deleted', transaction_date: '2026-05-11' });
+
+    const rows = await getCategoryMonthTransactions(db, 'cat_food', '2026-05-01', '2026-05-31', 50);
+
+    expect(ids(rows)).toEqual(['archived_expense', 'deleted_expense']);
+    expect((await getCategorySpendByMonth(db, ['2026-05']))['cat_food']?.['2026-05']).toBe(200);
+  });
+
+  it('orders by date, then time, then created_at, then id, each descending', async () => {
+    tx({ id: 'd_old', transaction_date: '2026-05-03', transaction_time: '23:00:00' });
+    tx({ id: 't_late', transaction_date: '2026-05-04', transaction_time: '18:00:00' });
+    tx({ id: 't_early', transaction_date: '2026-05-04', transaction_time: '08:00:00' });
+    tx({
+      id: 'c_new',
+      transaction_date: '2026-05-04',
+      transaction_time: '12:00:00',
+      created_at: '2026-05-04T10:00:00.000Z',
+    });
+    tx({ id: 'c_old_a', transaction_date: '2026-05-04', transaction_time: '12:00:00' });
+    tx({ id: 'c_old_b', transaction_date: '2026-05-04', transaction_time: '12:00:00' });
+
+    const rows = await getCategoryMonthTransactions(db, 'cat_food', '2026-05-01', '2026-05-31', 50);
+
+    expect(ids(rows)).toEqual(['t_late', 'c_new', 'c_old_b', 'c_old_a', 't_early', 'd_old']);
+  });
+
+  it('returns the newest rows up to the limit', async () => {
+    tx({ id: 'oldest', transaction_date: '2026-05-02' });
+    tx({ id: 'middle', transaction_date: '2026-05-03' });
+    tx({ id: 'newest', transaction_date: '2026-05-04' });
+
+    const rows = await getCategoryMonthTransactions(db, 'cat_food', '2026-05-01', '2026-05-31', 2);
+
+    expect(ids(rows)).toEqual(['newest', 'middle']);
+  });
+
+  it('returns an empty list when nothing matches', async () => {
+    tx({ id: 'month_before', transaction_date: '2026-04-30' });
+
+    await expect(
+      getCategoryMonthTransactions(db, 'cat_food', '2026-05-01', '2026-05-31', 10),
+    ).resolves.toEqual([]);
+  });
+
+  it('includes the last day of a 30-day month and leaves out the next month', async () => {
+    tx({ id: 'nov_30', transaction_date: '2026-11-30' });
+    tx({ id: 'dec_01', transaction_date: '2026-12-01' });
+
+    const rows = await getCategoryMonthTransactions(db, 'cat_food', '2026-11-01', '2026-11-30', 10);
+
+    expect(ids(rows)).toEqual(['nov_30']);
+  });
+
+  it('includes the 29th of a leap February', async () => {
+    tx({ id: 'feb_29', transaction_date: '2028-02-29' });
+    tx({ id: 'mar_01', transaction_date: '2028-03-01' });
+
+    const rows = await getCategoryMonthTransactions(db, 'cat_food', '2028-02-01', '2028-02-29', 10);
+
+    expect(ids(rows)).toEqual(['feb_29']);
   });
 });
 
