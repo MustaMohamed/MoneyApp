@@ -89,6 +89,7 @@ describe('createCategorySpendingStore', () => {
 
     const first = store.getState().ensure(input());
     const duplicate = store.getState().ensure(input());
+    expect(duplicate).toBe(first);
     expect(repo.read).toHaveBeenCalledTimes(1);
 
     repo.next().resolve(rows('tx_a'));
@@ -103,9 +104,19 @@ describe('createCategorySpendingStore', () => {
   it('settles a same-key ensure during loading with the read it joined', async () => {
     const repo = queuedRepository();
     const store = createCategorySpendingStore({ getCategoryMonthTransactions: repo.read });
-    void store.getState().ensure(input());
+    const first = store.getState().ensure(input());
 
     const joined = store.getState().ensure(input());
+    let settled = false;
+    void joined.then(() => {
+      settled = true;
+    });
+    await Promise.resolve();
+
+    expect(joined).toBe(first);
+    expect(settled).toBe(false);
+    expect(store.getState().status).toBe('loading');
+
     repo.next().resolve(rows('tx_a'));
     await joined;
 
