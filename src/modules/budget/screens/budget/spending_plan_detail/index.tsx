@@ -8,6 +8,7 @@ import { DetailNotFoundState } from '@/components/ui/detail_not_found_state';
 import { Screen, ScreenScroll } from '@/components/ui/screen';
 import { StackHeader } from '@/components/ui/stack_header';
 import { Strings } from '@/constants/strings';
+import { SpendingPlanDeleteConfirmSheet } from '@/modules/budget/screens/budget/components/spending_plan_delete_confirm_sheet';
 import { SpendingPlanDetailActions } from '@/modules/budget/screens/budget/spending_plan_detail/components/spending_plan_detail_actions';
 import { SpendingPlanDetailFlexibleCard } from '@/modules/budget/screens/budget/spending_plan_detail/components/spending_plan_detail_flexible_card';
 import { SpendingPlanDetailLimitsCard } from '@/modules/budget/screens/budget/spending_plan_detail/components/spending_plan_detail_limits_card';
@@ -22,7 +23,17 @@ import { useSpendingPlanDetail } from '@/modules/budget/screens/budget/spending_
 import { SpendingPlanSheet } from '@/modules/budget/screens/budget/spending_plan_sheet';
 
 export default function SpendingPlanDetailScreen() {
-  const { state, goBack, editPlan, openTransaction, retry, reload } = useSpendingPlanDetail();
+  const {
+    state,
+    goBack,
+    editPlan,
+    openTransaction,
+    retry,
+    reload,
+    openRemove,
+    cancelRemove,
+    confirmRemove,
+  } = useSpendingPlanDetail();
   const plan = state.plan;
 
   return (
@@ -82,7 +93,7 @@ export default function SpendingPlanDetailScreen() {
                   onRowPress={openTransaction}
                 />
               ) : null}
-              <SpendingPlanDetailActions onEdit={editPlan} />
+              <SpendingPlanDetailActions onEdit={editPlan} onRemove={openRemove} />
             </View>
           </ScreenScroll>
           <SpendingPlanSheet
@@ -90,6 +101,16 @@ export default function SpendingPlanDetailScreen() {
             editingPlan={plan}
             owner="planDetail"
             onSaved={reload}
+          />
+          <SpendingPlanDeleteConfirmSheet
+            isOpen={state.removeDialog.isOpen}
+            planName={plan.name}
+            busy={state.removeDialog.busy}
+            errorMessage={state.removeDialog.errorMessage}
+            onCancel={cancelRemove}
+            onConfirm={() => {
+              void confirmRemove();
+            }}
           />
         </>
       ) : null}
