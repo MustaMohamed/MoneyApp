@@ -17,9 +17,13 @@ const mockRouterDismissTo = jest.fn();
 const mockToast = { show: jest.fn() };
 const mockRemoveSpendingPlan = jest.fn<Promise<void>, [string, string]>();
 const mockLoadAccountLookup = jest.fn<Promise<void>, [string[]]>();
-const mockAccountsRead: { accountsById: ReadonlyMap<string, Account>; lookupFailed: boolean } = {
+const mockAccountsRead: {
+  accountsById: ReadonlyMap<string, Account>;
+  lookupFailedIds: Readonly<Record<string, true>>;
+  lookupFailed?: boolean;
+} = {
   accountsById: new Map(),
-  lookupFailed: false,
+  lookupFailedIds: {},
 };
 const mockOpenEditPlan = jest.fn();
 const mockGetDetails = jest.fn();
@@ -135,7 +139,8 @@ beforeEach(() => {
 
 afterEach(() => {
   mockOnDayChange = undefined;
-  mockAccountsRead.lookupFailed = false;
+  mockAccountsRead.lookupFailedIds = {};
+  mockAccountsRead.lookupFailed = undefined;
   jest.useRealTimers();
   jest.clearAllMocks();
   useSpendingPlanDetailState.getState().reset();
@@ -382,7 +387,7 @@ describe('useSpendingPlanDetail', () => {
 
   it("MA-305: a failed account lookup over a row's account shows the floating alert, and Try again asks again", async () => {
     mockLoadAccountLookup.mockRejectedValue(new Error('lookup failed'));
-    mockAccountsRead.lookupFailed = true;
+    mockAccountsRead.lookupFailedIds = { [fishMarket.account_id]: true };
     mockGetDetails.mockResolvedValue({
       plan,
       spend: { cat_food: 1100 },
@@ -401,6 +406,26 @@ describe('useSpendingPlanDetail', () => {
 
     expect(mockLoadAccountLookup.mock.calls.length).toBeGreaterThan(asked);
     expect(mockLoadAccountLookup).toHaveBeenLastCalledWith([fishMarket.account_id]);
+  });
+
+  it("MA-340: a lookup failure marked on an account outside the rows raises no alert while a row's account is missing", async () => {
+    // The app-wide flag a failure elsewhere raised before MA-340; the read must not consult it.
+    mockAccountsRead.lookupFailed = true;
+    mockAccountsRead.lookupFailedIds = { acc_elsewhere: true };
+    mockGetDetails.mockResolvedValue({
+      plan,
+      spend: { cat_food: 1100 },
+      transactions: [fishMarket],
+    });
+    const { result } = await renderHook(() => useSpendingPlanDetail());
+    await act(async () => {
+      mockFocusEffect.mock.calls[0][0]();
+    });
+
+    await waitFor(() =>
+      expect(result.current.state.spendingCard?.rows.map((row) => row.id)).toEqual(['tx_1']),
+    );
+    expect(result.current.state.viewState).not.toBe('refreshErrorWithData');
   });
 });
 

@@ -144,23 +144,28 @@ describe('dropCopiesReadBeforeDelete', () => {
 
 describe('lookupLeavesUnresolved', () => {
   const accountsById = new Map([['a', makeTestAccount({ id: 'a' })]]);
-  const failed: AccountsByIdRead = { accountsById, lookupFailed: true };
-
-  it('is false for a missing id while the lookup has not failed', () => {
-    expect(lookupLeavesUnresolved({ accountsById, lookupFailed: false }, ['a', 'missing'])).toBe(
-      false,
-    );
+  const readWith = (lookupFailedIds: Record<string, true>): AccountsByIdRead => ({
+    accountsById,
+    lookupFailedIds,
   });
 
-  it('is false when the lookup failed and every id resolves', () => {
-    expect(lookupLeavesUnresolved(failed, ['a'])).toBe(false);
+  it('is false for a missing id while no id is marked', () => {
+    expect(lookupLeavesUnresolved(readWith({}), ['a', 'missing'])).toBe(false);
   });
 
-  it('is true when the lookup failed and one id is missing', () => {
-    expect(lookupLeavesUnresolved(failed, ['a', 'missing'])).toBe(true);
+  it('is false when the only marked id is outside the ids asked about, while one of them is missing', () => {
+    expect(lookupLeavesUnresolved(readWith({ elsewhere: true }), ['a', 'missing'])).toBe(false);
+  });
+
+  it('is false when the marked id resolves', () => {
+    expect(lookupLeavesUnresolved(readWith({ a: true }), ['a'])).toBe(false);
+  });
+
+  it('is true when an id asked about is both missing and marked', () => {
+    expect(lookupLeavesUnresolved(readWith({ missing: true }), ['a', 'missing'])).toBe(true);
   });
 
   it('is false for no ids', () => {
-    expect(lookupLeavesUnresolved(failed, [])).toBe(false);
+    expect(lookupLeavesUnresolved(readWith({ missing: true }), [])).toBe(false);
   });
 });

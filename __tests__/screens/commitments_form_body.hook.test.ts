@@ -186,7 +186,7 @@ describe('resolveCommitmentFormStripError', () => {
       accounts: [active],
       archivedAccounts: [archived],
       accountLookupById: { [deleted.id]: deleted },
-      accountLookupError: true,
+      accountLookupFailedIds: { [missingId]: true },
       loadAccountLookup: jest.fn().mockResolvedValue(undefined),
     });
   });
@@ -214,7 +214,22 @@ describe('resolveCommitmentFormStripError', () => {
     const { result } = await renderHook(() => useStripError(missingId));
     expect(result.current).toBe(Strings.transactionsAccountLookupError);
 
-    await act(async () => useAccountStore.setState({ accountLookupError: false }));
+    await act(async () => useAccountStore.setState({ accountLookupFailedIds: {} }));
+
+    expect(result.current).toBeUndefined();
+  });
+
+  it('MA-340: reads undefined for an unresolved id while the only marked failure is on another id', async () => {
+    // The app-wide flag a failure elsewhere raised before MA-340; the read must not consult it.
+    const legacyFlag = { accountLookupError: true };
+    await act(async () =>
+      useAccountStore.setState({
+        ...legacyFlag,
+        accountLookupFailedIds: { 'acc-elsewhere': true },
+      }),
+    );
+
+    const { result } = await renderHook(() => useStripError(missingId));
 
     expect(result.current).toBeUndefined();
   });
