@@ -69,6 +69,8 @@ export function useSpendingPlanDetail() {
         budgetRepository.getSpendingPlanDetails(id),
       ]);
       if (request !== latestLoadRequest.current) return;
+      // A reload resolving during a Remove would read the deleted plan as not found and unmount the busy dialog.
+      if (useSpendingPlanDetailState.getState().entries[owner]?.removeBusy) return;
       setDetail(owner, id, {
         plan: result?.plan,
         spend: result?.spend ?? {},
