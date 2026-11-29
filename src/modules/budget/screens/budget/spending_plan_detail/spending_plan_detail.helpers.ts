@@ -99,7 +99,7 @@ function planSpendingRow(
     presentation: {
       ...buildTransactionRowPresentation(
         { tx, account, category },
-        { lead: date, time: categoryName },
+        { lead: date, time: categoryName, shrinks: 'trail' },
       ),
       ...resolveCategoryGlyph(category),
       title,

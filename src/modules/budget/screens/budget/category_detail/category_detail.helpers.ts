@@ -384,7 +384,7 @@ function categorySpendingRow(
   const title = tx.note?.trim() || category.name;
   const presentation = buildTransactionRowPresentation(
     { tx, account, category },
-    label === undefined ? { lead: '', time: date } : { lead: date, time: label },
+    label === undefined ? { lead: '', time: date } : { lead: date, time: label, shrinks: 'trail' },
   );
   return {
     id: tx.id,

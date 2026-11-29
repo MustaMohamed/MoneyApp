@@ -7,29 +7,36 @@ import { lineHeightFor } from '@/constants/theme';
 
 import {
   type RowCaptionFit,
+  type RowCaptionShrink,
   TRANSACTION_ROW_CAPTION_FONT_SIZE,
   TRANSACTION_ROW_CAPTION_SEPARATOR,
   TRANSACTION_ROW_LINE_GAP,
+  resolveRowCaptionShrink,
   resolveRowCaptionTextProps,
   resolveRowCaptionTrail,
   resolveTransactionRowCaptionLines,
 } from './transaction_row.helpers';
 
-/** A row's caption: the trail never ellipsizes and above 1.0 takes its own line; at or below 1.0 a `'whole'` trail wraps bare under the lead, the separator ending the lead's line. */
+/** A row's caption: the trail holds whole unless `shrinks` is `'trail'`, and above 1.0 takes its own line; at or below 1.0 a `'whole'` trail wraps bare under the lead, the separator ending the lead's line. */
 export function RowCaption({
   lead,
   trail,
   fit,
+  shrinks,
 }: {
   lead?: string;
   trail?: string;
   fit: RowCaptionFit;
+  shrinks?: RowCaptionShrink;
 }) {
   const { fontScale } = useWindowDimensions();
   const stacked = resolveTransactionRowCaptionLines(fontScale) === 2;
   const wraps = fit === 'whole' && !stacked;
   const line = resolveRowCaptionTextProps(fit, fontScale);
-  const joined = wraps && lead !== undefined && trail !== undefined;
+  const shrink = resolveRowCaptionShrink({ wraps, shrinks });
+  // A shrinking trail holds the name alone, so it never ellipsizes down to the separator.
+  const joined =
+    (wraps || (shrink.trail === 1 && !stacked)) && lead !== undefined && trail !== undefined;
   const leadText = joined ? `${lead}${TRANSACTION_ROW_CAPTION_SEPARATOR}` : lead;
   const trailText = joined ? trail : resolveRowCaptionTrail({ lead, trail, stacked });
   return (
@@ -46,7 +53,7 @@ export function RowCaption({
         <Text
           className="font-inter text-content-secondary"
           {...line}
-          style={{ ...line.style, flexShrink: wraps ? 0 : 1 }}
+          style={{ ...line.style, flexShrink: shrink.lead }}
         >
           {leadText}
         </Text>
@@ -55,7 +62,7 @@ export function RowCaption({
         <Text
           className="font-inter text-content-secondary"
           {...line}
-          style={{ ...line.style, flexShrink: 0 }}
+          style={{ ...line.style, flexShrink: shrink.trail }}
         >
           {trailText}
         </Text>

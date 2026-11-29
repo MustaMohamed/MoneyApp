@@ -742,6 +742,7 @@ describe('buildCategorySpendingCard', () => {
     );
     expect(row.captionLead).toBe(shortDate(linked));
     expect(row.captionTime).toBe(clothes.name);
+    expect(row.captionShrinks).toBe('trail');
   });
 
   it.each([
@@ -759,6 +760,7 @@ describe('buildCategorySpendingCard', () => {
     expect(row.caption).toBe(
       `${shortDate(loose)}${TRANSACTION_ROW_CAPTION_SEPARATOR}${Strings.budgetCategoryDetailSpendingUnassigned}`,
     );
+    expect(row.captionShrinks).toBe('trail');
   });
 
   it("captions a row with the date alone when its budget carries the category's name", () => {
@@ -773,6 +775,7 @@ describe('buildCategorySpendingCard', () => {
     expect(row.caption).toBe(shortDate(named));
     expect(row.caption).not.toContain(TRANSACTION_ROW_CAPTION_SEPARATOR.trim());
     expect(row.captionLead).toBeUndefined();
+    expect(row.captionShrinks).toBeUndefined();
   });
 
   it('titles a row by its note, else by the category name', () => {
