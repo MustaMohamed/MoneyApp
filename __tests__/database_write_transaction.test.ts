@@ -220,7 +220,11 @@ describe("while another caller's read is open on the main connection", () => {
     const failing = db.runAsync('INSERT INTO no_such_table (id) VALUES (1)');
     const next = db.getFirstAsync('SELECT 1 AS one');
 
-    await expect(failing).rejects.toThrow('no such table');
+    // The addon keeps the first suite's SqliteError per worker, so `toThrow`'s `instanceof Error` fails cross-realm.
+    await expect(failing).rejects.toMatchObject({
+      code: 'SQLITE_ERROR',
+      message: expect.stringContaining('no such table'),
+    });
     await expect(next).resolves.toEqual({ one: 1 });
   });
 });
