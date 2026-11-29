@@ -22,7 +22,8 @@ import { MonthlyResultChart } from '@/modules/budget/screens/budget/category_det
 import { ms } from '@/utils/responsive';
 
 export default function CategoryBudgetDetailScreen() {
-  const { state, goBack, openTransaction, retry } = useCategoryDetail();
+  const { state, goBack, openTransaction, retry, retrySpending, seeAllSpending } =
+    useCategoryDetail();
 
   return (
     <Screen>
@@ -53,7 +54,12 @@ export default function CategoryBudgetDetailScreen() {
             </View>
             {state.budgetsCard && <CategoryBudgetsCard card={state.budgetsCard} />}
             {state.spendingCard && (
-              <CategorySpendingCard card={state.spendingCard} onRowPress={openTransaction} />
+              <CategorySpendingCard
+                card={state.spendingCard}
+                onRowPress={openTransaction}
+                onSeeAll={seeAllSpending}
+                onRetry={retrySpending}
+              />
             )}
           </ScreenScroll>
 

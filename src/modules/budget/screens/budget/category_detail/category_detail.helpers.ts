@@ -94,6 +94,9 @@ export const BUDGET_CATEGORY_DETAIL_BUDGETS_CARD_TEST_ID = 'budget-category-deta
 
 export const BUDGET_CATEGORY_DETAIL_SPENDING_CARD_TEST_ID = 'budget-category-detail-spending-card';
 
+export const BUDGET_CATEGORY_DETAIL_SPENDING_ERROR_TEST_ID =
+  'budget-category-detail-spending-error';
+
 const HERO_TAGS = {
   onTrack: budgetStatusHeroTag(Strings.budgetCategoriesStatusOnTrack, 'onTrack'),
   withinLimit: budgetStatusHeroTag(Strings.budgetCategoryDetailStatusWithinLimit, 'onTrack'),
@@ -320,11 +323,20 @@ export interface CategorySpendingRowVM {
   presentation: TransactionRowPresentation;
 }
 
+export type CategorySpendingRead =
+  | { status: 'loading' }
+  | { status: 'error' }
+  | { status: 'ready'; transactions: readonly Transaction[]; count: number };
+
 export interface CategorySpendingCardVM {
   title: string;
   totalLabel: string;
+  body: 'loading' | 'error' | 'empty' | 'rows';
+  /** The month's uncapped row count, set only on the `rows` body. */
+  count: number | undefined;
+  showSeeAll: boolean;
   rows: CategorySpendingRowVM[];
-  /** Set only when the month's read landed with no rows. */
+  /** Set only on the `empty` body. */
   emptyLine: string | undefined;
 }
 
@@ -335,8 +347,7 @@ interface CategorySpendingCardInput {
   month: string;
   /** The hero's spent figure. */
   spent: number;
-  /** `undefined` until this category and month's read lands, and after it fails. */
-  transactions: readonly Transaction[] | undefined;
+  read: CategorySpendingRead;
   accountsById: ReadonlyMap<string, Account>;
   /** The local calendar date, `YYYY-MM-DD`. */
   today: string;
@@ -348,21 +359,45 @@ export function buildCategorySpendingCard({
   budgets,
   month,
   spent,
-  transactions,
+  read,
   accountsById,
   today,
 }: CategorySpendingCardInput): CategorySpendingCardVM {
-  const monthBudgets = getBudgetsForCategoryMonth(budgets, category.id, month);
-  const rows = (transactions ?? []).map((tx) =>
-    categorySpendingRow(tx, accountsById.get(tx.account_id), category, monthBudgets, today),
-  );
   const monthName = fullMonthName(month);
-  return {
+  const card = {
     title: Strings.budgetCategoryDetailSpendingTitle(monthName),
     totalLabel: formatCurrencyAmount(spent, Currency.EGP),
-    rows,
-    emptyLine:
-      transactions?.length === 0 ? Strings.budgetCategoryDetailSpendingEmpty(monthName) : undefined,
+  };
+  if (read.status !== 'ready') {
+    return {
+      ...card,
+      body: read.status,
+      count: undefined,
+      showSeeAll: read.status === 'error',
+      rows: [],
+      emptyLine: undefined,
+    };
+  }
+  if (read.transactions.length === 0) {
+    return {
+      ...card,
+      body: 'empty',
+      count: undefined,
+      showSeeAll: false,
+      rows: [],
+      emptyLine: Strings.budgetCategoryDetailSpendingEmpty(monthName),
+    };
+  }
+  const monthBudgets = getBudgetsForCategoryMonth(budgets, category.id, month);
+  return {
+    ...card,
+    body: 'rows',
+    count: read.count,
+    showSeeAll: true,
+    rows: read.transactions.map((tx) =>
+      categorySpendingRow(tx, accountsById.get(tx.account_id), category, monthBudgets, today),
+    ),
+    emptyLine: undefined,
   };
 }
 

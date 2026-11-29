@@ -55,6 +55,7 @@ type TransactionsScreenStore = StateShape & {
   setSelectedMonth: (yearMonth: string) => void;
   setAppliedFilters: (f: AdvancedFilters) => void;
   seedAccountFilter: (accountId: string, yearMonth: string) => void;
+  seedCategoryFilter: (categoryId: string, yearMonth: string) => void;
   clearSearch: () => void;
   beginTotalsRequest: (
     queryKey: string,
@@ -105,6 +106,13 @@ export const useTransactionsScreenStore = createMoneyAppSelectors(
         activeFilter: 'all',
         period: { type: 'month', yearMonth },
         appliedFilters: { ...EMPTY_FILTERS, accountIds: [accountId] },
+      }),
+    seedCategoryFilter: (categoryId, yearMonth) =>
+      set({
+        searchQuery: '',
+        activeFilter: 'all',
+        period: { type: 'month', yearMonth },
+        appliedFilters: { ...EMPTY_FILTERS, categoryIds: [categoryId] },
       }),
     clearSearch: () => set({ searchQuery: '' }),
     beginTotalsRequest: (queryKey, yearMonth, accountIds) => {

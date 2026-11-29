@@ -501,6 +501,8 @@ export const Strings = {
     `Unassigned spending, ${amount} spent, not linked to a named budget`,
   budgetCategoryDetailSpendingTitle: (month: string) => `${month} spending`,
   budgetCategoryDetailSpendingEmpty: (month: string) => `No spending in ${month}.`,
+  budgetCategoryDetailSpendingSeeAll: 'See all',
+  budgetCategoryDetailSpendingLoadError: "Couldn't load your spending.",
   budgetCategoryDetailSpendingUnassigned: 'Unassigned',
   budgetCategoryDetailSpendingRowA11y: (
     title: string,

@@ -18,6 +18,7 @@ export interface CategorySpendingLoadInput {
 interface CategorySpendingStoreShape {
   requestedKey: string | undefined;
   transactions: readonly Transaction[];
+  count: number;
   status: CategorySpendingStatus;
 }
 
@@ -40,6 +41,7 @@ const NO_TRANSACTIONS: readonly Transaction[] = Object.freeze([]);
 const INITIAL_STATE: CategorySpendingStoreShape = {
   requestedKey: undefined,
   transactions: NO_TRANSACTIONS,
+  count: 0,
   status: 'idle',
 };
 
@@ -48,7 +50,10 @@ export function categorySpendingKey(input: CategorySpendingLoadInput): string {
 }
 
 export function createCategorySpendingStore(
-  repository: Pick<IBudgetRepository, 'getCategoryMonthTransactions'>,
+  repository: Pick<
+    IBudgetRepository,
+    'getCategoryMonthTransactions' | 'getCategoryMonthTransactionCount'
+  >,
 ) {
   let generation = 0;
   let inFlight: InFlight | undefined;
@@ -64,22 +69,23 @@ export function createCategorySpendingStore(
         }
 
         const ownerGeneration = ++generation;
-        set({ requestedKey, transactions: NO_TRANSACTIONS, status: 'loading' });
+        set({ requestedKey, transactions: NO_TRANSACTIONS, count: 0, status: 'loading' });
 
-        let repositoryRequest: Promise<Transaction[]>;
+        let repositoryRequest: Promise<[Transaction[], number]>;
         try {
-          repositoryRequest = Promise.resolve(
+          repositoryRequest = Promise.all([
             repository.getCategoryMonthTransactions(input.categoryId, input.yearMonth),
-          );
+            repository.getCategoryMonthTransactionCount(input.categoryId, input.yearMonth),
+          ]);
         } catch (error) {
           repositoryRequest = Promise.reject(error);
         }
 
         const request = repositoryRequest
           .then(
-            (transactions) => {
+            ([transactions, count]) => {
               if (ownerGeneration !== generation) return;
-              set({ transactions: Object.freeze(transactions), status: 'ready' });
+              set({ transactions: Object.freeze(transactions), count, status: 'ready' });
             },
             (error: unknown) => {
               if (ownerGeneration !== generation) return;

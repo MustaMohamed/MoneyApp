@@ -18,18 +18,12 @@ import {
 
 import { SECTION_HEADER_MARGIN_BOTTOM, SECTION_HEADER_MARGIN_TOP } from './section_header.geometry';
 
-interface SectionHeaderCommonProps {
+export interface SectionHeaderProps {
   title: string;
   meta?: string;
+  count?: number;
+  action?: { label: string; onPress: () => void; hitSlop?: TouchFloorHitSlop };
 }
-
-// The count badge and the link share the one right slot, so the union keeps them exclusive.
-export type SectionHeaderProps =
-  | (SectionHeaderCommonProps & { count?: number; action?: never })
-  | (SectionHeaderCommonProps & {
-      action: { label: string; onPress: () => void; hitSlop?: TouchFloorHitSlop };
-      count?: never;
-    });
 
 export function SectionHeader({ title, meta, count, action }: SectionHeaderProps) {
   const { fontScale } = useWindowDimensions();
@@ -51,6 +45,36 @@ export function SectionHeader({ title, meta, count, action }: SectionHeaderProps
         </Typography>
       </View>
     ) : null;
+  const metaGroup =
+    meta === undefined ? (
+      countPill
+    ) : (
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: Spacing.xs }}>
+        <Typography
+          allowFontScaling={false}
+          className="font-sora text-content-secondary"
+          style={caption}
+        >
+          {meta}
+        </Typography>
+        {countPill}
+      </View>
+    );
+  const link = action ? (
+    <LinkButton
+      size="sm"
+      onPress={action.onPress}
+      accessibilityRole="button"
+      accessibilityLabel={action.label}
+      {...(action.hitSlop === undefined
+        ? { style: { flexShrink: 1 } }
+        : { hitSlop: action.hitSlop, style: { flexShrink: 1, ...HIT_SLOP_UNCLIPPED_STYLE } })}
+    >
+      <LinkButton.Label {...captionLine} className="text-accent font-inter-semibold">
+        {action.label}
+      </LinkButton.Label>
+    </LinkButton>
+  ) : null;
   return (
     <View
       className="flex-row items-center justify-between"
@@ -69,41 +93,23 @@ export function SectionHeader({ title, meta, count, action }: SectionHeaderProps
         className="font-inter-semibold text-muted tracking-wide uppercase"
         style={{
           ...captionLine.style,
-          // Wrapping, the title keeps its words whole and the meta with the pill drops under it.
+          // Wrapping, the title keeps its words whole and the right-hand group drops under it.
           ...(wraps ? { flexGrow: 1, flexShrink: 0, maxWidth: '100%' } : { flex: 1 }),
         }}
       >
         {title}
       </Typography>
-      {meta === undefined ? (
-        countPill
-      ) : (
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: Spacing.xs }}>
-          <Typography
-            allowFontScaling={false}
-            className="font-sora text-content-secondary"
-            style={caption}
-          >
-            {meta}
-          </Typography>
-          {countPill}
+      {metaGroup !== null && link !== null ? (
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: Spacing.sm }}>
+          {metaGroup}
+          {link}
         </View>
+      ) : (
+        <>
+          {metaGroup}
+          {link}
+        </>
       )}
-      {action ? (
-        <LinkButton
-          size="sm"
-          onPress={action.onPress}
-          accessibilityRole="button"
-          accessibilityLabel={action.label}
-          {...(action.hitSlop === undefined
-            ? { style: { flexShrink: 1 } }
-            : { hitSlop: action.hitSlop, style: { flexShrink: 1, ...HIT_SLOP_UNCLIPPED_STYLE } })}
-        >
-          <LinkButton.Label {...captionLine} className="text-accent font-inter-semibold">
-            {action.label}
-          </LinkButton.Label>
-        </LinkButton>
-      ) : null}
     </View>
   );
 }
