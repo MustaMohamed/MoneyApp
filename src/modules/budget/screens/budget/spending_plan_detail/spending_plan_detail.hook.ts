@@ -2,7 +2,9 @@ import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { useCallback, useEffect, useId, useMemo, useRef } from 'react';
 import { useShallow } from 'zustand/react/shallow';
 
+import { useToast } from '@/components/ui/toast';
 import { CategoryType } from '@/constants/enums';
+import { Strings } from '@/constants/strings';
 import { useAccountStore } from '@/modules/accounts/store/account.store';
 import {
   getTransactionAccountIds,
@@ -28,6 +30,7 @@ import {
   buildSpendingPlanRows,
   planIntersectsMonth,
 } from '@/modules/budget/screens/budget/spending_plans.helpers';
+import { useBudgetStore } from '@/modules/budget/store/budget.store';
 import { useCategoryStore } from '@/modules/categories/store/category.store';
 import { stackedTransactionDetailRoute } from '@/modules/navigation/domain/stacked_route';
 import { toLocalDateString } from '@/utils/format_date';
@@ -46,11 +49,12 @@ export function useSpendingPlanDetail() {
   const entry = useSpendingPlanDetailStore(
     useShallow((state) => state.entries[owner] ?? INITIAL_DATA_ENTRY),
   );
-  const { activeId, status, refreshError } = useSpendingPlanDetailState(
-    useShallow((state) => state.entries[owner] ?? INITIAL_UI_ENTRY),
-  );
+  const { activeId, status, refreshError, removeOpen, removeBusy, removeFailed } =
+    useSpendingPlanDetailState(useShallow((state) => state.entries[owner] ?? INITIAL_UI_ENTRY));
+  const { toast } = useToast();
   const openEditPlan = useBudgetState.getState().openEditPlan;
   const latestLoadRequest = useRef(0);
+  const reloadDroppedWhileRemoving = useRef(false);
 
   const loadPlan = useCallback(async () => {
     const request = ++latestLoadRequest.current;
@@ -66,6 +70,11 @@ export function useSpendingPlanDetail() {
         budgetRepository.getSpendingPlanDetails(id),
       ]);
       if (request !== latestLoadRequest.current) return;
+      // A reload resolving during a Remove would read the deleted plan as not found and unmount the busy dialog.
+      if (useSpendingPlanDetailState.getState().entries[owner]?.removeBusy) {
+        reloadDroppedWhileRemoving.current = true;
+        return;
+      }
       setDetail(owner, id, {
         plan: result?.plan,
         spend: result?.spend ?? {},
@@ -168,6 +177,32 @@ export function useSpendingPlanDetail() {
     if (accountLookupError) loadAccountLookup(rowAccountIds).catch(() => {});
   }, [accountLookupError, loadAccountLookup, retry, rowAccountIds]);
 
+  const confirmRemove = useCallback(async () => {
+    const { beginRemove, failRemove, succeedRemove } = useSpendingPlanDetailState.getState();
+    if (!plan || useSpendingPlanDetailState.getState().entries[owner]?.removeBusy) return;
+    const { id: planId, name } = plan;
+    beginRemove(owner);
+    try {
+      await useBudgetStore
+        .getState()
+        .removeSpendingPlan(planId, useBudgetState.getState().selectedMonth);
+    } catch (error) {
+      console.error('Failed to remove spending plan', error);
+      failRemove(owner);
+      // A reload dropped while busy (a day change) runs now, so the plan reads for today.
+      if (reloadDroppedWhileRemoving.current) {
+        reloadDroppedWhileRemoving.current = false;
+        void loadPlan();
+      }
+      return;
+    }
+    // The write stands; a released copy may have another screen on top, so it neither navigates nor toasts.
+    if (!(owner in useSpendingPlanDetailState.getState().entries)) return;
+    succeedRemove(owner);
+    router.dismissTo('/budget');
+    toast.show({ label: Strings.budgetPlanRemovedToast(name), variant: 'success' });
+  }, [loadPlan, owner, plan, router, toast]);
+
   return {
     state: {
       viewState,
@@ -175,6 +210,11 @@ export function useSpendingPlanDetail() {
       plan,
       spendingCard,
       budgetableCategories,
+      removeDialog: {
+        isOpen: removeOpen,
+        busy: removeBusy,
+        errorMessage: removeFailed ? Strings.budgetPlanDeleteError : undefined,
+      },
     },
     goBack: () => router.back(),
     retry: retryAll,
@@ -185,5 +225,10 @@ export function useSpendingPlanDetail() {
     editPlan: () => {
       if (plan) openEditPlan('planDetail', plan.id);
     },
+    openRemove: () => {
+      if (plan) useSpendingPlanDetailState.getState().openRemove(owner);
+    },
+    cancelRemove: () => useSpendingPlanDetailState.getState().cancelRemove(owner),
+    confirmRemove,
   };
 }

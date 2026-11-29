@@ -1,6 +1,7 @@
 import { act, renderHook, waitFor } from '@testing-library/react-native';
 
 import { CategoryType } from '@/constants/enums';
+import { Strings } from '@/constants/strings';
 import type { Account } from '@/modules/accounts/entities/account.entity';
 import type { SpendingPlanWithCategories } from '@/modules/budget/entities/budget.entity';
 import { useSpendingPlanDetail } from '@/modules/budget/screens/budget/spending_plan_detail/spending_plan_detail.hook';
@@ -12,6 +13,9 @@ import { makeTestTransaction } from '@/test_helpers/transaction';
 
 const mockRouterBack = jest.fn();
 const mockRouterPush = jest.fn();
+const mockRouterDismissTo = jest.fn();
+const mockToast = { show: jest.fn() };
+const mockRemoveSpendingPlan = jest.fn<Promise<void>, [string, string]>();
 const mockLoadAccountLookup = jest.fn<Promise<void>, [string[]]>();
 const mockAccountsRead: { accountsById: ReadonlyMap<string, Account>; lookupFailed: boolean } = {
   accountsById: new Map(),
@@ -26,7 +30,19 @@ let mockOnDayChange: (() => void) | undefined;
 jest.mock('expo-router', () => ({
   useFocusEffect: (effect: () => void | (() => void)) => mockFocusEffect(effect),
   useLocalSearchParams: () => mockRouteParams,
-  useRouter: () => ({ back: mockRouterBack, push: mockRouterPush }),
+  useRouter: () => ({ back: mockRouterBack, push: mockRouterPush, dismissTo: mockRouterDismissTo }),
+  router: { back: mockRouterBack, push: mockRouterPush, dismissTo: mockRouterDismissTo },
+}));
+// The real wrapper's `toast.anim.ts` pulls reanimated, which does not load here.
+jest.mock('@/components/ui/toast', () => ({
+  useToast: () => ({ toast: mockToast, isToastVisible: false }),
+}));
+jest.mock('@/modules/budget/store/budget.store', () => ({
+  useBudgetStore: {
+    getState: () => ({
+      removeSpendingPlan: (...args: [string, string]) => mockRemoveSpendingPlan(...args),
+    }),
+  },
 }));
 jest.mock('@/utils/run_after_interactions', () => ({
   runAfterInteractions: (task: () => void) => {
@@ -107,7 +123,11 @@ beforeEach(() => {
     ],
     loadCategories: jest.fn().mockResolvedValue(undefined),
   }));
-  attachMockSelectorStore(useBudgetState, () => ({ openEditPlan: mockOpenEditPlan }));
+  attachMockSelectorStore(useBudgetState, () => ({
+    openEditPlan: mockOpenEditPlan,
+    selectedMonth: '2026-07',
+  }));
+  mockRemoveSpendingPlan.mockReset().mockResolvedValue(undefined);
   mockLoadAccountLookup.mockReset().mockResolvedValue(undefined);
   attachMockSelectorStore(useAccountStore, () => ({ loadAccountLookup: mockLoadAccountLookup }));
   mockGetDetails.mockReset().mockResolvedValue({ plan, spend: { cat_food: 1200 } });
@@ -381,5 +401,160 @@ describe('useSpendingPlanDetail', () => {
 
     expect(mockLoadAccountLookup.mock.calls.length).toBeGreaterThan(asked);
     expect(mockLoadAccountLookup).toHaveBeenLastCalledWith([fishMarket.account_id]);
+  });
+});
+
+describe('useSpendingPlanDetail Remove (MA-335)', () => {
+  async function renderLoaded() {
+    const hook = await renderHook(() => useSpendingPlanDetail());
+    await act(async () => {
+      mockFocusEffect.mock.calls[0][0]();
+    });
+    await waitFor(() => expect(hook.result.current.state.viewState).toBe('ready'));
+    return hook;
+  }
+
+  it('openRemove then cancelRemove leaves the dialog closed and calls no write', async () => {
+    const { result } = await renderLoaded();
+
+    await act(async () => result.current.openRemove());
+    expect(result.current.state.removeDialog.isOpen).toBe(true);
+    await act(async () => result.current.cancelRemove());
+
+    expect(result.current.state.removeDialog).toEqual({
+      isOpen: false,
+      busy: false,
+      errorMessage: undefined,
+    });
+    expect(mockRemoveSpendingPlan).not.toHaveBeenCalled();
+    expect(mockRouterDismissTo).not.toHaveBeenCalled();
+    expect(mockToast.show).not.toHaveBeenCalled();
+  });
+
+  it('confirmRemove removes the plan on the tab month, returns to the budget tab and shows one toast', async () => {
+    const { result } = await renderLoaded();
+    await act(async () => result.current.openRemove());
+
+    await act(async () => {
+      await result.current.confirmRemove();
+    });
+
+    expect(mockRemoveSpendingPlan).toHaveBeenCalledTimes(1);
+    expect(mockRemoveSpendingPlan).toHaveBeenCalledWith('plan_trip', '2026-07');
+    expect(mockRouterDismissTo).toHaveBeenCalledWith('/budget');
+    expect(mockToast.show).toHaveBeenCalledTimes(1);
+    expect(mockToast.show).toHaveBeenCalledWith(
+      expect.objectContaining({
+        label: Strings.budgetPlanRemovedToast('Alex weekend'),
+        variant: 'success',
+      }),
+    );
+    expect(mockRemoveSpendingPlan.mock.invocationCallOrder[0]).toBeLessThan(
+      mockRouterDismissTo.mock.invocationCallOrder[0],
+    );
+  });
+
+  it('holds busy while the write is pending, and a second confirmRemove adds no write', async () => {
+    const write = deferred();
+    mockRemoveSpendingPlan.mockImplementation(() => write.promise);
+    const { result } = await renderLoaded();
+    await act(async () => result.current.openRemove());
+
+    let first: Promise<void> | undefined;
+    await act(async () => {
+      first = result.current.confirmRemove();
+    });
+    expect(result.current.state.removeDialog.busy).toBe(true);
+    expect(result.current.state.removeDialog.isOpen).toBe(true);
+    await act(async () => {
+      await result.current.confirmRemove();
+    });
+
+    expect(mockRemoveSpendingPlan).toHaveBeenCalledTimes(1);
+    await act(async () => {
+      write.resolve();
+      await first;
+    });
+    expect(mockRouterDismissTo).toHaveBeenCalledTimes(1);
+    expect(mockToast.show).toHaveBeenCalledTimes(1);
+  });
+
+  it('a rejected write keeps the dialog open with the failure copy, and neither navigates nor toasts', async () => {
+    jest.spyOn(console, 'error').mockImplementation(() => {});
+    mockRemoveSpendingPlan.mockRejectedValue(new Error('database unavailable'));
+    const { result } = await renderLoaded();
+    await act(async () => result.current.openRemove());
+
+    await act(async () => {
+      await expect(result.current.confirmRemove()).resolves.toBeUndefined();
+    });
+
+    expect(result.current.state.removeDialog.isOpen).toBe(true);
+    expect(result.current.state.removeDialog.busy).toBe(false);
+    expect(result.current.state.removeDialog.errorMessage).toBe(Strings.budgetPlanDeleteError);
+    expect(mockRouterDismissTo).not.toHaveBeenCalled();
+    expect(mockRouterBack).not.toHaveBeenCalled();
+    expect(mockToast.show).not.toHaveBeenCalled();
+  });
+
+  it('a later openRemove clears the failure', async () => {
+    jest.spyOn(console, 'error').mockImplementation(() => {});
+    mockRemoveSpendingPlan.mockRejectedValue(new Error('database unavailable'));
+    const { result } = await renderLoaded();
+    await act(async () => result.current.openRemove());
+    await act(async () => {
+      await result.current.confirmRemove();
+    });
+    await act(async () => result.current.cancelRemove());
+
+    await act(async () => result.current.openRemove());
+
+    expect(result.current.state.removeDialog).toEqual({
+      isOpen: true,
+      busy: false,
+      errorMessage: undefined,
+    });
+  });
+
+  it('a day-change reload during a pending write keeps the dialog open and busy', async () => {
+    const write = deferred();
+    mockRemoveSpendingPlan.mockImplementation(() => write.promise);
+    const { result } = await renderLoaded();
+    await act(async () => result.current.openRemove());
+    await act(async () => {
+      void result.current.confirmRemove();
+    });
+
+    await act(async () => {
+      mockOnDayChange?.();
+    });
+
+    expect(mockGetDetails).toHaveBeenCalledTimes(2);
+    expect(result.current.state.removeDialog.isOpen).toBe(true);
+    expect(result.current.state.removeDialog.busy).toBe(true);
+    await act(async () => {
+      write.resolve();
+    });
+  });
+
+  it('a write that settles after unmount neither navigates nor toasts', async () => {
+    const write = deferred();
+    mockRemoveSpendingPlan.mockImplementation(() => write.promise);
+    const { result, unmount } = await renderLoaded();
+    await act(async () => result.current.openRemove());
+    let pending: Promise<void> | undefined;
+    await act(async () => {
+      pending = result.current.confirmRemove();
+    });
+
+    await unmount();
+    await act(async () => {
+      write.resolve();
+      await pending;
+    });
+
+    expect(mockRemoveSpendingPlan).toHaveBeenCalledTimes(1);
+    expect(mockRouterDismissTo).not.toHaveBeenCalled();
+    expect(mockToast.show).not.toHaveBeenCalled();
   });
 });
