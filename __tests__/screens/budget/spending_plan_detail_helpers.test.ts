@@ -385,6 +385,7 @@ describe('buildPlanSpendingCard', () => {
     const row = onlyRow(expense({ transaction_date: '2026-11-13', category_id: SHOPPING.id }));
 
     expect(row.caption).toBe(`Fri 13 Nov${TRANSACTION_ROW_CAPTION_SEPARATOR}Shopping`);
+    expect(row.captionShrinks).toBe('trail');
   });
 
   it("carries the year on a row dated in another year than today's", () => {

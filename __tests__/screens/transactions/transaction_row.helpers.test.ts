@@ -19,6 +19,7 @@ import {
 import {
   buildTransactionRowPresentation,
   resolveCategoryGlyph,
+  resolveRowCaptionShrink,
   resolveRowCaptionTextProps,
   resolveRowCaptionTrail,
   resolveRowTile,
@@ -487,6 +488,23 @@ describe('buildTransactionRowPresentation, the caption override', () => {
       ).caption,
     ).toBe('Yesterday');
   });
+
+  it('carries a trail shrink only when the override names one, the caption and the spoken label unchanged (MA-339)', () => {
+    const override = { lead: 'Thu 12 Nov', time: 'Clothes and shoes for the whole family' };
+    const plain = buildTransactionRowPresentation(expenseInput, override);
+    const shrinking = buildTransactionRowPresentation(expenseInput, {
+      ...override,
+      shrinks: 'trail',
+    });
+
+    expect(shrinking.captionShrinks).toBe('trail');
+    expect(shrinking.caption).toBe(plain.caption);
+    expect(shrinking.captionLead).toBe(plain.captionLead);
+    expect(shrinking.captionTime).toBe(plain.captionTime);
+    expect(shrinking.accessibilityLabel).toBe(plain.accessibilityLabel);
+    expect(plain.captionShrinks).toBeUndefined();
+    expect(buildTransactionRowPresentation(expenseInput).captionShrinks).toBeUndefined();
+  });
 });
 
 describe('buildTransactionRowPresentation, ownership', () => {
@@ -906,6 +924,35 @@ describe('resolveRowCaptionTrail (MA-243)', () => {
       `${TRANSACTION_ROW_CAPTION_SEPARATOR}${trail}`,
     );
     expect(TRANSACTION_ROW_CAPTION_SEPARATOR).toBe(' \u00b7 ');
+  });
+});
+
+describe('resolveRowCaptionShrink (MA-339)', () => {
+  it('holds both whole when the caption wraps, whatever it asks', () => {
+    for (const shrinks of [undefined, 'lead', 'trail'] as const) {
+      expect(resolveRowCaptionShrink({ wraps: true, shrinks })).toStrictEqual({
+        lead: 0,
+        trail: 0,
+      });
+    }
+  });
+
+  it('shrinks the trail and holds the lead whole when the trail is asked for', () => {
+    expect(resolveRowCaptionShrink({ wraps: false, shrinks: 'trail' })).toStrictEqual({
+      lead: 0,
+      trail: 1,
+    });
+  });
+
+  it('shrinks the lead and holds the trail whole by default or when the lead is asked for', () => {
+    expect(resolveRowCaptionShrink({ wraps: false, shrinks: undefined })).toStrictEqual({
+      lead: 1,
+      trail: 0,
+    });
+    expect(resolveRowCaptionShrink({ wraps: false, shrinks: 'lead' })).toStrictEqual({
+      lead: 1,
+      trail: 0,
+    });
   });
 });
 
