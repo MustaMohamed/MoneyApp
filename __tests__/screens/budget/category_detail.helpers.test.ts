@@ -1,6 +1,12 @@
 import { HERO_GRADIENT_COLORS } from '@/components/ui/hero_gradient';
 import { CURRENCY_CONFIG } from '@/constants/currency';
-import { BudgetGroup, CategoryType, Currency } from '@/constants/enums';
+import {
+  AccountType,
+  BudgetGroup,
+  CategoryType,
+  Currency,
+  TransactionType,
+} from '@/constants/enums';
 import { Strings } from '@/constants/strings';
 import { Colors } from '@/constants/theme';
 import { CoreTokens } from '@/constants/theme_tokens';
@@ -18,15 +24,33 @@ import {
   type CategoryDetailViewState,
   buildCategoryBudgetsCard,
   buildCategoryDetailHero,
+  buildCategorySpendingCard,
   categoryDetailShowsBody,
   resolveCategoryDetailViewState,
 } from '@/modules/budget/screens/budget/category_detail/category_detail.helpers';
 import { BUDGET_GROUP_OPTIONS } from '@/modules/budget/screens/budget/components/set_budget_sheet.helpers';
 import { BUDGET_LIMIT_TAGS, LIMIT_TAG_FILL_SHARE } from '@/modules/budget/utils/budget_hero';
 import { budgetBandColor } from '@/modules/budget/utils/budget_summary';
-import { resolveCategoryGlyph } from '@/modules/transactions/components/transaction_row.helpers';
-import { makeTestBudget, makeTestCategory } from '@/test_helpers/transaction';
-import { formatAmount, formatDisplayAmountParts } from '@/utils/format_amount';
+import {
+  TRANSACTION_ROW_CAPTION_SEPARATOR,
+  buildTransactionRowPresentation,
+  resolveCategoryGlyph,
+} from '@/modules/transactions/components/transaction_row.helpers';
+import type { Transaction } from '@/modules/transactions/entities/transaction.entity';
+import {
+  makeTestAccount,
+  makeTestBudget,
+  makeTestCategory,
+  makeTestTransaction,
+} from '@/test_helpers/transaction';
+import {
+  MINUS_SIGN,
+  PLUS_SIGN,
+  formatAmount,
+  formatCurrencyAmount,
+  formatDisplayAmountParts,
+} from '@/utils/format_amount';
+import { formatShortWeekdayDate } from '@/utils/format_date';
 import { ratioHeldAtTie, wholePercent } from '@/utils/money';
 import { fullMonthName } from '@/utils/year_month';
 
@@ -42,6 +66,23 @@ describe('resolveCategoryDetailViewState', () => {
     [{ hasLoaded: true, hasCategory: true, loadError: false }, 'ready'],
   ] as const)('reads %o as %s', (input, expected) => {
     expect(resolveCategoryDetailViewState(input)).toBe(expected);
+  });
+
+  it('reads a failed account lookup as the refresh alert only over a loaded category', () => {
+    const lookupFailed = { loadError: false, lookupError: true };
+
+    expect(
+      resolveCategoryDetailViewState({ ...lookupFailed, hasLoaded: false, hasCategory: true }),
+    ).toBe('loading');
+    expect(
+      resolveCategoryDetailViewState({ ...lookupFailed, hasLoaded: false, hasCategory: false }),
+    ).toBe('loading');
+    expect(
+      resolveCategoryDetailViewState({ ...lookupFailed, hasLoaded: true, hasCategory: false }),
+    ).toBe('notFound');
+    expect(
+      resolveCategoryDetailViewState({ ...lookupFailed, hasLoaded: true, hasCategory: true }),
+    ).toBe('refreshErrorWithData');
   });
 });
 
@@ -552,5 +593,348 @@ describe('buildCategoryBudgetsCard', () => {
     expect(card.rows).toEqual([]);
     expect(card.emptyLine).toBe(Strings.budgetCategoryDetailNoBudgets(fullMonthName(MONTH)));
     expect(card).toHaveProperty('unassigned', undefined);
+  });
+});
+
+describe('buildCategorySpendingCard', () => {
+  const SPENDING_MONTH = '2026-11';
+  const SPENDING_TODAY = '2026-11-29';
+  const shopping = makeTestCategory({ id: 'cat_shop', name: 'Shopping', icon: 'shopping' });
+  const charity = makeTestCategory({ id: 'cat_charity', name: 'Charity', icon: 'gift' });
+  const wallet = makeTestAccount({ id: 'acc_wallet', name: 'Wallet' });
+  const creditCard = makeTestAccount({
+    id: 'acc_card',
+    name: 'Visa',
+    type: AccountType.CreditCard,
+  });
+  const usdBank = makeTestAccount({
+    id: 'acc_usd',
+    name: 'Dollars',
+    type: AccountType.Bank,
+    currency: Currency.USD,
+  });
+  const archived = makeTestAccount({ id: 'acc_archived', name: 'Old bank', is_archived: 1 });
+  const deleted = makeTestAccount({ id: 'acc_deleted', name: 'Gone', is_deleted: 1 });
+  const accounts = [wallet, creditCard, usdBank, archived, deleted];
+  const accountsById = new Map(accounts.map((account) => [account.id, account]));
+  const clothes = makeTestBudget({
+    id: 'b_clothes',
+    category_id: shopping.id,
+    name: 'Clothes',
+    effective_from: SPENDING_MONTH,
+  });
+  const lastMonthClothes = makeTestBudget({
+    id: 'b_clothes_october',
+    category_id: shopping.id,
+    name: 'Clothes',
+    effective_from: '2026-10',
+  });
+  const charityBudget = makeTestBudget({
+    id: 'b_charity',
+    category_id: charity.id,
+    name: ' charity ',
+    effective_from: SPENDING_MONTH,
+  });
+  const budgets = [clothes, lastMonthClothes, charityBudget];
+
+  type SpendingInput = Parameters<typeof buildCategorySpendingCard>[0];
+
+  function expense(overrides: Partial<Transaction> = {}): Transaction {
+    return makeTestTransaction({
+      account_id: wallet.id,
+      category_id: shopping.id,
+      transaction_date: '2026-11-12',
+      ...overrides,
+    });
+  }
+
+  function spendingCard(
+    transactions: readonly Transaction[] | undefined,
+    overrides: Partial<SpendingInput> = {},
+  ) {
+    return buildCategorySpendingCard({
+      category: shopping,
+      budgets,
+      month: SPENDING_MONTH,
+      spent: 1150,
+      transactions,
+      accountsById,
+      today: SPENDING_TODAY,
+      ...overrides,
+    });
+  }
+
+  function onlyRow(transaction: Transaction, overrides: Partial<SpendingInput> = {}) {
+    const { rows } = spendingCard([transaction], overrides);
+    expect(rows).toHaveLength(1);
+    return rows[0].presentation;
+  }
+
+  function shortDate(transaction: Transaction, today = SPENDING_TODAY): string {
+    return formatShortWeekdayDate(transaction.transaction_date, today);
+  }
+
+  it("totals the header with the hero's spent figure, not a sum of its rows", () => {
+    const card = spendingCard([
+      expense({ id: 'tx_1', amount: 200, egp_amount: 200 }),
+      expense({ id: 'tx_2', amount: 100, egp_amount: 100 }),
+    ]);
+
+    expect(card.totalLabel).toBe(formatCurrencyAmount(1150, Currency.EGP));
+    expect(card.totalLabel).not.toBe(formatCurrencyAmount(300, Currency.EGP));
+  });
+
+  it('titles the header with the month it reads', () => {
+    const november = spendingCard([]);
+    const december = spendingCard([], { month: '2026-12' });
+
+    expect(november.title).toBe(
+      Strings.budgetCategoryDetailSpendingTitle(fullMonthName(SPENDING_MONTH)),
+    );
+    expect(december.title).toBe(
+      Strings.budgetCategoryDetailSpendingTitle(fullMonthName('2026-12')),
+    );
+    expect(december.title).not.toBe(november.title);
+  });
+
+  it('gives the header alone while the rows are not this read: no rows, no empty line', () => {
+    const card = spendingCard(undefined);
+
+    expect(card.rows).toEqual([]);
+    expect(card.emptyLine).toBeUndefined();
+    expect(card.totalLabel).toBe(formatCurrencyAmount(1150, Currency.EGP));
+    expect(card.title).toBe(
+      Strings.budgetCategoryDetailSpendingTitle(fullMonthName(SPENDING_MONTH)),
+    );
+  });
+
+  it("gives the month's empty line and the hero's 0 for a month with no spending", () => {
+    const card = spendingCard([], { month: '2026-12', spent: 0 });
+
+    expect(card.rows).toEqual([]);
+    expect(card.emptyLine).toBe(
+      Strings.budgetCategoryDetailSpendingEmpty(fullMonthName('2026-12')),
+    );
+    expect(card.emptyLine).not.toBe(
+      Strings.budgetCategoryDetailSpendingEmpty(fullMonthName(SPENDING_MONTH)),
+    );
+    expect(card.totalLabel).toBe(formatCurrencyAmount(0, Currency.EGP));
+  });
+
+  it('keeps the rows in the order the read returned them, with no empty line', () => {
+    const card = spendingCard([
+      expense({ id: 'tx_b', transaction_date: '2026-11-13' }),
+      expense({ id: 'tx_c', transaction_date: '2026-11-30' }),
+      expense({ id: 'tx_a', transaction_date: '2026-11-03' }),
+    ]);
+
+    expect(card.rows.map((row) => row.id)).toEqual(['tx_b', 'tx_c', 'tx_a']);
+    expect(card.emptyLine).toBeUndefined();
+  });
+
+  it('captions a budget-linked row with its date and the budget name', () => {
+    const linked = expense({ budget_id: clothes.id });
+
+    const row = onlyRow(linked);
+
+    expect(row.caption).toBe(
+      `${shortDate(linked)}${TRANSACTION_ROW_CAPTION_SEPARATOR}${clothes.name}`,
+    );
+    expect(row.captionLead).toBe(shortDate(linked));
+    expect(row.captionTime).toBe(clothes.name);
+  });
+
+  it.each([
+    ['no budget', null],
+    ["another month's budget", lastMonthClothes.id],
+    ["another category's budget", charityBudget.id],
+    ['a budget the store does not hold', 'b_missing'],
+  ])('captions a row holding %s as Unassigned', (_name, budgetId) => {
+    const loose = expense({ budget_id: budgetId, transaction_date: '2026-11-03' });
+
+    const row = onlyRow(loose);
+
+    expect(row.captionLead).toBe(shortDate(loose));
+    expect(row.captionTime).toBe(Strings.budgetCategoryDetailSpendingUnassigned);
+    expect(row.caption).toBe(
+      `${shortDate(loose)}${TRANSACTION_ROW_CAPTION_SEPARATOR}${Strings.budgetCategoryDetailSpendingUnassigned}`,
+    );
+  });
+
+  it("captions a row with the date alone when its budget carries the category's name", () => {
+    const named = expense({
+      category_id: charity.id,
+      budget_id: charityBudget.id,
+      transaction_date: '2026-11-13',
+    });
+
+    const row = onlyRow(named, { category: charity });
+
+    expect(row.caption).toBe(shortDate(named));
+    expect(row.caption).not.toContain(TRANSACTION_ROW_CAPTION_SEPARATOR.trim());
+    expect(row.captionLead).toBeUndefined();
+  });
+
+  it('titles a row by its note, else by the category name', () => {
+    const card = spendingCard([
+      expense({ id: 'tx_note', note: 'Zara' }),
+      expense({ id: 'tx_null', note: null }),
+      expense({ id: 'tx_space', note: '   ' }),
+    ]);
+
+    expect(card.rows.map((row) => row.presentation.title)).toEqual([
+      'Zara',
+      shopping.name,
+      shopping.name,
+    ]);
+  });
+
+  it("draws a card credit's amount as the transactions list does, with the category's glyph", () => {
+    const credit = expense({
+      id: 'tx_credit',
+      type: TransactionType.Income,
+      account_id: creditCard.id,
+      amount: 250,
+      egp_amount: 250,
+    });
+    const listed = buildTransactionRowPresentation({
+      tx: credit,
+      account: creditCard,
+      category: shopping,
+    });
+
+    const row = onlyRow(credit);
+
+    expect(row.primaryAmount.startsWith(PLUS_SIGN)).toBe(true);
+    expect(row.primaryAmount).toBe(listed.primaryAmount);
+    expect(row.amountClassName).toBe(listed.amountClassName);
+    expect(row.tiles).toEqual(listed.tiles);
+    expect({ glyphName: row.glyphName, glyphColor: row.glyphColor }).toEqual(
+      resolveCategoryGlyph(shopping),
+    );
+  });
+
+  it.each([
+    [
+      'a USD expense',
+      usdBank,
+      { currency: Currency.USD, amount: 12.5, egp_amount: 600, exchange_rate: 48 },
+    ],
+    ['an archived account', archived, {}],
+    ['a deleted account', deleted, {}],
+  ] as const)(
+    'draws the amount, secondary line and tile of %s as the list does',
+    (_name, account, fields) => {
+      const tx = expense({ account_id: account.id, ...fields });
+      const listed = buildTransactionRowPresentation({ tx, account, category: shopping });
+
+      const row = onlyRow(tx);
+
+      expect(row.primaryAmount).toBe(listed.primaryAmount);
+      expect(row.secondaryLine).toBe(listed.secondaryLine);
+      expect(row.amountClassName).toBe(listed.amountClassName);
+      expect(row.tiles).toEqual(listed.tiles);
+    },
+  );
+
+  it('draws the unresolved tile for a row whose account the lookup does not hold', () => {
+    const tx = expense({ account_id: 'acc_unknown' });
+    const listed = buildTransactionRowPresentation({ tx, account: undefined, category: shopping });
+
+    expect(onlyRow(tx).tiles).toEqual(listed.tiles);
+  });
+
+  it('drops the budget badge from a linked row and keeps the commitment badge', () => {
+    const linked = expense({ id: 'tx_linked', budget_id: clothes.id });
+    const owned = expense({
+      id: 'tx_owned',
+      budget_id: clothes.id,
+      commitment_payment_id: 'payment_1',
+    });
+    const listedOwned = buildTransactionRowPresentation({
+      tx: owned,
+      account: wallet,
+      category: shopping,
+    });
+
+    expect(onlyRow(linked).ownershipLabel).toBeUndefined();
+    expect(listedOwned.ownershipLabel).toEqual(expect.any(String));
+    expect(onlyRow(owned).ownershipLabel).toBe(listedOwned.ownershipLabel);
+  });
+
+  it.each([
+    ['an expense', TransactionType.Expense, wallet],
+    ['a card credit', TransactionType.Income, creditCard],
+  ] as const)(
+    'labels %s with its title, unsigned amount with code, date and budget',
+    (_name, type, account) => {
+      const tx = expense({
+        type,
+        account_id: account.id,
+        budget_id: clothes.id,
+        note: 'Zara',
+        amount: 900,
+        egp_amount: 900,
+      });
+      const amount = formatDisplayAmountParts(tx.amount, tx.currency).withCode;
+
+      const label = onlyRow(tx).accessibilityLabel;
+
+      expect(label).toBe(
+        Strings.budgetCategoryDetailSpendingRowA11y('Zara', amount, shortDate(tx), clothes.name),
+      );
+      expect(label).toContain(amount);
+      expect(label).toContain(clothes.name);
+      expect(label).not.toContain(MINUS_SIGN);
+      expect(label).not.toContain(PLUS_SIGN);
+    },
+  );
+
+  it('labels an unassigned row with Unassigned as its budget', () => {
+    const tx = expense({ note: 'Amazon', transaction_date: '2026-11-03' });
+    const amount = formatDisplayAmountParts(tx.amount, tx.currency).withCode;
+
+    expect(onlyRow(tx).accessibilityLabel).toBe(
+      Strings.budgetCategoryDetailSpendingRowA11y(
+        'Amazon',
+        amount,
+        shortDate(tx),
+        Strings.budgetCategoryDetailSpendingUnassigned,
+      ),
+    );
+  });
+
+  it('labels a date-alone row without a budget', () => {
+    const tx = expense({
+      category_id: charity.id,
+      budget_id: charityBudget.id,
+      note: 'Zara',
+      transaction_date: '2026-11-13',
+    });
+    const amount = formatDisplayAmountParts(tx.amount, tx.currency).withCode;
+
+    const label = onlyRow(tx, { category: charity }).accessibilityLabel;
+
+    expect(label).toBe(Strings.budgetCategoryDetailSpendingRowA11y('Zara', amount, shortDate(tx)));
+    expect(label).not.toBe(
+      Strings.budgetCategoryDetailSpendingRowA11y(
+        'Zara',
+        amount,
+        shortDate(tx),
+        charityBudget.name,
+      ),
+    );
+    expect(label.endsWith(shortDate(tx))).toBe(true);
+  });
+
+  it('carries the year on a row dated in the year before today', () => {
+    const today = '2026-01-02';
+    const lastYear = expense({ transaction_date: '2025-12-31' });
+
+    const row = onlyRow(lastYear, { month: '2025-12', today });
+
+    expect(row.captionLead).toBe(shortDate(lastYear, today));
+    expect(row.captionLead).toContain('2025');
+    expect(row.accessibilityLabel).toContain(shortDate(lastYear, today));
   });
 });
