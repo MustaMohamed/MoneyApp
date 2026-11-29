@@ -491,6 +491,26 @@ describe('useCategoryDetail — month rollover', () => {
     ).toBe(lifecycle);
   });
 
+  it('MA-338: a focus runs the budget load and the spending ensure with the category and focus month', async () => {
+    jest.setSystemTime(new Date('2026-05-15T12:00:00'));
+    mockRouteMonth = '2026-04';
+    budgetLoadedMonthState = '2026-04';
+    categoriesState = [category('cat-1')];
+    await renderHook(() => useCategoryDetail());
+
+    await act(() => {
+      capturedFocusCallback?.();
+    });
+
+    expect(loadBudgetMock).toHaveBeenCalledWith('2026-04');
+    expect(ensureSpendingMock).toHaveBeenCalledTimes(1);
+    expect(ensureSpendingMock).toHaveBeenCalledWith({
+      categoryId: 'cat-1',
+      yearMonth: '2026-04',
+      mutationVersion: 0,
+    });
+  });
+
   it('draws the selected month with no budget as its own bar and the no-budget hero', async () => {
     jest.setSystemTime(new Date('2026-05-15T12:00:00'));
     mockRouteMonth = '2026-05';
