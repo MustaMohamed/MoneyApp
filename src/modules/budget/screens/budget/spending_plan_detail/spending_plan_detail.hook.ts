@@ -141,7 +141,7 @@ export function useSpendingPlanDetail() {
     [holdsRoute, transactions],
   );
   useEffect(() => {
-    // The store records the failure in accountLookupError, which the floating load-error alert reads.
+    // The store marks a failed id in accountLookupFailedIds, which the floating load-error alert reads.
     loadAccountLookup(rowAccountIds).catch(() => {});
   }, [loadAccountLookup, rowAccountIds]);
   const accountLookupError = lookupLeavesUnresolved(accountRead, rowAccountIds);

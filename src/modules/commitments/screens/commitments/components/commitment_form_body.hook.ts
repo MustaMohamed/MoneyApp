@@ -83,7 +83,7 @@ export function useCommitmentFormStripAccounts(accountId: string | undefined): A
   const accountRead = useAccountsById();
 
   useEffect(() => {
-    // A failure sets the store's `accountLookupError`; the chip reads `Unknown account` meanwhile.
+    // A failure marks the id in the store's `accountLookupFailedIds`; the chip reads `Unknown account` meanwhile.
     if (accountId !== undefined) {
       void useAccountStore
         .getState()

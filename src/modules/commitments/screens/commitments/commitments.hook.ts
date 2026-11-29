@@ -397,7 +397,7 @@ export function useCommitments() {
     try {
       await loadAccountLookup(rowAccountIds);
     } catch {
-      // The store owns accountLookupError; event boundaries contain the rejected operation.
+      // The store owns accountLookupFailedIds; event boundaries contain the rejected operation.
     }
   }, [loadAccountLookup, rowAccountIds]);
 

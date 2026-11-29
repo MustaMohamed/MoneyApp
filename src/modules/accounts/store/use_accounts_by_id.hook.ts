@@ -6,12 +6,12 @@ import { type AccountsByIdRead, readAccountsById } from './account_lookup.helper
 
 /** Every account a screen can name, active over archived over the lookup cache; loads nothing. */
 export function useAccountsById(): AccountsByIdRead {
-  const { accounts, archivedAccounts, accountLookupById, accountLookupError } = useAccountStore(
+  const { accounts, archivedAccounts, accountLookupById, accountLookupFailedIds } = useAccountStore(
     useShallow((s) => ({
       accounts: s.accounts,
       archivedAccounts: s.archivedAccounts,
       accountLookupById: s.accountLookupById,
-      accountLookupError: s.accountLookupError,
+      accountLookupFailedIds: s.accountLookupFailedIds,
     })),
   );
 
@@ -21,7 +21,7 @@ export function useAccountsById(): AccountsByIdRead {
   );
 
   return useMemo(
-    () => ({ accountsById, lookupFailed: accountLookupError }),
-    [accountsById, accountLookupError],
+    () => ({ accountsById, lookupFailedIds: accountLookupFailedIds }),
+    [accountsById, accountLookupFailedIds],
   );
 }

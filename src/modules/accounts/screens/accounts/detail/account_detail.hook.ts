@@ -176,7 +176,7 @@ export function useAccountDetail() {
     [activitySnapshot, id],
   );
   useEffect(() => {
-    // The store records the failure in accountLookupError; an unresolved row reads Unknown account.
+    // The store marks a failed id in accountLookupFailedIds; an unresolved row reads Unknown account.
     loadAccountLookup(activityAccountIds).catch(() => {});
   }, [activityAccountIds, loadAccountLookup]);
   const categoriesById = useMemo(() => new Map(categories.map((c) => [c.id, c])), [categories]);

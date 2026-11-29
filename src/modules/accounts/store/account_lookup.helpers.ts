@@ -8,7 +8,7 @@ interface AccountLookupSources {
 
 export interface AccountsByIdRead {
   accountsById: ReadonlyMap<string, Account>;
-  lookupFailed: boolean;
+  lookupFailedIds: Readonly<Record<string, true>>;
 }
 
 // Later entries replace earlier ones, so the active and archived lists win over a cached copy.
@@ -46,7 +46,7 @@ export function findMissingAccountIds(
 }
 
 export function lookupLeavesUnresolved(read: AccountsByIdRead, ids: readonly string[]): boolean {
-  return read.lookupFailed && findMissingAccountIds(ids, read.accountsById).length > 0;
+  return ids.some((id) => !read.accountsById.has(id) && Object.hasOwn(read.lookupFailedIds, id));
 }
 
 // A delete is terminal, so a row of a deleted id that is not marked deleted was read before the delete.

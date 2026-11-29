@@ -23,11 +23,13 @@ Object.freeze(EMPTY_ACCOUNTS);
 
 export const EMPTY_ACCOUNT_LOOKUP: Readonly<Record<string, Account>> = Object.freeze({});
 
+export const EMPTY_ACCOUNT_LOOKUP_FAILURES: Readonly<Record<string, true>> = Object.freeze({});
+
 const INITIAL_STATE = {
   accounts: EMPTY_ACCOUNTS,
   archivedAccounts: EMPTY_ACCOUNTS,
   accountLookupById: EMPTY_ACCOUNT_LOOKUP,
-  accountLookupError: false,
+  accountLookupFailedIds: EMPTY_ACCOUNT_LOOKUP_FAILURES,
   archivedCount: 0,
   hasLoaded: false,
   loadError: false,
@@ -53,8 +55,10 @@ export function createAccountStore(
   announceCommitmentWrite: () => void = () => useCommitmentStore.getState().announceExternalWrite(),
 ) {
   let loadRequestId = 0;
-  // Ids whose last lookup failed and that no load has answered since; closure state, not store state.
-  const failedLookupIds = new Set<string>();
+  // Never rewound, so a lookup left over from before a reset cannot match a stamp made after it.
+  let lookupAskCount = 0;
+  // The newest lookup asking each id; only that lookup may mark the id failed.
+  const latestAskOf = new Map<string, number>();
   // Only a reset discards a lookup in flight; a list reload that overtakes one keeps what it read.
   let lifecycleGeneration = 0;
   // Ids this store soft-deleted; a lookup drops a copy of one it read before the delete, so every soft-delete path must add here.
@@ -96,7 +100,7 @@ export function createAccountStore(
               }
             : s,
         );
-        // A failed lookup publishes `accountLookupError`, which the transactions list renders.
+        // A failed lookup marks the id in `accountLookupFailedIds`, which every screen showing it unresolved renders.
         await get()
           .loadAccountLookup([id])
           .catch(() => undefined);
@@ -133,18 +137,30 @@ export function createAccountStore(
         loadAccountLookup: async (ids) => {
           const ownerLifecycle = lifecycleGeneration;
           const state = get();
-          const known = readAccountsById(state);
-          const missing = findMissingAccountIds([...new Set(ids)], known);
+          const missing = findMissingAccountIds([...new Set(ids)], readAccountsById(state));
           if (missing.length === 0) return;
-          const outstanding = findMissingAccountIds([...failedLookupIds], known);
-          if (state.accountLookupError && outstanding.every((id) => missing.includes(id))) {
-            set({ accountLookupError: false });
+          const thisAsk = ++lookupAskCount;
+          for (const id of missing) latestAskOf.set(id, thisAsk);
+          if (missing.some((id) => Object.hasOwn(state.accountLookupFailedIds, id))) {
+            set({
+              accountLookupFailedIds: Object.fromEntries(
+                Object.entries(state.accountLookupFailedIds).filter(
+                  ([id]) => !missing.includes(id),
+                ),
+              ),
+            });
           }
+          // Ids no newer lookup has asked since; this call settles them and only these may be marked.
+          const settleOwnAsks = () => {
+            const own = missing.filter((id) => latestAskOf.get(id) === thisAsk);
+            for (const id of own) latestAskOf.delete(id);
+            return own;
+          };
 
           try {
             const rows = await repo.getByIdsIncludingArchived(missing);
+            settleOwnAsks();
             if (ownerLifecycle !== lifecycleGeneration) return;
-            for (const id of missing) failedLookupIds.delete(id);
             const kept = dropCopiesReadBeforeDelete(rows, deletedAccountIds);
             set((s) => ({
               accountLookupById: {
@@ -153,9 +169,14 @@ export function createAccountStore(
               },
             }));
           } catch (err) {
-            if (ownerLifecycle === lifecycleGeneration) {
-              for (const id of missing) failedLookupIds.add(id);
-              set({ accountLookupError: true });
+            const own = settleOwnAsks();
+            if (ownerLifecycle === lifecycleGeneration && own.length > 0) {
+              set((s) => ({
+                accountLookupFailedIds: {
+                  ...s.accountLookupFailedIds,
+                  ...Object.fromEntries(own.map((id) => [id, true as const])),
+                },
+              }));
             }
             console.error('[accountStore] loadAccountLookup failed:', err);
             throw err;
@@ -201,7 +222,7 @@ export function createAccountStore(
         reset: () => {
           loadRequestId += 1;
           lifecycleGeneration += 1;
-          failedLookupIds.clear();
+          latestAskOf.clear();
           deletedAccountIds.clear();
           set(INITIAL_STATE);
         },
