@@ -38,6 +38,12 @@ jest.mock('expo-sqlite', () => {
   };
 });
 
+// The native addon outlives each test file in a worker and keeps the first file's SqliteError, which later files' expect does not count as an Error.
+require('bindings')({
+  bindings: 'better_sqlite3.node',
+  module_root: require('path').dirname(require.resolve('better-sqlite3/package.json')),
+}).setErrorConstructor(require('better-sqlite3/lib/sqlite-error'));
+
 jest.mock('react-native-uuid', () => ({
   __esModule: true,
   default: {
