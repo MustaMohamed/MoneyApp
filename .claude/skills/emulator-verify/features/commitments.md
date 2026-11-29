@@ -121,6 +121,7 @@ Route `/commitments`, a tab. Screen `src/modules/commitments/screens/commitments
 
 ## Gotchas
 
+- With `commitments-account-lookup-error` up, `mqa scroll down` starts its drag on the alert and moves nothing; drag with `adb -s <serial> shell input swipe 540 1100 540 300 500` (MA-340). Reverting the `account names load error` force reloads `account.store.ts` through Metro, which resets the store and drops the alert before `Try again` can be tapped; the after half is the row speaking `Deleted Account` with no alert.
 - The count pill draws only at `count > 0`: an accordion with nothing selected has no pill to measure.
 - `filter_accordion.tsx` is shared with the transactions filter sheet; a height read here holds there, and a divergence is a caller override.
 - `filter_sheet_frame.tsx` and the Accounts, Categories and Amount sections are shared with the transactions filter sheet (MA-233); a read of the frame or a section here holds there, and a divergence is a caller override.

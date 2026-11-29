@@ -132,6 +132,7 @@ Route `/transactions`, a tab. Screen `src/modules/transactions/screens/transacti
 
 ## Gotchas
 
+- In `lookup failure left by another screen`, a `mqa wait '~Unknown account'` after the second `mqa open` can match X's detail still mounted under a tab or a pushed screen; wait on a node of the screen under check instead. A 12 s timeout in the force held the window through a `mqa scroll` on `Pixel_2_API_34` (MA-340).
 - A commitment-paid row reads its category as its title, `~Bank Fees`, never the commitment's name (MA-256): a row tap that holds a detail names the category.
 - `mqa ime-down` after a search fill sent Back and left the tab for Home (MA-256): read `No results` before it.
 - `month_filter.tsx` is shared with commitments and budget; a height read here holds there, and a divergence is a caller override.
