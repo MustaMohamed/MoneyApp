@@ -188,7 +188,7 @@ function setupStores(
     accounts: [],
     archivedAccounts: [],
     accountLookupById: {},
-    accountLookupError: false,
+    accountLookupFailedIds: {},
     loadAccountLookup,
     loadAccounts,
     ...accountOverrides,
@@ -1392,7 +1392,10 @@ describe('useTransactions query ownership', () => {
   });
 
   it('floats the account lookup error over a row with an unresolved account and retries the lookup', async () => {
-    setupStores({ transactions: [TRANSACTION], status: 'ready' }, { accountLookupError: true });
+    setupStores(
+      { transactions: [TRANSACTION], status: 'ready' },
+      { accountLookupFailedIds: { 'account-1': true } },
+    );
     mockGetMonthAggregate.mockResolvedValue(EMPTY_AGGREGATE);
 
     const { result } = await renderHook(() => useTransactions());
@@ -1409,7 +1412,27 @@ describe('useTransactions query ownership', () => {
   it('does not float the account lookup error when every visible row resolved its accounts', async () => {
     setupStores(
       { transactions: [TRANSACTION], status: 'ready' },
-      { accountLookupError: true, accountLookupById: { 'account-1': makeTestAccount() } },
+      {
+        accountLookupFailedIds: { 'account-1': true },
+        accountLookupById: { 'account-1': makeTestAccount() },
+      },
+    );
+    mockGetMonthAggregate.mockResolvedValue(EMPTY_AGGREGATE);
+
+    const { result } = await renderHook(() => useTransactions());
+
+    await waitFor(() => expect(result.current.state.totalsStatus).toBe('ready'));
+    expect(result.current.state.loadErrorVariant).toBe('none');
+  });
+
+  it("MA-340: does not float the account lookup error for a failure marked on an account no row names, while a row's account is unresolved", async () => {
+    setupStores(
+      { transactions: [TRANSACTION], status: 'ready' },
+      {
+        // The app-wide flag a failure elsewhere raised before MA-340; the read must not consult it.
+        accountLookupError: true,
+        accountLookupFailedIds: { 'account-elsewhere': true },
+      },
     );
     mockGetMonthAggregate.mockResolvedValue(EMPTY_AGGREGATE);
 
@@ -2120,7 +2143,7 @@ describe('useTransactions account scope change (MA-107)', () => {
       accounts,
       archivedAccounts,
       accountLookupById: {},
-      accountLookupError: false,
+      accountLookupFailedIds: {},
       loadAccountLookup,
       hasLoaded: true,
     }));

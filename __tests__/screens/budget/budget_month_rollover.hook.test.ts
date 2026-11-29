@@ -66,9 +66,12 @@ jest.mock('@/modules/transactions/store/transaction.store', () => ({
   useTransactionStore: jest.fn(),
 }));
 jest.mock('@/modules/accounts/store/account.store', () => ({ useAccountStore: jest.fn() }));
-const mockAccountsRead: { accountsById: ReadonlyMap<string, Account>; lookupFailed: boolean } = {
+const mockAccountsRead: {
+  accountsById: ReadonlyMap<string, Account>;
+  lookupFailedIds: Readonly<Record<string, true>>;
+} = {
   accountsById: new Map(),
-  lookupFailed: false,
+  lookupFailedIds: {},
 };
 jest.mock('@/modules/accounts/store/use_accounts_by_id.hook', () => ({
   useAccountsById: () => mockAccountsRead,

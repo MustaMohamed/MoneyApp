@@ -25,9 +25,12 @@ const mockFocusEffect = jest.fn();
 const mockReadTransactions = jest.fn<Promise<Transaction[]>, [string, string]>();
 const mockLoadAccountLookup = jest.fn<Promise<void>, [string[]]>();
 const mockLoadBudget = jest.fn<Promise<void>, [string]>();
-const mockAccountsRead: { accountsById: ReadonlyMap<string, Account>; lookupFailed: boolean } = {
+const mockAccountsRead: {
+  accountsById: ReadonlyMap<string, Account>;
+  lookupFailedIds: Readonly<Record<string, true>>;
+} = {
   accountsById: new Map(),
-  lookupFailed: false,
+  lookupFailedIds: {},
 };
 let mockRouteParams: { id: string; month: string | undefined } = { id: 'cat_food', month: MONTH };
 let mockMutationVersion = 0;
@@ -117,7 +120,7 @@ let consoleError: jest.SpyInstance;
 beforeEach(() => {
   mockRouteParams = { id: 'cat_food', month: MONTH };
   mockMutationVersion = 0;
-  mockAccountsRead.lookupFailed = false;
+  mockAccountsRead.lookupFailedIds = {};
   jest.useFakeTimers().setSystemTime(new Date(2026, 10, 20, 12));
   consoleError = jest.spyOn(console, 'error').mockImplementation(() => undefined);
   mockReadTransactions.mockReset().mockResolvedValue([t1, t2]);
@@ -275,7 +278,7 @@ describe('useCategoryDetail spending card (MA-338)', () => {
   });
 
   it("a failed lookup over a row's account reads refreshErrorWithData, and retry asks the lookup again for the row ids", async () => {
-    mockAccountsRead.lookupFailed = true;
+    mockAccountsRead.lookupFailedIds = { [t1.account_id]: true };
     mockReadTransactions.mockResolvedValue([t1]);
     const { result } = await renderHook(() => useCategoryDetail());
     await act(async () => {
@@ -292,6 +295,18 @@ describe('useCategoryDetail spending card (MA-338)', () => {
 
     expect(mockLoadAccountLookup.mock.calls.length).toBeGreaterThan(asked);
     expect(mockLoadAccountLookup).toHaveBeenLastCalledWith([t1.account_id]);
+  });
+
+  it("MA-340: a lookup failure marked on an account outside the rows leaves the screen ready while a row's account is missing", async () => {
+    mockAccountsRead.lookupFailedIds = { acc_elsewhere: true };
+    mockReadTransactions.mockResolvedValue([t1]);
+    const { result } = await renderHook(() => useCategoryDetail());
+    await act(async () => {
+      fireFocus();
+    });
+
+    await waitFor(() => expect(rowIds(result.current.state.spendingCard)).toEqual(['t1']));
+    expect(result.current.state.viewState).toBe('ready');
   });
 
   it('a lookup that resolved every row account leaves the screen ready', async () => {

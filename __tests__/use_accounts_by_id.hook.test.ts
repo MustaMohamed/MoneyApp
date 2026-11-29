@@ -12,12 +12,14 @@ interface MockAccountState {
   accounts: Account[];
   archivedAccounts: Account[];
   accountLookupById: Record<string, Account>;
-  accountLookupError: boolean;
+  accountLookupFailedIds: Readonly<Record<string, true>>;
 }
 
 const active = makeTestAccount({ id: 'acc-active', name: 'Cash' });
 const archived = makeTestAccount({ id: 'acc-archived', name: 'Old savings', is_archived: 1 });
 const deleted = makeTestAccount({ id: 'acc-deleted', name: 'Closed card', is_deleted: 1 });
+
+const NO_FAILURES: Readonly<Record<string, true>> = Object.freeze({});
 
 let mockState: MockAccountState;
 
@@ -26,7 +28,7 @@ beforeEach(() => {
     accounts: [active],
     archivedAccounts: [archived],
     accountLookupById: { [deleted.id]: deleted },
-    accountLookupError: false,
+    accountLookupFailedIds: NO_FAILURES,
   };
   attachMockSelectorStore(useAccountStore as unknown as jest.Mock, () => mockState);
 });
@@ -40,14 +42,15 @@ describe('useAccountsById', () => {
     expect(result.current.accountsById.get(deleted.id)).toBe(deleted);
   });
 
-  it('keeps the identity of accountsById across a render where only accountLookupError flips', async () => {
+  it('keeps the identity of accountsById across a render where only the failed-lookup record changes', async () => {
     const hook = await renderHook(() => useAccountsById());
     const before = hook.result.current.accountsById;
+    const marked = { [deleted.id]: true as const };
 
-    mockState = { ...mockState, accountLookupError: true };
+    mockState = { ...mockState, accountLookupFailedIds: marked };
     await hook.rerender({});
 
-    expect(hook.result.current.lookupFailed).toBe(true);
+    expect(hook.result.current.lookupFailedIds).toBe(marked);
     expect(hook.result.current.accountsById).toBe(before);
   });
 
@@ -63,16 +66,14 @@ describe('useAccountsById', () => {
     expect(hook.result.current.accountsById.get(added.id)).toBe(added);
   });
 
-  it('lookupFailed follows accountLookupError', async () => {
+  it("lookupFailedIds is the store's record", async () => {
     const hook = await renderHook(() => useAccountsById());
-    expect(hook.result.current.lookupFailed).toBe(false);
+    expect(hook.result.current.lookupFailedIds).toBe(NO_FAILURES);
 
-    mockState = { ...mockState, accountLookupError: true };
+    const marked = { 'acc-missing': true as const };
+    mockState = { ...mockState, accountLookupFailedIds: marked };
     await hook.rerender({});
-    expect(hook.result.current.lookupFailed).toBe(true);
-
-    mockState = { ...mockState, accountLookupError: false };
-    await hook.rerender({});
-    expect(hook.result.current.lookupFailed).toBe(false);
+    expect(hook.result.current.lookupFailedIds).toBe(marked);
+    expect(hook.result.current).not.toHaveProperty('lookupFailed');
   });
 });

@@ -3,9 +3,13 @@ import type { Account } from '@/database/entities/account.entity';
 import {
   createAccountStore,
   EMPTY_ACCOUNT_LOOKUP,
+  EMPTY_ACCOUNT_LOOKUP_FAILURES,
   EMPTY_ACCOUNTS,
 } from '@/modules/accounts/store/account.store';
-import { readAccountsById } from '@/modules/accounts/store/account_lookup.helpers';
+import {
+  lookupLeavesUnresolved,
+  readAccountsById,
+} from '@/modules/accounts/store/account_lookup.helpers';
 import { useCommitmentStore } from '@/modules/commitments/store/commitment.store';
 import type {
   IAccountRepository,
@@ -67,6 +71,11 @@ function makeRepo(overrides: Partial<IAccountRepository> = {}): IAccountReposito
     confirmBalanceReviewed: jest.fn().mockResolvedValue(undefined),
     ...overrides,
   };
+}
+
+function expectNoMarkedIds(store: ReturnType<typeof createAccountStore>) {
+  expect(store.getState().accountLookupFailedIds).toEqual({});
+  expect(store.getState().accountLookupFailedIds).toBe(EMPTY_ACCOUNT_LOOKUP_FAILURES);
 }
 
 const flushMicrotasks = () => new Promise<void>((resolve) => setImmediate(resolve));
@@ -164,7 +173,7 @@ describe('accountStore.loadAccountLookup', () => {
     expect(known.get(mockAccount.id)).toBe(mockAccount);
   });
 
-  it('sets the error when an overtaken lookup fails, and the next ask for its id clears it and queries', async () => {
+  it('marks the id when an overtaken lookup fails, and the next ask for it unmarks it and queries', async () => {
     const failure = new Error('lookup failed');
     const lookup = deferred<Account[]>();
     const retryLookup = deferred<Account[]>();
@@ -181,20 +190,20 @@ describe('accountStore.loadAccountLookup', () => {
     lookup.reject(failure);
     await expect(request).rejects.toBe(failure);
 
-    expect(store.getState().accountLookupError).toBe(true);
+    expect(store.getState().accountLookupFailedIds).toEqual({ [deletedB.id]: true });
 
     const retry = store.getState().loadAccountLookup([deletedB.id]);
-    expect(store.getState().accountLookupError).toBe(false);
+    expect(store.getState().accountLookupFailedIds).toEqual({});
     expect(repo.getByIdsIncludingArchived).toHaveBeenNthCalledWith(2, [deletedB.id]);
 
     retryLookup.resolve([deletedB]);
     await retry;
 
-    expect(store.getState().accountLookupError).toBe(false);
+    expect(store.getState().accountLookupFailedIds).toEqual({});
     expect(store.getState().accountLookupById).toEqual({ [deletedB.id]: deletedB });
   });
 
-  it("publishes an overtaken lookup's rows while another lookup's outstanding failure keeps the error up", async () => {
+  it('keeps a failure of deleted-e marked while a lookup of deleted-b runs and after it lands', async () => {
     const deletedE: Account = { ...mockAccount, id: 'deleted-e', name: '', is_deleted: 1 };
     const lookup = deferred<Account[]>();
     const repo = makeRepo({
@@ -207,13 +216,13 @@ describe('accountStore.loadAccountLookup', () => {
     await expect(store.getState().loadAccountLookup([deletedE.id])).rejects.toThrow();
 
     const request = store.getState().loadAccountLookup([deletedB.id]);
-    expect(store.getState().accountLookupError).toBe(true);
+    expect(store.getState().accountLookupFailedIds).toEqual({ [deletedE.id]: true });
     await store.getState().loadAccounts();
     lookup.resolve([deletedB]);
     await request;
 
     expect(store.getState().accountLookupById).toEqual({ [deletedB.id]: deletedB });
-    expect(store.getState().accountLookupError).toBe(true);
+    expect(store.getState().accountLookupFailedIds).toEqual({ [deletedE.id]: true });
   });
 
   it('reads an id no row holds once per ask, with no second read on behalf of an overtaken ask', async () => {
@@ -238,7 +247,7 @@ describe('accountStore.loadAccountLookup', () => {
 
     expect(repo.getByIdsIncludingArchived).toHaveBeenCalledTimes(2);
     expect(repo.getByIdsIncludingArchived).toHaveBeenNthCalledWith(2, ['missing-z']);
-    expect(store.getState().accountLookupError).toBe(false);
+    expectNoMarkedIds(store);
   });
 
   it.each<[string, (pending: Deferred<Account[]>) => void]>([
@@ -265,17 +274,42 @@ describe('accountStore.loadAccountLookup', () => {
       await Promise.allSettled([acrossReset]);
 
       expect(store.getState().accountLookupById).toBe(EMPTY_ACCOUNT_LOOKUP);
-      expect(store.getState().accountLookupError).toBe(false);
+      expectNoMarkedIds(store);
 
       afterReset.resolve([deletedB]);
       await request;
 
       expect(store.getState().accountLookupById).toEqual({ [deletedB.id]: deletedB });
-      expect(store.getState().accountLookupError).toBe(false);
+      expectNoMarkedIds(store);
     },
   );
 
-  it('sets the error on a failed lookup and clears it when the retry queries', async () => {
+  it('a lookup of an id pending across reset that rejects marks nothing, and the later lookup of that id still marks it', async () => {
+    const beforeReset = deferred<Account[]>();
+    const afterReset = deferred<Account[]>();
+    const repo = makeRepo({
+      getByIdsIncludingArchived: jest
+        .fn()
+        .mockReturnValueOnce(beforeReset.promise)
+        .mockReturnValueOnce(afterReset.promise),
+    });
+    const store = createAccountStore(repo);
+
+    const acrossReset = store.getState().loadAccountLookup([deletedB.id]);
+    store.getState().reset();
+    const request = store.getState().loadAccountLookup([deletedB.id]);
+    beforeReset.reject(new Error('before reset'));
+    await Promise.allSettled([acrossReset]);
+
+    expectNoMarkedIds(store);
+
+    afterReset.reject(new Error('after reset'));
+    await expect(request).rejects.toThrow('after reset');
+
+    expect(store.getState().accountLookupFailedIds).toEqual({ [deletedB.id]: true });
+  });
+
+  it('marks the id on a failed lookup and unmarks it when the retry queries', async () => {
     const failure = new Error('lookup failed');
     const retryLookup = deferred<Account[]>();
     const repo = makeRepo({
@@ -287,51 +321,123 @@ describe('accountStore.loadAccountLookup', () => {
     const store = createAccountStore(repo);
 
     await expect(store.getState().loadAccountLookup([deletedB.id])).rejects.toBe(failure);
-    expect(store.getState().accountLookupError).toBe(true);
+    expect(store.getState().accountLookupFailedIds).toEqual({ [deletedB.id]: true });
 
     const retry = store.getState().loadAccountLookup([deletedB.id]);
-    expect(store.getState().accountLookupError).toBe(false);
+    expect(store.getState().accountLookupFailedIds).toEqual({});
     expect(repo.getByIdsIncludingArchived).toHaveBeenCalledTimes(2);
 
     retryLookup.resolve([deletedB]);
     await retry;
 
-    expect(store.getState().accountLookupError).toBe(false);
+    expect(store.getState().accountLookupFailedIds).toEqual({});
     expect(store.getState().accountLookupById).toEqual({ [deletedB.id]: deletedB });
   });
 
-  it('keeps the error up until a load queries every id whose failure is outstanding', async () => {
-    const deletedE: Account = { ...mockAccount, id: 'deleted-e', name: '', is_deleted: 1 };
-    const failure = new Error('lookup failed');
+  it("marks the id again when the retry's lookup fails too", async () => {
     const retryLookup = deferred<Account[]>();
     const repo = makeRepo({
       getByIdsIncludingArchived: jest
         .fn()
-        .mockRejectedValueOnce(failure)
-        .mockResolvedValueOnce([deletedE])
+        .mockRejectedValueOnce(new Error('lookup failed'))
         .mockReturnValueOnce(retryLookup.promise),
+    });
+    const store = createAccountStore(repo);
+    await expect(store.getState().loadAccountLookup([deletedB.id])).rejects.toThrow();
+
+    const retry = store.getState().loadAccountLookup([deletedB.id]);
+    expect(store.getState().accountLookupFailedIds).toEqual({});
+
+    retryLookup.reject(new Error('retry failed'));
+    await expect(retry).rejects.toThrow('retry failed');
+
+    expect(store.getState().accountLookupFailedIds).toEqual({ [deletedB.id]: true });
+  });
+
+  it('takes only its own ids out of the record when a lookup starts, synchronously', async () => {
+    const deletedE: Account = { ...mockAccount, id: 'deleted-e', name: '', is_deleted: 1 };
+    const failure = new Error('lookup failed');
+    const lookupE = deferred<Account[]>();
+    const repo = makeRepo({
+      getByIdsIncludingArchived: jest
+        .fn()
+        .mockRejectedValueOnce(failure)
+        .mockReturnValueOnce(lookupE.promise),
     });
     const store = createAccountStore(repo);
     await expect(store.getState().loadAccountLookup([deletedB.id, deletedE.id])).rejects.toBe(
       failure,
     );
+    expect(store.getState().accountLookupFailedIds).toEqual({
+      [deletedB.id]: true,
+      [deletedE.id]: true,
+    });
 
-    await store.getState().loadAccountLookup([deletedE.id]);
+    const request = store.getState().loadAccountLookup([deletedE.id]);
 
     expect(repo.getByIdsIncludingArchived).toHaveBeenNthCalledWith(2, [deletedE.id]);
-    expect(store.getState().accountLookupError).toBe(true);
+    expect(store.getState().accountLookupFailedIds).toEqual({ [deletedB.id]: true });
 
-    const retry = store.getState().loadAccountLookup([deletedB.id]);
-    expect(repo.getByIdsIncludingArchived).toHaveBeenNthCalledWith(3, [deletedB.id]);
-    expect(store.getState().accountLookupError).toBe(false);
+    lookupE.resolve([deletedE]);
+    await request;
 
-    retryLookup.resolve([deletedB]);
-    await retry;
-
-    expect(store.getState().accountLookupError).toBe(false);
+    expect(store.getState().accountLookupFailedIds).toEqual({ [deletedB.id]: true });
   });
 
-  it('does not hold the error up for a failed id the lists have resolved since', async () => {
+  it('marks nothing when an older lookup of an id rejects after a newer lookup of it started', async () => {
+    const older = deferred<Account[]>();
+    const newer = deferred<Account[]>();
+    const repo = makeRepo({
+      getByIdsIncludingArchived: jest
+        .fn()
+        .mockReturnValueOnce(older.promise)
+        .mockReturnValueOnce(newer.promise),
+    });
+    const store = createAccountStore(repo);
+
+    const olderRequest = store.getState().loadAccountLookup([deletedB.id]);
+    const newerRequest = store.getState().loadAccountLookup([deletedB.id]);
+    expect(repo.getByIdsIncludingArchived).toHaveBeenCalledTimes(2);
+
+    older.reject(new Error('older failed'));
+    await expect(olderRequest).rejects.toThrow('older failed');
+
+    expectNoMarkedIds(store);
+
+    newer.resolve([deletedB]);
+    await newerRequest;
+
+    expectNoMarkedIds(store);
+  });
+
+  it.each<[string, (pending: Deferred<Account[]>) => void]>([
+    ['resolves', (pending) => pending.resolve([])],
+    ['rejects', (pending) => pending.reject(new Error('older failed'))],
+  ])(
+    'an older lookup of an id that %s after a newer lookup of it started leaves the id marked when the newer one rejects',
+    async (_outcome, settle) => {
+      const older = deferred<Account[]>();
+      const newer = deferred<Account[]>();
+      const repo = makeRepo({
+        getByIdsIncludingArchived: jest
+          .fn()
+          .mockReturnValueOnce(older.promise)
+          .mockReturnValueOnce(newer.promise),
+      });
+      const store = createAccountStore(repo);
+
+      const olderRequest = store.getState().loadAccountLookup([deletedB.id]);
+      const newerRequest = store.getState().loadAccountLookup([deletedB.id]);
+      settle(older);
+      await Promise.allSettled([olderRequest]);
+      newer.reject(new Error('newer failed'));
+      await expect(newerRequest).rejects.toThrow('newer failed');
+
+      expect(store.getState().accountLookupFailedIds).toEqual({ [deletedB.id]: true });
+    },
+  );
+
+  it('reads no failure for a marked id the lists have resolved since, and queries only the id still missing', async () => {
     const repo = makeRepo({
       getArchived: jest.fn().mockResolvedValue([archivedA]),
       getByIdsIncludingArchived: jest
@@ -342,16 +448,20 @@ describe('accountStore.loadAccountLookup', () => {
     const store = createAccountStore(repo);
     await expect(store.getState().loadAccountLookup([archivedA.id, deletedB.id])).rejects.toThrow();
     await store.getState().loadAccounts();
+    const readOf = () => ({
+      accountsById: readAccountsById(store.getState()),
+      lookupFailedIds: store.getState().accountLookupFailedIds,
+    });
 
     const retry = store.getState().loadAccountLookup([archivedA.id, deletedB.id]);
     expect(repo.getByIdsIncludingArchived).toHaveBeenNthCalledWith(2, [deletedB.id]);
-    expect(store.getState().accountLookupError).toBe(false);
+    expect(lookupLeavesUnresolved(readOf(), [archivedA.id, deletedB.id])).toBe(false);
     await retry;
 
-    expect(store.getState().accountLookupError).toBe(false);
+    expect(lookupLeavesUnresolved(readOf(), [archivedA.id, deletedB.id])).toBe(false);
   });
 
-  it('forgets the failed ids on reset', async () => {
+  it('forgets the marked ids on reset', async () => {
     const deletedE: Account = { ...mockAccount, id: 'deleted-e', name: '', is_deleted: 1 };
     const repo = makeRepo({
       getByIdsIncludingArchived: jest
@@ -363,14 +473,16 @@ describe('accountStore.loadAccountLookup', () => {
     const store = createAccountStore(repo);
     await expect(store.getState().loadAccountLookup([deletedB.id])).rejects.toThrow();
     store.getState().reset();
+    expectNoMarkedIds(store);
     await expect(store.getState().loadAccountLookup([deletedE.id])).rejects.toThrow();
+    expect(store.getState().accountLookupFailedIds).toEqual({ [deletedE.id]: true });
 
     await store.getState().loadAccountLookup([deletedE.id]);
 
-    expect(store.getState().accountLookupError).toBe(false);
+    expect(store.getState().accountLookupFailedIds).toEqual({});
   });
 
-  it('leaves the error up on a load that queries nothing', async () => {
+  it('leaves the record as it is on a load that queries nothing', async () => {
     const repo = makeRepo({
       getAll: jest.fn().mockResolvedValue([mockAccount]),
       getByIdsIncludingArchived: jest.fn().mockRejectedValueOnce(new Error('lookup failed')),
@@ -378,12 +490,14 @@ describe('accountStore.loadAccountLookup', () => {
     const store = createAccountStore(repo);
     await store.getState().loadAccounts();
     await expect(store.getState().loadAccountLookup([deletedB.id])).rejects.toThrow();
+    const marked = store.getState().accountLookupFailedIds;
+    expect(marked).toEqual({ [deletedB.id]: true });
 
     await store.getState().loadAccountLookup([mockAccount.id]);
     await store.getState().loadAccountLookup([]);
 
     expect(repo.getByIdsIncludingArchived).toHaveBeenCalledTimes(1);
-    expect(store.getState().accountLookupError).toBe(true);
+    expect(store.getState().accountLookupFailedIds).toBe(marked);
   });
 });
 
@@ -399,7 +513,7 @@ describe('accountStore.loadAccounts', () => {
     expect(store.getState().accounts).toBe(EMPTY_ACCOUNTS);
     expect(store.getState().archivedAccounts).toBe(EMPTY_ACCOUNTS);
     expect(store.getState().accountLookupById).toBe(EMPTY_ACCOUNT_LOOKUP);
-    expect(store.getState().accountLookupError).toBe(false);
+    expectNoMarkedIds(store);
     expect(store.getState().archivedCount).toBe(0);
     expect(store.getState().hasLoaded).toBe(false);
     expect(store.getState().loadError).toBe(false);
@@ -962,6 +1076,18 @@ describe('accountStore.deleteAccount', () => {
     expect(store.getState().accountLookupById['test-id']?.is_deleted).toBe(1);
   });
 
+  it('leaves the deleted id marked when the follow-up lookup rejects', async () => {
+    const repo = makeRepo({
+      getByIdsIncludingArchived: jest.fn().mockRejectedValue(new Error('lookup failed')),
+    });
+    const store = createAccountStore(repo);
+
+    await expect(store.getState().deleteAccount('test-id')).resolves.toBeUndefined();
+
+    expect(repo.getByIdsIncludingArchived).toHaveBeenCalledWith(['test-id']);
+    expect(store.getState().accountLookupFailedIds).toEqual({ 'test-id': true });
+  });
+
   it('drops a cached copy before the lookup, so the pre-delete row does not stay known', async () => {
     const repo = makeRepo({
       getByIdsIncludingArchived: jest
@@ -1189,7 +1315,7 @@ describe('accountStore.reset', () => {
     expect(store.getState().hasLoaded).toBe(false);
   });
 
-  it('empties the lookup cache and clears the lookup error', async () => {
+  it('empties the lookup cache and the failed-lookup record', async () => {
     const deleted: Account = { ...mockAccount, id: 'deleted', is_deleted: 1 };
     const repo = makeRepo({
       getByIdsIncludingArchived: jest
@@ -1200,12 +1326,12 @@ describe('accountStore.reset', () => {
     const store = createAccountStore(repo);
     await store.getState().loadAccountLookup([deleted.id]);
     await expect(store.getState().loadAccountLookup(['missing'])).rejects.toThrow();
-    expect(store.getState().accountLookupError).toBe(true);
+    expect(store.getState().accountLookupFailedIds).toEqual({ missing: true });
 
     store.getState().reset();
 
     expect(store.getState().accountLookupById).toBe(EMPTY_ACCOUNT_LOOKUP);
-    expect(store.getState().accountLookupError).toBe(false);
+    expectNoMarkedIds(store);
   });
 
   it('prevents pending loads from writing after reset', async () => {
@@ -1221,6 +1347,12 @@ describe('accountStore.reset', () => {
 
     expect(store.getState().accounts).toBe(EMPTY_ACCOUNTS);
     expect(store.getState().hasLoaded).toBe(false);
+  });
+});
+
+describe('EMPTY_ACCOUNT_LOOKUP_FAILURES', () => {
+  it('is immutable', () => {
+    expect(Object.isFrozen(EMPTY_ACCOUNT_LOOKUP_FAILURES)).toBe(true);
   });
 });
 

@@ -63,7 +63,9 @@ let storeCommitments: Commitment[] = [];
 let accountLookupById: Record<string, Account> = {};
 let currencyRate = 48;
 let currencyRateLoaded = true;
-let accountLookupError = false;
+let accountLookupFailedIds: Readonly<Record<string, true>> = {};
+// The app-wide flag a failure elsewhere raised before MA-340; the read must not consult it.
+let legacyLookupError = false;
 let mockOnDayChange: (() => void) | undefined;
 
 jest.mock('expo-router', () => ({
@@ -116,7 +118,8 @@ function setup() {
     accounts: [],
     archivedAccounts: [],
     accountLookupById,
-    accountLookupError,
+    accountLookupFailedIds,
+    accountLookupError: legacyLookupError,
     loadAccountLookup: mockLoadAccountLookup,
   }));
   attachMockSelectorStore(useCategoryStore as unknown as jest.Mock, () => ({
@@ -184,7 +187,8 @@ beforeEach(() => {
   historyById = {};
   storeCommitments = [];
   accountLookupById = {};
-  accountLookupError = false;
+  accountLookupFailedIds = {};
+  legacyLookupError = false;
   currencyRate = 48;
   currencyRateLoaded = true;
   mockLoadAccountLookup.mockResolvedValue(undefined);
@@ -1111,7 +1115,7 @@ describe('useCommitmentDetail facts and skeleton hint (MA-261)', () => {
 
   it('surfaces the refresh error when the account lookup fails and leaves the account unresolved, and Retry looks it up again', async () => {
     seedRent();
-    accountLookupError = true;
+    accountLookupFailedIds = { [commitment.account_id as string]: true };
 
     const { result } = await renderHook(() => useCommitmentDetail());
 
@@ -1126,6 +1130,18 @@ describe('useCommitmentDetail facts and skeleton hint (MA-261)', () => {
     });
 
     await waitFor(() => expect(mockLoadAccountLookup).toHaveBeenCalledTimes(2));
+  });
+
+  it("MA-340: a failure marked on another account leaves no refresh error while the commitment's account is unresolved", async () => {
+    seedRent();
+    legacyLookupError = true;
+    accountLookupFailedIds = { 'account-elsewhere': true };
+
+    const { result } = await renderHook(() => useCommitmentDetail());
+
+    await waitFor(() => expect(result.current.state.commitment?.id).toBe(commitment.id));
+    expect(mockLoadAccountLookup).toHaveBeenCalledWith([commitment.account_id]);
+    expect(result.current.state.viewState).not.toBe('refreshErrorWithData');
   });
 });
 

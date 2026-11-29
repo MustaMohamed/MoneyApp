@@ -150,7 +150,9 @@ let accountStoreState: {
   accounts: Account[];
   archivedAccounts: Account[];
   accountLookupById: Record<string, Account>;
-  accountLookupError: boolean;
+  accountLookupFailedIds: Readonly<Record<string, true>>;
+  // The app-wide flag a failure elsewhere raised before MA-340; the read must not consult it.
+  accountLookupError?: boolean;
   loadAccountLookup: jest.Mock;
   loadAccounts: jest.Mock;
 };
@@ -206,7 +208,7 @@ beforeEach(() => {
     accounts: [],
     archivedAccounts: [],
     accountLookupById: {},
-    accountLookupError: false,
+    accountLookupFailedIds: {},
     loadAccountLookup,
     loadAccounts,
   };
@@ -638,7 +640,7 @@ describe('useTransactionDetail two copies mounted at once', () => {
 
 describe('useTransactionDetail account lookup', () => {
   it('floats the refresh error while the lookup failed and an account on screen is unresolved', async () => {
-    accountStoreState.accountLookupError = true;
+    accountStoreState.accountLookupFailedIds = { [linkedTransaction.account_id]: true };
 
     const { result } = await renderHook(() => useTransactionDetail(linkedTransaction.id));
 
@@ -647,8 +649,19 @@ describe('useTransactionDetail account lookup', () => {
     expect(result.current.state.viewState).toBe('refreshErrorWithData');
   });
 
-  it('does not float the lookup error over a transaction whose accounts resolved', async () => {
+  it('MA-340: does not float the lookup error for a failure marked on another account while its own account is unresolved', async () => {
     accountStoreState.accountLookupError = true;
+    accountStoreState.accountLookupFailedIds = { 'account-elsewhere': true };
+
+    const { result } = await renderHook(() => useTransactionDetail(linkedTransaction.id));
+
+    await waitFor(() => expect(result.current.state.tx).toEqual(linkedTransaction));
+    expect(result.current.state.refreshError).toBe(false);
+    expect(result.current.state.viewState).not.toBe('refreshErrorWithData');
+  });
+
+  it('does not float the lookup error over a transaction whose accounts resolved', async () => {
+    accountStoreState.accountLookupFailedIds = { [linkedTransaction.account_id]: true };
     accountStoreState.accountLookupById = { 'account-1': makeTestAccount() };
 
     const { result } = await renderHook(() => useTransactionDetail(linkedTransaction.id));
@@ -808,7 +821,7 @@ describe('useTransactionDetail transfer flow lookup (MA-196)', () => {
     await act(async () => {});
 
     expect(loadAccountLookup).toHaveBeenCalledTimes(1);
-    expect(accountStoreState.accountLookupError).toBe(false);
+    expect(accountStoreState.accountLookupFailedIds).toEqual({});
     expect(consoleSpy).toHaveBeenCalledWith(
       '[transactionDetail] account lookup failed',
       expect.any(Error),
@@ -817,7 +830,7 @@ describe('useTransactionDetail transfer flow lookup (MA-196)', () => {
   });
 
   it('a lookup error another screen left up does not stop a lookup that publishes the deleted side: one ask, Deleted Account, no refresh error', async () => {
-    accountStoreState.accountLookupError = true;
+    accountStoreState.accountLookupFailedIds = { 'account-elsewhere': true };
 
     const { result } = await renderTransfer(transferTo(deletedCounterparty.id));
     await waitFor(() => expect(result.current.state.transferFlowView.kind).toBe('cells'));
@@ -831,7 +844,7 @@ describe('useTransactionDetail transfer flow lookup (MA-196)', () => {
   it('a lookup that fails and sets the error is not asked again, and the cells draw under the error', async () => {
     const consoleSpy = jest.spyOn(console, 'error').mockImplementation(() => {});
     loadAccountLookup.mockImplementation(() => {
-      accountStoreState.accountLookupError = true;
+      accountStoreState.accountLookupFailedIds = { [deletedCounterparty.id]: true };
       return Promise.reject(new Error('read failed'));
     });
 
@@ -869,7 +882,7 @@ describe('useTransactionDetail transfer flow lookup (MA-196)', () => {
   it('a rejected lookup settles: both cells draw and the refresh error shows', async () => {
     const consoleSpy = jest.spyOn(console, 'error').mockImplementation(() => {});
     loadAccountLookup.mockImplementation(() => {
-      accountStoreState.accountLookupError = true;
+      accountStoreState.accountLookupFailedIds = { [deletedCounterparty.id]: true };
       return Promise.reject(new Error('lookup unavailable'));
     });
 

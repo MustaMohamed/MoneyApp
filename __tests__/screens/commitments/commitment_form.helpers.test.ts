@@ -243,7 +243,7 @@ function attachAddCommitmentStores(addCommitment: jest.Mock) {
     accounts: [],
     archivedAccounts: [],
     accountLookupById: {},
-    accountLookupError: false,
+    accountLookupFailedIds: {},
   }));
   attachMockSelectorStore(useCategoryStore as unknown as jest.Mock, () => ({ categories: [] }));
   attachMockSelectorStore(useAddCommitmentState as unknown as jest.Mock, () => ({
@@ -1201,7 +1201,7 @@ describe('useCommitmentFormBodyFaults (MA-255)', () => {
         accounts: [],
         archivedAccounts: [],
         accountLookupById: {},
-        accountLookupError: true,
+        accountLookupFailedIds: { 'acc-missing': true },
       }));
       const result = await mountFooter();
       await act(async () => {
@@ -1213,7 +1213,7 @@ describe('useCommitmentFormBodyFaults (MA-255)', () => {
 
       await save(result);
 
-      expect(result.current.lookup.lookupFailed).toBe(true);
+      expect(result.current.lookup.lookupFailedIds).toEqual({ 'acc-missing': true });
       expect(
         resolveCommitmentFormStripError(
           result.current.lookup,

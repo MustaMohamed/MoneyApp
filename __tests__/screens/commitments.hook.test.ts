@@ -277,7 +277,8 @@ function setup({
   accounts = [],
   archivedAccounts = [],
   accountLookupById = {},
-  accountLookupError = false,
+  accountLookupFailedIds = {},
+  legacyLookupError = false,
   accountsLoaded = false,
   categories = [],
   appliedFilters = EMPTY_COMMITMENT_FILTERS,
@@ -302,7 +303,8 @@ function setup({
   accounts?: Account[];
   archivedAccounts?: Account[];
   accountLookupById?: Record<string, Account>;
-  accountLookupError?: boolean;
+  accountLookupFailedIds?: Readonly<Record<string, true>>;
+  legacyLookupError?: boolean;
   accountsLoaded?: boolean;
   categories?: Category[];
   appliedFilters?: typeof EMPTY_COMMITMENT_FILTERS;
@@ -349,7 +351,9 @@ function setup({
     accounts,
     archivedAccounts,
     accountLookupById,
-    accountLookupError,
+    accountLookupFailedIds,
+    // The app-wide flag a failure elsewhere raised before MA-340; the read must not consult it.
+    accountLookupError: legacyLookupError,
     hasLoaded: accountsLoaded,
     loadAccountLookup: loadAccountLookupMock,
   }));
@@ -1475,7 +1479,7 @@ describe('useCommitments account read (MA-234)', () => {
   });
 
   it('floats the account alert while a row names an account the failed read missed', async () => {
-    setup({ ...rows(), accountLookupError: true });
+    setup({ ...rows(), accountLookupFailedIds: { 'account-missing': true } });
 
     const { result } = await renderHook(() => useCommitments());
 
@@ -1483,8 +1487,21 @@ describe('useCommitments account read (MA-234)', () => {
     expect(result.current.state.floatingAlert).toBe('accounts');
   });
 
+  it('MA-340: floats no account alert for a failure marked on an account no row names, while a row names a missing one', async () => {
+    setup({
+      ...rows(),
+      legacyLookupError: true,
+      accountLookupFailedIds: { 'account-elsewhere': true },
+    });
+
+    const { result } = await renderHook(() => useCommitments());
+
+    expect(result.current.state.presentation).toBe('content');
+    expect(result.current.state.floatingAlert).toBeUndefined();
+  });
+
   it('floats the list alert in its place under a load error', async () => {
-    setup({ ...rows(), accountLookupError: true, loadError: true });
+    setup({ ...rows(), accountLookupFailedIds: { 'account-missing': true }, loadError: true });
 
     const { result } = await renderHook(() => useCommitments());
 
@@ -1493,13 +1510,13 @@ describe('useCommitments account read (MA-234)', () => {
   });
 
   it('drops the account alert once no row names a missing account', async () => {
-    setup({ ...rows(), accountLookupError: true });
+    setup({ ...rows(), accountLookupFailedIds: { 'account-missing': true } });
     const hook = await renderHook(() => useCommitments());
     expect(hook.result.current.state.floatingAlert).toBe('accounts');
 
     setup({
       ...rows(),
-      accountLookupError: true,
+      accountLookupFailedIds: { 'account-missing': true },
       accountLookupById: { 'account-missing': makeAccount('account-missing', 'Found Bank') },
     });
     await hook.rerender({});
@@ -1508,7 +1525,7 @@ describe('useCommitments account read (MA-234)', () => {
   });
 
   it('reads the accounts again on Try again and keeps a second failure off the caller', async () => {
-    setup({ ...rows(), accountLookupError: true });
+    setup({ ...rows(), accountLookupFailedIds: { 'account-missing': true } });
     const { result } = await renderHook(() => useCommitments());
     loadAccountLookupMock.mockReset().mockRejectedValueOnce(new Error('read failed'));
 
