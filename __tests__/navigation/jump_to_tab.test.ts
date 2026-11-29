@@ -2,7 +2,7 @@ import { router } from 'expo-router';
 
 import { jumpToTab } from '@/modules/navigation/utils/jump_to_tab';
 
-jest.mock('expo-router', () => ({ router: { dismissTo: jest.fn() } }));
+jest.mock('expo-router', () => ({ router: { dismissTo: jest.fn(), navigate: jest.fn() } }));
 
 type JumpNavigation = Parameters<typeof jumpToTab>[0];
 type TabName = Parameters<typeof jumpToTab>[1];
@@ -82,10 +82,26 @@ describe('jumpToTab', () => {
       ['/(app)/(tabs)/transactions'],
     ]);
   });
+
+  it.each([
+    [
+      'a background tab with a pushed screen',
+      appStackOver('dashboard', 'transactions', PUSHED_STACK),
+    ],
+    ['a background tab at its root', appStackOver('dashboard', 'transactions', ROOT_STACK)],
+    ['the selected tab', appStackOver('transactions', 'transactions', PUSHED_STACK)],
+  ])('makes no navigate when the navigation passed holds (tabs), over %s', (_name, state) => {
+    const { navigation } = navigationOver(state);
+
+    jumpToTab(navigation, 'transactions');
+
+    expect(jest.mocked(router.navigate)).not.toHaveBeenCalled();
+  });
 });
 
 describe('jumpToTab from a tab’s own Stack', () => {
   const dismissTo = jest.mocked(router.dismissTo);
+  const navigate = jest.mocked(router.navigate);
   const TABS_WITH_BUDGET = ['dashboard', 'transactions', 'budget', 'commitments'] as const;
 
   beforeEach(() => {
@@ -109,11 +125,11 @@ describe('jumpToTab from a tab’s own Stack', () => {
     };
   }
 
-  function nestedNavigation(focused: string, tabName: TabName) {
+  function nestedNavigation(focused: string, tabName: TabName, tabStack = PUSHED_STACK) {
     const appDispatch = jest.fn();
     const tabsDispatch = jest.fn();
     const ownDispatch = jest.fn();
-    const appGetState = jest.fn(() => appStackWithBudget(focused, tabName, PUSHED_STACK));
+    const appGetState = jest.fn(() => appStackWithBudget(focused, tabName, tabStack));
     const appStack = {
       getState: appGetState,
       dispatch: appDispatch,
@@ -149,6 +165,35 @@ describe('jumpToTab from a tab’s own Stack', () => {
     expect(appDispatch.mock.invocationCallOrder[0]).toBeLessThan(
       dismissTo.mock.invocationCallOrder[0],
     );
+    expect(navigate.mock.calls).toEqual([['/(app)/(tabs)/transactions']]);
+    expect(appDispatch.mock.invocationCallOrder[0]).toBeLessThan(
+      navigate.mock.invocationCallOrder[0],
+    );
+    expect(navigate.mock.invocationCallOrder[0]).toBeLessThan(
+      dismissTo.mock.invocationCallOrder[0],
+    );
+    expect(dismissTo.mock.calls).toEqual([
+      ['/(app)/(tabs)/transactions'],
+      ['/(app)/(tabs)/transactions'],
+    ]);
+  });
+
+  it('switches to a background transactions tab at its root with one navigate and no pop, before both dismissals', () => {
+    const { navigation, appDispatch, tabsDispatch, ownDispatch } = nestedNavigation(
+      'budget',
+      'transactions',
+      ROOT_STACK,
+    );
+
+    jumpToTab(navigation, 'transactions');
+
+    expect(ownDispatch).not.toHaveBeenCalled();
+    expect(tabsDispatch).not.toHaveBeenCalled();
+    expect(appDispatch).not.toHaveBeenCalled();
+    expect(navigate.mock.calls).toEqual([['/(app)/(tabs)/transactions']]);
+    expect(navigate.mock.invocationCallOrder[0]).toBeLessThan(
+      dismissTo.mock.invocationCallOrder[0],
+    );
     expect(dismissTo.mock.calls).toEqual([
       ['/(app)/(tabs)/transactions'],
       ['/(app)/(tabs)/transactions'],
@@ -168,6 +213,7 @@ describe('jumpToTab from a tab’s own Stack', () => {
     expect(ownDispatch).not.toHaveBeenCalled();
     expect(tabsDispatch).not.toHaveBeenCalled();
     expect(appDispatch).not.toHaveBeenCalled();
+    expect(navigate).not.toHaveBeenCalled();
     expect(dismissTo.mock.calls).toEqual([
       ['/(app)/(tabs)/commitments'],
       ['/(app)/(tabs)/commitments'],
