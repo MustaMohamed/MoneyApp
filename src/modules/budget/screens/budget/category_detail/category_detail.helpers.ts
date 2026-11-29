@@ -6,11 +6,13 @@ import { type BudgetGroup, Currency } from '@/constants/enums';
 import { Strings } from '@/constants/strings';
 import { Colors } from '@/constants/theme';
 import { AcctTokens, CoreTokens } from '@/constants/theme_tokens';
+import type { Account } from '@/modules/accounts/entities/account.entity';
 import type { Budget } from '@/modules/budget/entities/budget.entity';
 import {
   type MonthResultVM,
   buildCategoryBudgetRows,
   computeBudgetHealth,
+  getBudgetsForCategoryMonth,
   remainingLabel,
 } from '@/modules/budget/screens/budget/budget.helpers';
 import type {
@@ -25,13 +27,22 @@ import {
   budgetHeroFigure,
   budgetStatusHeroTag,
 } from '@/modules/budget/utils/budget_hero';
+import { sameBudgetName } from '@/modules/budget/utils/budget_name';
 import type { Category } from '@/modules/categories/entities/category.entity';
 import {
   type RowGlyph,
+  type TransactionRowPresentation,
+  buildTransactionRowPresentation,
   resolveCategoryGlyph,
   resolveHeroTileGlyphColor,
 } from '@/modules/transactions/components/transaction_row.helpers';
-import { formatAmount } from '@/utils/format_amount';
+import type { Transaction } from '@/modules/transactions/entities/transaction.entity';
+import {
+  formatAmount,
+  formatCurrencyAmount,
+  formatDisplayAmountParts,
+} from '@/utils/format_amount';
+import { formatShortWeekdayDate } from '@/utils/format_date';
 import { wholePercent } from '@/utils/money';
 import { daysLeftInMonth, fullMonthName, lastDayOfMonth } from '@/utils/year_month';
 
@@ -46,17 +57,20 @@ interface CategoryDetailViewStateInput {
   hasLoaded: boolean;
   hasCategory: boolean;
   loadError: boolean;
+  /** A failed account lookup that leaves a spending row's account unresolved. */
+  lookupError?: boolean;
 }
 
 export function resolveCategoryDetailViewState({
   hasLoaded,
   hasCategory,
   loadError,
+  lookupError = false,
 }: CategoryDetailViewStateInput): CategoryDetailViewState {
   if (!hasLoaded) return loadError ? 'firstLoadError' : 'loading';
   // An error with nothing to show draws flat, as the commitment detail does.
   if (!hasCategory) return loadError ? 'firstLoadError' : 'notFound';
-  return loadError ? 'refreshErrorWithData' : 'ready';
+  return loadError || lookupError ? 'refreshErrorWithData' : 'ready';
 }
 
 export function categoryDetailShowsBody(viewState: CategoryDetailViewState): boolean {
@@ -77,6 +91,8 @@ export const BUDGET_CATEGORY_DETAIL_NOT_FOUND_TEST_ID = 'budget-category-detail-
 export const BUDGET_CATEGORY_DETAIL_HERO_TEST_ID = 'budget-category-detail-hero';
 
 export const BUDGET_CATEGORY_DETAIL_BUDGETS_CARD_TEST_ID = 'budget-category-detail-budgets-card';
+
+export const BUDGET_CATEGORY_DETAIL_SPENDING_CARD_TEST_ID = 'budget-category-detail-spending-card';
 
 const HERO_TAGS = {
   onTrack: budgetStatusHeroTag(Strings.budgetCategoriesStatusOnTrack, 'onTrack'),
@@ -297,4 +313,93 @@ function resolveBudgetRowTag(
   if (health === 'over') return BUDGET_LIMIT_TAGS.over;
   if (health === 'watch' && lifecycle !== 'completed') return BUDGET_LIMIT_TAGS.watch;
   return undefined;
+}
+
+export interface CategorySpendingRowVM {
+  id: string;
+  presentation: TransactionRowPresentation;
+}
+
+export interface CategorySpendingCardVM {
+  title: string;
+  totalLabel: string;
+  rows: CategorySpendingRowVM[];
+  /** Set only when the month's read landed with no rows. */
+  emptyLine: string | undefined;
+}
+
+interface CategorySpendingCardInput {
+  category: Category;
+  budgets: Budget[];
+  /** The selected month, `YYYY-MM`. */
+  month: string;
+  /** The hero's spent figure. */
+  spent: number;
+  /** `undefined` until this category and month's read lands, and after it fails. */
+  transactions: readonly Transaction[] | undefined;
+  accountsById: ReadonlyMap<string, Account>;
+  /** The local calendar date, `YYYY-MM-DD`. */
+  today: string;
+}
+
+/** The total is the hero's own `spent`, never a row sum: the rows stop at ten. */
+export function buildCategorySpendingCard({
+  category,
+  budgets,
+  month,
+  spent,
+  transactions,
+  accountsById,
+  today,
+}: CategorySpendingCardInput): CategorySpendingCardVM {
+  const monthBudgets = getBudgetsForCategoryMonth(budgets, category.id, month);
+  const rows = (transactions ?? []).map((tx) =>
+    categorySpendingRow(tx, accountsById.get(tx.account_id), category, monthBudgets, today),
+  );
+  const monthName = fullMonthName(month);
+  return {
+    title: Strings.budgetCategoryDetailSpendingTitle(monthName),
+    totalLabel: formatCurrencyAmount(spent, Currency.EGP),
+    rows,
+    emptyLine:
+      transactions?.length === 0 ? Strings.budgetCategoryDetailSpendingEmpty(monthName) : undefined,
+  };
+}
+
+function categorySpendingRow(
+  tx: Transaction,
+  account: Account | undefined,
+  category: Category,
+  monthBudgets: Budget[],
+  today: string,
+): CategorySpendingRowVM {
+  const date = formatShortWeekdayDate(tx.transaction_date, today);
+  const budget = monthBudgets.find((row) => row.id === tx.budget_id);
+  const label =
+    budget === undefined
+      ? Strings.budgetCategoryDetailSpendingUnassigned
+      : sameBudgetName(budget.name, category.name)
+        ? undefined
+        : budget.name;
+  const title = tx.note?.trim() || category.name;
+  const presentation = buildTransactionRowPresentation(
+    { tx, account, category },
+    label === undefined ? { lead: '', time: date } : { lead: date, time: label },
+  );
+  return {
+    id: tx.id,
+    presentation: {
+      ...presentation,
+      ...resolveCategoryGlyph(category),
+      title,
+      // The caption names the budget, so only the commitment badge stays.
+      ownershipLabel: presentation.isCommitmentOwned ? presentation.ownershipLabel : undefined,
+      accessibilityLabel: Strings.budgetCategoryDetailSpendingRowA11y(
+        title,
+        formatDisplayAmountParts(tx.amount, tx.currency).withCode,
+        date,
+        label,
+      ),
+    },
+  };
 }

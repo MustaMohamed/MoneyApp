@@ -45,6 +45,7 @@ import type {
   SpendingPlanCategory,
   SpendingPlanWithCategories,
 } from '@/modules/budget/entities/budget.entity';
+import { normalizeBudgetName, sameBudgetName } from '@/modules/budget/utils/budget_name';
 import { getCategoriesByType } from '@/modules/categories/database/categories';
 import type { Transaction } from '@/modules/transactions/entities/transaction.entity';
 import { roundMoney } from '@/utils/money';
@@ -147,14 +148,6 @@ function hydrateSpendingPlans(
     categoriesByPlan.set(category.plan_id, rows);
   }
   return plans.map((plan) => ({ ...plan, categories: categoriesByPlan.get(plan.id) ?? [] }));
-}
-
-function normalizeBudgetName(name: string): string {
-  return name.trim();
-}
-
-function sameBudgetName(left: string, right: string): boolean {
-  return normalizeBudgetName(left).toLowerCase() === normalizeBudgetName(right).toLowerCase();
 }
 
 type BudgetCopyMode = 'budgets' | 'limits';

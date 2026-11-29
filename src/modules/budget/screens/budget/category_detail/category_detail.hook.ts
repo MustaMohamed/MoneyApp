@@ -1,8 +1,14 @@
 import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
-import { useCallback, useMemo } from 'react';
+import { useCallback, useEffect, useMemo } from 'react';
 import { useShallow } from 'zustand/react/shallow';
 
 import type { DetailHeroModel } from '@/components/ui/detail_hero';
+import { useAccountStore } from '@/modules/accounts/store/account.store';
+import {
+  getTransactionAccountIds,
+  lookupLeavesUnresolved,
+} from '@/modules/accounts/store/account_lookup.helpers';
+import { useAccountsById } from '@/modules/accounts/store/use_accounts_by_id.hook';
 import { lastMonths } from '@/modules/budget/repositories/budget.repository';
 import {
   type CategoryMonthVM,
@@ -16,14 +22,22 @@ import {
 } from '@/modules/budget/screens/budget/budget_buckets.helpers';
 import {
   type CategoryBudgetsCardVM,
+  type CategorySpendingCardVM,
   buildCategoryBudgetsCard,
   buildCategoryDetailHero,
+  buildCategorySpendingCard,
   resolveCategoryDetailViewState,
   resolveMonthLifecycle,
 } from '@/modules/budget/screens/budget/category_detail/category_detail.helpers';
 import { useCategoryDetailState } from '@/modules/budget/screens/budget/category_detail/category_detail.state';
+import {
+  categorySpendingKey,
+  useCategorySpendingStore,
+} from '@/modules/budget/screens/budget/category_detail/category_detail.store';
 import { useBudgetStore } from '@/modules/budget/store/budget.store';
 import { useCategoryStore } from '@/modules/categories/store/category.store';
+import { stackedTransactionDetailRoute } from '@/modules/navigation/domain/stacked_route';
+import { useTransactionStore } from '@/modules/transactions/store/transaction.store';
 import { toLocalDateString } from '@/utils/format_date';
 import { useLocalToday } from '@/utils/use_local_today.hook';
 
@@ -72,6 +86,12 @@ export function useCategoryDetail() {
     })),
   );
   const load = useBudgetStore.getState().load;
+  const mutationVersion = useTransactionStore.useState.mutationVersion();
+  const spendingKey = useCategorySpendingStore.useState.requestedKey();
+  const spendingStatus = useCategorySpendingStore.useState.status();
+  const spendingRows = useCategorySpendingStore.useState.transactions();
+  const accountRead = useAccountsById();
+  const loadAccountLookup = useAccountStore.getState().loadAccountLookup;
 
   const focusMonth = validRouteMonth ?? currentMonth;
   useFocusEffect(
@@ -82,16 +102,37 @@ export function useCategoryDetail() {
         void loadCategories().catch(() => undefined);
       }
       void load(focusMonth).catch(() => undefined);
-    }, [focusMonth, loadCategories, load, setMonth]),
+      // The store records a failed read in its status, which leaves the card's header alone.
+      void useCategorySpendingStore
+        .getState()
+        .ensure({ categoryId: id, yearMonth: focusMonth, mutationVersion });
+    }, [focusMonth, id, loadCategories, load, mutationVersion, setMonth]),
   );
+  useEffect(() => () => useCategorySpendingStore.getState().reset(), []);
 
   const category = useMemo(() => categories.find((c) => c.id === id), [categories, id]);
   const hasLoaded = categoriesLoaded && budgetLoaded && loadedMonth === month;
+  const ownsSpendingRows =
+    spendingStatus === 'ready' &&
+    spendingKey === categorySpendingKey({ categoryId: id, yearMonth: month, mutationVersion });
+  const transactions = ownsSpendingRows ? spendingRows : undefined;
+  // The rows may name archived or deleted accounts; the lookup resolves them.
+  const rowAccountIds = useMemo(
+    () => (transactions ?? []).flatMap((tx) => getTransactionAccountIds(tx)),
+    [transactions],
+  );
+  useEffect(() => {
+    // The store records the failure in accountLookupError, which the floating load-error alert reads.
+    loadAccountLookup(rowAccountIds).catch(() => {});
+  }, [loadAccountLookup, rowAccountIds]);
+  const lookupError = lookupLeavesUnresolved(accountRead, rowAccountIds);
   const viewState = resolveCategoryDetailViewState({
     hasLoaded,
     hasCategory: category !== undefined,
     loadError: loadError || categoryLoadError,
+    lookupError,
   });
+  const spent = spendByMonth[id]?.[month] ?? 0;
 
   const results: CategoryMonthVM[] = useMemo(() => {
     if (!hasLoaded || !id) return [];
@@ -118,7 +159,7 @@ export function useCategoryDetail() {
     return buildCategoryDetailHero({
       category,
       limit: resolveLimitForMonth(budgetRows, category.id, month) ?? undefined,
-      spent: spendByMonth[category.id]?.[month] ?? 0,
+      spent,
       month,
       today,
       group: resolveBudgetRuleGroup(
@@ -134,7 +175,7 @@ export function useCategoryDetail() {
     expectedIncome,
     hasLoaded,
     month,
-    spendByMonth,
+    spent,
     today,
   ]);
   const budgetsCard: CategoryBudgetsCardVM | undefined = useMemo(() => {
@@ -148,6 +189,19 @@ export function useCategoryDetail() {
       currentMonth,
     });
   }, [budgetRows, category, currentMonth, hasLoaded, month, spendByBudgetId, spendByMonth]);
+  const { accountsById } = accountRead;
+  const spendingCard: CategorySpendingCardVM | undefined = useMemo(() => {
+    if (!hasLoaded || category === undefined) return undefined;
+    return buildCategorySpendingCard({
+      category,
+      budgets: budgetRows,
+      month,
+      spent,
+      transactions,
+      accountsById,
+      today,
+    });
+  }, [accountsById, budgetRows, category, hasLoaded, month, spent, today, transactions]);
 
   return {
     state: {
@@ -155,15 +209,19 @@ export function useCategoryDetail() {
       history,
       hero,
       month,
+      spendingCard,
       viewState,
     },
     goBack: () => router.back(),
+    openTransaction: (transactionId: string) =>
+      router.push(stackedTransactionDetailRoute(transactionId)),
     retry: () => {
       const categoryStore = useCategoryStore.getState();
       if (!categoryStore.hasLoaded || categoryStore.loadError) {
         void loadCategories().catch(() => undefined);
       }
       void load(month).catch(() => undefined);
+      if (lookupError) loadAccountLookup(rowAccountIds).catch(() => {});
     },
   };
 }

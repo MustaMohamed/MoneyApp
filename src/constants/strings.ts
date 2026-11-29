@@ -499,6 +499,15 @@ export const Strings = {
   budgetCategoryDetailNoBudgets: (month: string) => `No budgets in ${month}.`,
   budgetCategoryDetailUnassignedA11y: (amount: string) =>
     `Unassigned spending, ${amount} spent, not linked to a named budget`,
+  budgetCategoryDetailSpendingTitle: (month: string) => `${month} spending`,
+  budgetCategoryDetailSpendingEmpty: (month: string) => `No spending in ${month}.`,
+  budgetCategoryDetailSpendingUnassigned: 'Unassigned',
+  budgetCategoryDetailSpendingRowA11y: (
+    title: string,
+    amount: string,
+    date: string,
+    budget?: string,
+  ) => `${title}, ${amount}, ${date}${budget === undefined ? '' : `, ${budget}`}`,
   budgetAddCategory: 'Add budget',
   amountSuggestionSpentLastMonth: (amount: string) => `${amount} · spent last month`,
   amountSuggestionThreeMonthAverage: (amount: string) => `${amount} · 3-month average`,
