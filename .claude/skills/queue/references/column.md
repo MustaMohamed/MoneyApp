@@ -12,7 +12,7 @@
    The candidates are the actions whose `queue` equals the column, in the script's order: by bucket, so in Planned a resume goes before a fresh `/land`, then by `rank`, which puts first the ticket whose close frees the most open tickets, counting those that wait on its parent, and board row order last. The script sets `queue` on an open leaf whose command a session runs, with every Depends on closed, no open question record, no lease, and at Defined a parent that is not `Reviewed none`. At Defined it also sets it on a parent to mark: an open parent at Defined that reads `Reviewed none`, whose command is `/issue-review <parent>`, with every Depends on closed, its own parent not `Reviewed none`, every open child at Defined, and no open question record and no lease, held or stale, on the parent or on any open child. Its children get no slot until that run has marked it, so the parent goes first, and of two nested unmarked parents the outer one. No parent is a candidate of Ready For Development or Planned. A parent whose command is its review and which gets no slot carries the reason as `queueHold`.
 3. `/queue Planned` only: for each action at Awaiting Human with `pr.state` `OPEN`, a `state.md` on this machine and no lease, run the read of § Changes asked at Awaiting Human. With one or more, § Start `ship-<n>` on it, counted toward `n` and held by Cap, Emulator slot, GraphQL budget, Host load and Measures only.
 4. For each candidate in order, read § Holds. A held candidate is skipped and the next is tried. Otherwise § Start it. Stop at `n` starts.
-5. Reply: one line per candidate, `#<n> MA-XXX · started <task id>`, or `held, <hold>`; with one start or more, `model: app default, last logged <model>`, the model in the note of the log's newest line that has no `wrapped`, `none` when no such line names one; `/queue Defined` only, then every action with a `queueHold`, `#<n> MA-XXX · not queued, <queueHold>`; then every action whose `lease` is `stale`, with its action text and its command; while the floor or the ceiling reads `unmeasured`, the readings of each start; then each record in the window with its Check, § After 10 queued tickets. Last line `Next: /queue <column>` while a candidate is held, else `Next: nothing to start in <column>`.
+5. Reply: one line per candidate, `#<n> MA-XXX · started <task id>`, with `, Orca <session id>` after an Orca launch, or `held, <hold>`; with one start or more, `model: app default, last logged <model>`, the model in the note of the log's newest line that has no `wrapped`, `none` when no such line names one; `/queue Defined` only, then every action with a `queueHold`, `#<n> MA-XXX · not queued, <queueHold>`; then every action whose `lease` is `stale`, with its action text and its command; while the floor or the ceiling reads `unmeasured`, the readings of each start; then each record in the window with its Check, § After 10 queued tickets. Last line `Next: /queue <column>` while a candidate is held, else `Next: nothing to start in <column>`.
 
 ## Holds
 
@@ -35,11 +35,25 @@ Floor: unmeasured, written here on the first queue run. Ceiling: unmeasured, wri
 
 ## Start
 
-One app task per ticket, task id `review-<n>`, `prep-<n>` or `ship-<n>`. A parent's start is one task, `review-<parent n>`, and one lease, the parent's.
+One run per ticket, task id `review-<n>`, `prep-<n>` or `ship-<n>`. A parent's start is one run, `review-<parent n>`, and one lease, the parent's.
+
+The launcher is the app this session runs in. A session that has the `mcp__scheduled-tasks__*` tools, the Claude desktop app, uses them. A session without them uses Orca when `orca status` prints `runtimeReachable: true`. With neither, every candidate is held, `no launcher`.
 
 1. Write the lease: `skill=` the run's label, `ship` for `/land`, `worktree=` the primary checkout, `task=` the task id, only when no file exists at that path. A present file is a hold, named in the reply. For a parent the queue writes the parent's lease only; the run writes one per child it reviews, each with the same `task=` line, [issue-review](../../issue-review/SKILL.md) step 1.
-2. A new id: `mcp__scheduled-tasks__create_scheduled_task` with that id, no schedule and the task prompt. An id that exists: `mcp__scheduled-tasks__update_scheduled_task` with the task prompt, title and description filled in fresh. An id is never deleted or re-created. The id is keyed on the issue number, so a ticket reviewed as a leaf and cut since keeps its `review-<n>`, and the update replaces the leaf's prompt with the parent's. The task prompt is the one below and the task's session runs the skill itself, with no agent between them. The app opens that session on its default model for a new session, and the create and update calls take no model.
-3. `mcp__scheduled-tasks__run_scheduled_task`. A refusal because a run is in progress is a hold. On any refusal or error at the create, update or run call, remove the lease step 1 wrote and record the hold.
+2. Launch it:
+   - Desktop. A new id: `mcp__scheduled-tasks__create_scheduled_task` with that id, no schedule and the task prompt. An id that exists: `mcp__scheduled-tasks__update_scheduled_task` with the task prompt, title and description filled in fresh. An id is never deleted or re-created. The id is keyed on the issue number, so a ticket reviewed as a leaf and cut since keeps its `review-<n>`, and the update replaces the leaf's prompt with the parent's. Then `mcp__scheduled-tasks__run_scheduled_task`; a refusal because a run is in progress is a hold.
+   - Orca. One Bash call, the prompt in a quoted heredoc so its backticks stay literal:
+     ```bash
+     prompt="$(cat <<'EOF'
+     <task prompt>
+     EOF
+     )"
+     orca agent launch --agent claude --surface chat --worktree path:<primary checkout> --prompt "$prompt" --json
+     ```
+     Orca keeps no task and refuses no second launch, so the lease of step 1 is the only guard against a double start. A lost reply is re-sent once, from the same directory, with `--retry-launch <operationId>` from the error, never as a fresh launch. The reply line adds the Orca session id the result names.
+
+   Either way the task prompt is the one below and the new session runs the skill itself, with no agent between them. The app opens it on its default model for a new session; no launch call takes a model.
+3. On any refusal or error at a launch call, remove the lease step 1 wrote and record the hold.
 
 The task prompt, filled in, nothing else:
 
@@ -100,6 +114,8 @@ The user adds this to `permissions.allow` in `settings.local.json`, in `.claude/
   "mcp__scheduled-tasks__create_scheduled_task",
   "mcp__scheduled-tasks__update_scheduled_task",
   "mcp__scheduled-tasks__run_scheduled_task",
+  "Bash(orca status)",
+  "Bash(orca agent launch *)",
   "Bash(npx expo prebuild *)",
   "Bash(bash .claude/skills/emulator-verify/mqa.sh *)"
 ]

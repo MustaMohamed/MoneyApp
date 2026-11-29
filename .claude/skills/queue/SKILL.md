@@ -6,7 +6,7 @@ argument-hint: "asks | Defined [n] | \"Ready For Development\" [n] | Planned [n]
 
 # Queue
 
-An unattended run parks each question it cannot answer as a question record, [question-record.md](../issue-review/references/question-record.md), and ends. `asks` puts those records to the user, from a session that never saw the run. A column argument starts the runs: one app task per ticket, several at once, each under a lease, each logged. The `unslop` skill binds every message.
+An unattended run parks each question it cannot answer as a question record, [question-record.md](../issue-review/references/question-record.md), and ends. `asks` puts those records to the user, from a session that never saw the run. A column argument starts the runs: one session per ticket, started in the Claude desktop app or in Orca, several at once, each under a lease, each logged. The `unslop` skill binds every message.
 
 ## Subcommands
 
@@ -27,7 +27,7 @@ task=<task id>
 
 `ship` names a `/land` run wherever a run is labelled: `skill=ship`, task ids `ship-<n>`, `ship` log lines, `ship-<n>-summary.md` and `Asked by: ship`. It is the skill's name before Claude Code took `/ship`.
 
-**Owner.** `/queue` writes the lease at each start, before `run_scheduled_task`: `skill=` the run's label, `ship` for `/land`, `worktree=` the primary checkout, `task=` the task id. The started skill rewrites it with its own `worktree=` and keeps `task=`. A queued `/issue-review` on a parent writes each child's lease itself, with the same `task=` line, so every lease of the run is its own. A typed `/issue-review`, `/prep` or `/land` writes no `task=` line. A lease whose `task=` equals the task id the run's prompt names is that run's own. `board_next.mjs` reads `task=` for one thing, counting a run once in `cap`.
+**Owner.** `/queue` writes the lease at each start, before the launch of [column.md](references/column.md) § Start: `skill=` the run's label, `ship` for `/land`, `worktree=` the primary checkout, `task=` the task id. The started skill rewrites it with its own `worktree=` and keeps `task=`. A queued `/issue-review` on a parent writes each child's lease itself, with the same `task=` line, so every lease of the run is its own. A typed `/issue-review`, `/prep` or `/land` writes no `task=` line. A lease whose `task=` equals the task id the run's prompt names is that run's own. `board_next.mjs` reads `task=` for one thing, counting a run once in `cap`.
 
 **Entry check**, run by `/land` Entry, `/prep` step 2 and `/issue-review` step 1, for every issue the skill would lease, before it writes:
 
@@ -47,5 +47,5 @@ task=<task id>
 - Ready For Development stays one-way: only a ticket at Blocked returns there.
 - A parent is never pulled: no `/prep` or `/land` run starts on one. The one start on a parent is `/issue-review <parent>` from `/queue Defined`, which marks it before its children; no child is started while its parent reads `Reviewed none`.
 - The merge is the user's. No run merges, approves the gate or turns on auto-merge.
-- No shell script or CLI runner starts a run; only the tools in [column.md](references/column.md) § Start do.
+- No shell script or other CLI runner starts a run; only the launchers in [column.md](references/column.md) § Start do: the scheduled-tasks tools, or `orca agent launch`.
 - The queue answers no question. A run that meets one parks it and ends; the queue goes on with the other tickets.
