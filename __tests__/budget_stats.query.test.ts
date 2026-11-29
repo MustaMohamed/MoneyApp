@@ -4,6 +4,7 @@ import * as SQLite from 'expo-sqlite';
 import { MIGRATIONS } from '@/database/migrations';
 import {
   getBudgetSpendByMonth,
+  getCategoryMonthTransactionCount,
   getCategoryMonthTransactions,
   getCategorySpendByMonth,
 } from '@/modules/budget/database/budget_stats';
@@ -70,6 +71,11 @@ beforeAll(() => {
   fake.getAllAsync.mockImplementation(async (sql: string, ...rest: unknown[]) => {
     const params = (Array.isArray(rest[0]) ? rest[0] : rest) as unknown[];
     return realDb.prepare(sql).all(...(params as never[]));
+  });
+  const fakeFirst = (SQLite as unknown as { __fakeDb: { getFirstAsync: jest.Mock } }).__fakeDb;
+  fakeFirst.getFirstAsync.mockImplementation(async (sql: string, ...rest: unknown[]) => {
+    const params = (Array.isArray(rest[0]) ? rest[0] : rest) as unknown[];
+    return realDb.prepare(sql).get(...(params as never[])) ?? null;
   });
 });
 
@@ -302,6 +308,94 @@ describe('getCategoryMonthTransactions', () => {
         ),
       ),
     ).toBe(true);
+  });
+});
+
+describe('getCategoryMonthTransactionCount', () => {
+  async function uncappedLength(dateFrom: string, dateTo: string): Promise<number> {
+    return (await getCategoryMonthTransactions(db, 'cat_food', dateFrom, dateTo, 1000)).length;
+  }
+
+  it('counts the expenses and card credits the uncapped row read lists, and no other row', async () => {
+    tx({ id: 'expense', transaction_date: '2026-05-10' });
+    tx({
+      id: 'card_credit',
+      type: 'income',
+      account_id: 'acc_card',
+      transaction_date: '2026-05-09',
+    });
+    tx({ id: 'bank_income', type: 'income', account_id: 'acc', transaction_date: '2026-05-08' });
+    tx({
+      id: 'transfer',
+      type: 'transfer',
+      to_account_id: 'acc_card',
+      to_amount: 100,
+      transaction_date: '2026-05-07',
+    });
+    tx({ id: 'other_category', category_id: 'cat_bills', transaction_date: '2026-05-06' });
+    tx({ id: 'month_before', transaction_date: '2026-04-30' });
+    tx({ id: 'month_after', transaction_date: '2026-06-01' });
+    tx({ id: 'first_day', transaction_date: '2026-05-01' });
+    tx({ id: 'last_day', transaction_date: '2026-05-31' });
+
+    const count = await getCategoryMonthTransactionCount(
+      db,
+      'cat_food',
+      '2026-05-01',
+      '2026-05-31',
+    );
+
+    expect(count).toBe(4);
+    expect(count).toBe(await uncappedLength('2026-05-01', '2026-05-31'));
+  });
+
+  it("counts past the row read's cap", async () => {
+    for (let day = 1; day <= 12; day += 1) {
+      tx({ id: `may_${day}`, transaction_date: `2026-05-${String(day).padStart(2, '0')}` });
+    }
+
+    await expect(
+      getCategoryMonthTransactionCount(db, 'cat_food', '2026-05-01', '2026-05-31'),
+    ).resolves.toBe(12);
+  });
+
+  it('returns 0 when nothing matches', async () => {
+    tx({ id: 'month_before', transaction_date: '2026-04-30' });
+
+    await expect(
+      getCategoryMonthTransactionCount(db, 'cat_food', '2026-05-01', '2026-05-31'),
+    ).resolves.toBe(0);
+  });
+
+  it('includes the last day of a 30-day month and leaves out the next month', async () => {
+    tx({ id: 'nov_30', transaction_date: '2026-11-30' });
+    tx({ id: 'dec_01', transaction_date: '2026-12-01' });
+
+    const count = await getCategoryMonthTransactionCount(
+      db,
+      'cat_food',
+      '2026-11-01',
+      '2026-11-30',
+    );
+
+    expect(count).toBe(1);
+    expect(count).toBe(await uncappedLength('2026-11-01', '2026-11-30'));
+  });
+
+  it('includes the 29th of a leap February', async () => {
+    tx({ id: 'feb_28', transaction_date: '2028-02-28' });
+    tx({ id: 'feb_29', transaction_date: '2028-02-29' });
+    tx({ id: 'mar_01', transaction_date: '2028-03-01' });
+
+    const count = await getCategoryMonthTransactionCount(
+      db,
+      'cat_food',
+      '2028-02-01',
+      '2028-02-29',
+    );
+
+    expect(count).toBe(2);
+    expect(count).toBe(await uncappedLength('2028-02-01', '2028-02-29'));
   });
 });
 

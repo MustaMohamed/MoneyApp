@@ -83,3 +83,94 @@ describe('jumpToTab', () => {
     ]);
   });
 });
+
+describe('jumpToTab from a tab’s own Stack', () => {
+  const dismissTo = jest.mocked(router.dismissTo);
+  const TABS_WITH_BUDGET = ['dashboard', 'transactions', 'budget', 'commitments'] as const;
+
+  beforeEach(() => {
+    jest.clearAllMocks();
+  });
+
+  function appStackWithBudget(focused: string, tabName: TabName, tabStack: typeof ROOT_STACK) {
+    return {
+      routes: [
+        {
+          name: '(tabs)',
+          state: {
+            index: TABS_WITH_BUDGET.findIndex((name) => name === focused),
+            routes: TABS_WITH_BUDGET.map((name) => ({
+              name,
+              state: name === tabName ? tabStack : undefined,
+            })),
+          },
+        },
+      ],
+    };
+  }
+
+  function nestedNavigation(focused: string, tabName: TabName) {
+    const appDispatch = jest.fn();
+    const tabsDispatch = jest.fn();
+    const ownDispatch = jest.fn();
+    const appGetState = jest.fn(() => appStackWithBudget(focused, tabName, PUSHED_STACK));
+    const appStack = {
+      getState: appGetState,
+      dispatch: appDispatch,
+      getParent: () => undefined,
+    };
+    const tabsNavigator = {
+      getState: () => ({ routes: TABS_WITH_BUDGET.map((name) => ({ name })) }),
+      dispatch: tabsDispatch,
+      getParent: () => appStack,
+    };
+    const own = {
+      getState: () => ({ routes: [{ name: 'index' }, { name: '[id]/index' }] }),
+      dispatch: ownDispatch,
+      getParent: () => tabsNavigator,
+    } as unknown as JumpNavigation;
+    return { navigation: own, appDispatch, appGetState, tabsDispatch, ownDispatch };
+  }
+
+  it('walks to the grandparent holding (tabs) and pops the background transactions Stack there before both dismissals', () => {
+    const { navigation, appDispatch, tabsDispatch, ownDispatch } = nestedNavigation(
+      'budget',
+      'transactions',
+    );
+
+    jumpToTab(navigation, 'transactions');
+
+    expect(ownDispatch).not.toHaveBeenCalled();
+    expect(tabsDispatch).not.toHaveBeenCalled();
+    expect(appDispatch).toHaveBeenCalledTimes(1);
+    expect(appDispatch).toHaveBeenCalledWith(
+      expect.objectContaining({ type: 'POP_TO_TOP', target: STACK_KEY }),
+    );
+    expect(appDispatch.mock.invocationCallOrder[0]).toBeLessThan(
+      dismissTo.mock.invocationCallOrder[0],
+    );
+    expect(dismissTo.mock.calls).toEqual([
+      ['/(app)/(tabs)/transactions'],
+      ['/(app)/(tabs)/transactions'],
+    ]);
+  });
+
+  it('dispatches nothing when the grandparent’s selected tab is the target, and makes two dismissals', () => {
+    const { navigation, appDispatch, appGetState, tabsDispatch, ownDispatch } = nestedNavigation(
+      'commitments',
+      'commitments',
+    );
+
+    jumpToTab(navigation, 'commitments');
+
+    // The walk reaches the (app) Stack; the no-op comes from the target being the selected tab.
+    expect(appGetState).toHaveBeenCalled();
+    expect(ownDispatch).not.toHaveBeenCalled();
+    expect(tabsDispatch).not.toHaveBeenCalled();
+    expect(appDispatch).not.toHaveBeenCalled();
+    expect(dismissTo.mock.calls).toEqual([
+      ['/(app)/(tabs)/commitments'],
+      ['/(app)/(tabs)/commitments'],
+    ]);
+  });
+});

@@ -96,3 +96,33 @@ describe('BudgetRepository.getCategoryMonthTransactions', () => {
     expect(rows.map((row) => row.id)).toEqual(['feb_28']);
   });
 });
+
+describe('BudgetRepository.getCategoryMonthTransactionCount', () => {
+  it('counts all twelve of the month while the row read lists ten', async () => {
+    for (let day = 1; day <= 12; day += 1) {
+      const date = `2026-09-${String(day).padStart(2, '0')}`;
+      insertExpense(`sep_${day}`, date);
+    }
+    insertExpense('aug_31', '2026-08-31');
+    insertExpense('oct_01', '2026-10-01');
+
+    const rows = await repo.getCategoryMonthTransactions('cat_food', '2026-09');
+    const count = await repo.getCategoryMonthTransactionCount('cat_food', '2026-09');
+
+    expect(rows).toHaveLength(CATEGORY_SPENDING_ROW_LIMIT);
+    expect(count).toBe(12);
+  });
+
+  it('counts the 29th of a leap February and leaves out the first of March', async () => {
+    insertExpense('feb_29', '2028-02-29');
+    insertExpense('mar_01', '2028-03-01');
+
+    await expect(repo.getCategoryMonthTransactionCount('cat_food', '2028-02')).resolves.toBe(1);
+  });
+
+  it('returns 0 for an empty month', async () => {
+    insertExpense('oct_01', '2026-10-01');
+
+    await expect(repo.getCategoryMonthTransactionCount('cat_food', '2026-09')).resolves.toBe(0);
+  });
+});
