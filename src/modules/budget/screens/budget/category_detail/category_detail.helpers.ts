@@ -8,7 +8,6 @@ import { Colors } from '@/constants/theme';
 import { AcctTokens, CoreTokens } from '@/constants/theme_tokens';
 import type { Account } from '@/modules/accounts/entities/account.entity';
 import type { Budget } from '@/modules/budget/entities/budget.entity';
-import { sameBudgetName } from '@/modules/budget/repositories/budget.repository';
 import {
   type MonthResultVM,
   buildCategoryBudgetRows,
@@ -28,6 +27,7 @@ import {
   budgetHeroFigure,
   budgetStatusHeroTag,
 } from '@/modules/budget/utils/budget_hero';
+import { sameBudgetName } from '@/modules/budget/utils/budget_name';
 import type { Category } from '@/modules/categories/entities/category.entity';
 import {
   type RowGlyph,
@@ -393,7 +393,7 @@ function categorySpendingRow(
       ...resolveCategoryGlyph(category),
       title,
       // The caption names the budget, so only the commitment badge stays.
-      ownershipLabel: tx.commitment_payment_id === null ? undefined : presentation.ownershipLabel,
+      ownershipLabel: presentation.isCommitmentOwned ? presentation.ownershipLabel : undefined,
       accessibilityLabel: Strings.budgetCategoryDetailSpendingRowA11y(
         title,
         formatDisplayAmountParts(tx.amount, tx.currency).withCode,

@@ -34,8 +34,8 @@ budget that holds it.
   `Unassigned`.
 - A budget for which `sameBudgetName(budget.name, category.name)` holds gives the date alone. The
   category's name is already the screen's title, and frame S07 draws it so. `sameBudgetName` trims
-  and compares without case, the house rule for two budget names, which is why
-  `budget.repository.ts` now exports it.
+  and compares without case, the house rule for two budget names. It lives in
+  `src/modules/budget/utils/budget_name.ts`, which the repository and the builder both import.
 
 The date-alone caption is passed as `{ lead: '', time: date }`, so no separator trails it.
 
