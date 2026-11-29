@@ -209,6 +209,7 @@ export function TransactionRowBody({
               lead={presentation.captionLead}
               trail={presentation.captionTime}
               fit="ellipsis"
+              shrinks={presentation.captionShrinks}
             />
           </View>
           <View

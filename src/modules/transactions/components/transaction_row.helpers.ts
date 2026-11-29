@@ -124,6 +124,17 @@ export function resolveRowCaptionTrail(input: {
     : `${TRANSACTION_ROW_CAPTION_SEPARATOR}${input.trail}`;
 }
 
+export type RowCaptionShrink = 'lead' | 'trail';
+
+/** A wrapped caption holds both parts whole; else only the part `shrinks` names gives way, the lead by default. */
+export function resolveRowCaptionShrink(input: {
+  wraps: boolean;
+  shrinks: RowCaptionShrink | undefined;
+}): { lead: 0 | 1; trail: 0 | 1 } {
+  if (input.wraps) return { lead: 0, trail: 0 };
+  return input.shrinks === 'trail' ? { lead: 0, trail: 1 } : { lead: 1, trail: 0 };
+}
+
 /** `undefined` at or below scale 1, where the track hugs its content; above, a wide rate line cannot take the note's room. */
 export function resolveTransactionRowValueTrackMaxWidth(
   fontScale: number,
@@ -180,6 +191,7 @@ export type RowTileSet = [] | [RowTile] | [RowTile, RowTile];
 export interface TransactionRowCaption {
   lead?: string;
   time?: string;
+  shrinks?: RowCaptionShrink;
 }
 
 export interface TransactionRowPresentation {
@@ -188,6 +200,8 @@ export interface TransactionRowPresentation {
   caption: string;
   captionLead?: string;
   captionTime: string;
+  /** Unset reads as `'lead'`. */
+  captionShrinks?: RowCaptionShrink;
   primaryAmount: string;
   secondaryLine: string;
   ownershipLabel?: string;
@@ -407,6 +421,7 @@ export function buildTransactionRowPresentation(
     caption,
     captionLead,
     captionTime,
+    captionShrinks: captionOverride?.shrinks,
     primaryAmount: primaryAmount.text,
     secondaryLine,
     ownershipLabel,
