@@ -153,7 +153,7 @@ function normalizeBudgetName(name: string): string {
   return name.trim();
 }
 
-function sameBudgetName(left: string, right: string): boolean {
+export function sameBudgetName(left: string, right: string): boolean {
   return normalizeBudgetName(left).toLowerCase() === normalizeBudgetName(right).toLowerCase();
 }
 
