@@ -2,15 +2,18 @@
 
 - **Date:** 2026-11-29
 - **Status:** accepted
-- **Ticket:** MA-338 (part of #947), plan step 7
+- **Ticket:** MA-338 (part of #947), plan step 7; amended by MA-337 (#1017), plan step 7
 - **Decided by:** the ticket's Acceptance, Rules, Copy and Decisions (2026-11-21, 2026-11-28,
   2026-11-29), and frame B1 `MixB1CategoryDetail`.
   Composes with `docs/adr/2026-11-28-category-month-transactions.md` §3 and
   `docs/adr/2026-11-26-plan-spending-card-rows.md` §3-4.
 - **Applies to:** `buildCategorySpendingCard` in
   `src/modules/budget/screens/budget/category_detail/category_detail.helpers.ts`,
-  `useCategoryDetail` in `category_detail.hook.ts`, and
-  `category_detail/components/category_spending_card.tsx`.
+  `useCategoryDetail` in `category_detail.hook.ts`,
+  `category_detail/components/category_spending_card.tsx`, and, from MA-337,
+  `getCategoryMonthTransactionCount` in `src/modules/budget/database/budget_stats.ts`,
+  `seedCategoryFilter` in `src/modules/transactions/store/transactions.store.ts` and `jumpToTab` in
+  `src/modules/navigation/utils/jump_to_tab.ts`.
 
 ## 1. The header total
 
@@ -64,10 +67,11 @@ sign, on every row, card credits included. The budget is left out on a date-alon
 The spending store holds one slot, keyed by category, month and the transaction store's
 `mutationVersion` (`docs/adr/2026-11-28-category-month-transactions.md` §3). The hook shows the
 store's rows only when its status is `ready` and its key is the key of the category and month the
-hero shows. Under any other key, or any other status, the builder receives `undefined` and the
-card draws its header alone. So a category or a month opened after another never shows the other's
-rows, and a return from an edit or a delete, which bumps `mutationVersion`, shows the header alone
-for the one read that follows.
+hero shows. Under any other key, or while the read is `idle` or `loading`, the builder receives a
+`loading` read and the card draws its skeleton rows; under its own key with status `error` it
+receives an `error` read and draws the in-card load error (§9). So a category or a month opened
+after another never shows the other's rows, and a return from an edit or a delete, which bumps
+`mutationVersion`, shows the skeleton for the one read that follows.
 
 The hook resets the store when it unmounts. Two category details stacked share the slot: closing
 the top one clears the lower one's rows, and the lower one's focus reads them again.
@@ -79,7 +83,41 @@ When the lookup fails and leaves a row's account unresolved, the view state turn
 `refreshErrorWithData`: the floating alert shows over the loaded screen and its Try again runs the
 lookup again. It never turns `loading` or `notFound` into a first-load error.
 
+## 8. The count
+
+The header's pill counts the month's rows the spent figure counts: the predicate of
+`getCategoryMonthTransactions` without its `LIMIT`, read by `getCategoryMonthTransactionCount`
+over the same module constant, so the two never drift. It is the ninth reader of
+`REPORTING_SIGN_SQL`. The store reads the rows and the count together and publishes them in one
+`set`; either read failing lands `error`. The pill shows only on the `rows` body, and can exceed the
+ten rows listed. A bank or wallet income filed under the category is neither counted nor listed
+(`docs/adr/2026-11-28-category-month-transactions.md` §1), while the Transactions tab with its type
+filter at All lists it, so See all can land on more rows than the pill counts.
+
+## 9. The four bodies
+
+The builder gives one of four bodies. `loading`: three skeleton rows, the total, no pill, no See all.
+`error`: the inline load error, "Couldn't load your spending." with "Try again", the total, no pill,
+and See all, since the Transactions tab can still list the month. `empty`: the empty line, no pill,
+no See all. `rows`: the rows, the pill and See all. The total is the hero's `spent` in every body
+(§1). Try again re-runs the store's read for the shown key, which shows the skeleton, then the rows.
+
+## 10. See all
+
+See all seeds the Transactions screen's filters for the month the detail shows, not the device's:
+one publication of a cleared search, the `All` type chip, the month, and `categoryIds` alone, which
+replaces any account seed the account detail left. The Transactions screen's filters stay scoped to
+that screen, and the last opener that seeds them owns them (invariant 9); how the tab reads and
+resets them does not change. It then calls `jumpToTab`, which walks `getParent` from the category
+detail's own navigator, the budget tab's Stack, up to the `(app)` Stack, the first whose state holds
+`(tabs)`, so a detail pushed on the Transactions tab's Stack pops before the landing.
+
+The header carries the total, the pill and See all in one right-hand row, `Spacing.sm` apart, which
+drops under the title as one piece at large font. See all's slop takes the whole margin above the
+header on one row, half of `Spacing.xs` once stacked, and below half the gap to the first row, or
+the whole gap to the alert, which takes no touch, reaching 44 dp at font scale 1.0 and 2.0.
+
 ## Out of scope
 
-The header's count, See all, the card's loading skeleton and its in-card load error with Try
-again are MA-337's.
+The Budgets card's count beside Add budget (MA-294) and plan detail's See all (MA-336), which the
+shared header now allows.
