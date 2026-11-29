@@ -2,6 +2,7 @@ import { act, renderHook } from '@testing-library/react-native';
 
 import { BudgetGroup, CategoryType, Currency } from '@/constants/enums';
 import { Strings } from '@/constants/strings';
+import type { Account } from '@/modules/accounts/entities/account.entity';
 import type { Budget } from '@/modules/budget/entities/budget.entity';
 import { BUDGET_GROUP_OPTIONS } from '@/modules/budget/screens/budget/components/set_budget_sheet.helpers';
 import type { Category } from '@/modules/categories/entities/category.entity';
@@ -57,14 +58,37 @@ function emitLocalDay(today: string) {
 jest.mock('@/modules/categories/store/category.store', () => ({ useCategoryStore: jest.fn() }));
 jest.mock('@/modules/budget/store/budget.store', () => ({ useBudgetStore: jest.fn() }));
 jest.mock('@/modules/budget/screens/budget/budget.state', () => ({ useBudgetState: jest.fn() }));
+jest.mock('@/modules/budget/screens/budget/category_detail/category_detail.store', () => ({
+  ...jest.requireActual('@/modules/budget/screens/budget/category_detail/category_detail.store'),
+  useCategorySpendingStore: jest.fn(),
+}));
+jest.mock('@/modules/transactions/store/transaction.store', () => ({
+  useTransactionStore: jest.fn(),
+}));
+jest.mock('@/modules/accounts/store/account.store', () => ({ useAccountStore: jest.fn() }));
+const mockAccountsRead: { accountsById: ReadonlyMap<string, Account>; lookupFailed: boolean } = {
+  accountsById: new Map(),
+  lookupFailed: false,
+};
+jest.mock('@/modules/accounts/store/use_accounts_by_id.hook', () => ({
+  useAccountsById: () => mockAccountsRead,
+}));
 
 const { useCategoryStore } = jest.requireMock('@/modules/categories/store/category.store');
 const { useBudgetStore } = jest.requireMock('@/modules/budget/store/budget.store');
 const { useBudgetState } = jest.requireMock('@/modules/budget/screens/budget/budget.state');
+const { useCategorySpendingStore } = jest.requireMock(
+  '@/modules/budget/screens/budget/category_detail/category_detail.store',
+);
+const { useTransactionStore } = jest.requireMock('@/modules/transactions/store/transaction.store');
+const { useAccountStore } = jest.requireMock('@/modules/accounts/store/account.store');
 const { runAfterInteractions } = jest.requireMock('@/utils/run_after_interactions');
 
 let loadCategoriesMock: jest.Mock;
 let loadBudgetMock: jest.Mock;
+let ensureSpendingMock: jest.Mock;
+let resetSpendingMock: jest.Mock;
+let loadAccountLookupMock: jest.Mock;
 let selectedMonthState: string;
 let copySourceMonthState: string;
 let resetSelectedMonthToCurrentMock: jest.Mock;
@@ -108,6 +132,9 @@ function setupStores() {
   budgetGroupByCategoryIdState = {};
   loadCategoriesMock = jest.fn().mockResolvedValue(undefined);
   loadBudgetMock = jest.fn().mockResolvedValue(undefined);
+  ensureSpendingMock = jest.fn().mockResolvedValue(undefined);
+  resetSpendingMock = jest.fn();
+  loadAccountLookupMock = jest.fn().mockResolvedValue(undefined);
   mockRouterBack = jest.fn();
   resetSelectedMonthToCurrentMock = jest.fn(() => {
     const now = new Date();
@@ -144,6 +171,18 @@ function setupStores() {
     removeBudget: jest.fn(),
     setSpendingPlan: jest.fn(),
     removeSpendingPlan: jest.fn(),
+  }));
+  const spendingState = {
+    requestedKey: undefined,
+    transactions: [],
+    status: 'idle',
+    ensure: ensureSpendingMock,
+    reset: resetSpendingMock,
+  };
+  attachMockSelectorStore(useCategorySpendingStore as jest.Mock, () => spendingState);
+  attachMockSelectorStore(useTransactionStore as jest.Mock, () => ({ mutationVersion: 0 }));
+  attachMockSelectorStore(useAccountStore as jest.Mock, () => ({
+    loadAccountLookup: loadAccountLookupMock,
   }));
   attachMockSelectorStore(useBudgetState as jest.Mock, () => ({
     selectedMonth: selectedMonthState,
