@@ -54,6 +54,7 @@ export function useSpendingPlanDetail() {
   const { toast } = useToast();
   const openEditPlan = useBudgetState.getState().openEditPlan;
   const latestLoadRequest = useRef(0);
+  const reloadDroppedWhileRemoving = useRef(false);
 
   const loadPlan = useCallback(async () => {
     const request = ++latestLoadRequest.current;
@@ -70,7 +71,10 @@ export function useSpendingPlanDetail() {
       ]);
       if (request !== latestLoadRequest.current) return;
       // A reload resolving during a Remove would read the deleted plan as not found and unmount the busy dialog.
-      if (useSpendingPlanDetailState.getState().entries[owner]?.removeBusy) return;
+      if (useSpendingPlanDetailState.getState().entries[owner]?.removeBusy) {
+        reloadDroppedWhileRemoving.current = true;
+        return;
+      }
       setDetail(owner, id, {
         plan: result?.plan,
         spend: result?.spend ?? {},
@@ -185,6 +189,11 @@ export function useSpendingPlanDetail() {
     } catch (error) {
       console.error('Failed to remove spending plan', error);
       failRemove(owner);
+      // A reload dropped while busy (a day change) runs now, so the plan reads for today.
+      if (reloadDroppedWhileRemoving.current) {
+        reloadDroppedWhileRemoving.current = false;
+        void loadPlan();
+      }
       return;
     }
     // The write stands; a released copy may have another screen on top, so it neither navigates nor toasts.
@@ -192,7 +201,7 @@ export function useSpendingPlanDetail() {
     succeedRemove(owner);
     router.dismissTo('/budget');
     toast.show({ label: Strings.budgetPlanRemovedToast(name), variant: 'success' });
-  }, [owner, plan, router, toast]);
+  }, [loadPlan, owner, plan, router, toast]);
 
   return {
     state: {
