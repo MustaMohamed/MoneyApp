@@ -17,11 +17,12 @@ import {
 import { useCategoryDetail } from '@/modules/budget/screens/budget/category_detail/category_detail.hook';
 import { CategoryBudgetsCard } from '@/modules/budget/screens/budget/category_detail/components/category_budgets_card';
 import { CategoryDetailSkeleton } from '@/modules/budget/screens/budget/category_detail/components/category_detail_skeleton';
+import { CategorySpendingCard } from '@/modules/budget/screens/budget/category_detail/components/category_spending_card';
 import { MonthlyResultChart } from '@/modules/budget/screens/budget/category_detail/components/monthly_result_chart';
 import { ms } from '@/utils/responsive';
 
 export default function CategoryBudgetDetailScreen() {
-  const { state, goBack, retry } = useCategoryDetail();
+  const { state, goBack, openTransaction, retry } = useCategoryDetail();
 
   return (
     <Screen>
@@ -51,6 +52,9 @@ export default function CategoryBudgetDetailScreen() {
               <MonthlyResultChart history={state.history} month={state.month} />
             </View>
             {state.budgetsCard && <CategoryBudgetsCard card={state.budgetsCard} />}
+            {state.spendingCard && (
+              <CategorySpendingCard card={state.spendingCard} onRowPress={openTransaction} />
+            )}
           </ScreenScroll>
 
           {state.viewState === 'refreshErrorWithData' ? (
