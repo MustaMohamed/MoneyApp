@@ -32,6 +32,10 @@ export function jumpToTab(
   if (tabStack !== undefined) {
     appStack.dispatch({ ...StackActions.popToTop(), target: tabStack });
   }
+  const tabs = appStack.getState()?.routes.find((route) => route.name === '(tabs)')?.state;
+  const onAnotherTab = tabs !== undefined && tabs.routes[tabs.index ?? 0]?.name !== tabName;
+  // From inside another tab's own Stack the `POP_TO` targets the tab navigator, which ignores it, so the tab switches first.
+  if (appStack !== navigation && onAnotherTab) router.navigate(tabHref);
   // The second `dismissTo` pops the landed tab's own Stack, where the href only diverges once the first has run.
   router.dismissTo(tabHref);
   router.dismissTo(tabHref);
