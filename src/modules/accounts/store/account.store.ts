@@ -141,16 +141,17 @@ export function createAccountStore(
           if (missing.length === 0) return;
           const thisAsk = ++lookupAskCount;
           for (const id of missing) latestAskOf.set(id, thisAsk);
-          if (missing.some((id) => Object.hasOwn(state.accountLookupFailedIds, id))) {
-            set({
-              accountLookupFailedIds: Object.fromEntries(
-                Object.entries(state.accountLookupFailedIds).filter(
-                  ([id]) => !missing.includes(id),
-                ),
-              ),
-            });
-          }
-          // Ids no newer lookup has asked since; this call settles them and only these may be marked.
+          set((s) =>
+            missing.some((id) => Object.hasOwn(s.accountLookupFailedIds, id))
+              ? {
+                  accountLookupFailedIds: Object.fromEntries(
+                    Object.entries(s.accountLookupFailedIds).filter(
+                      ([id]) => !missing.includes(id),
+                    ),
+                  ),
+                }
+              : s,
+          );
           const settleOwnAsks = () => {
             const own = missing.filter((id) => latestAskOf.get(id) === thisAsk);
             for (const id of own) latestAskOf.delete(id);

@@ -28,7 +28,6 @@ const mockLoadBudget = jest.fn<Promise<void>, [string]>();
 const mockAccountsRead: {
   accountsById: ReadonlyMap<string, Account>;
   lookupFailedIds: Readonly<Record<string, true>>;
-  lookupFailed?: boolean;
 } = {
   accountsById: new Map(),
   lookupFailedIds: {},
@@ -122,7 +121,6 @@ beforeEach(() => {
   mockRouteParams = { id: 'cat_food', month: MONTH };
   mockMutationVersion = 0;
   mockAccountsRead.lookupFailedIds = {};
-  mockAccountsRead.lookupFailed = undefined;
   jest.useFakeTimers().setSystemTime(new Date(2026, 10, 20, 12));
   consoleError = jest.spyOn(console, 'error').mockImplementation(() => undefined);
   mockReadTransactions.mockReset().mockResolvedValue([t1, t2]);
@@ -300,8 +298,6 @@ describe('useCategoryDetail spending card (MA-338)', () => {
   });
 
   it("MA-340: a lookup failure marked on an account outside the rows leaves the screen ready while a row's account is missing", async () => {
-    // The app-wide flag a failure elsewhere raised before MA-340; the read must not consult it.
-    mockAccountsRead.lookupFailed = true;
     mockAccountsRead.lookupFailedIds = { acc_elsewhere: true };
     mockReadTransactions.mockResolvedValue([t1]);
     const { result } = await renderHook(() => useCategoryDetail());

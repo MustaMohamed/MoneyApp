@@ -20,7 +20,6 @@ const mockLoadAccountLookup = jest.fn<Promise<void>, [string[]]>();
 const mockAccountsRead: {
   accountsById: ReadonlyMap<string, Account>;
   lookupFailedIds: Readonly<Record<string, true>>;
-  lookupFailed?: boolean;
 } = {
   accountsById: new Map(),
   lookupFailedIds: {},
@@ -140,7 +139,6 @@ beforeEach(() => {
 afterEach(() => {
   mockOnDayChange = undefined;
   mockAccountsRead.lookupFailedIds = {};
-  mockAccountsRead.lookupFailed = undefined;
   jest.useRealTimers();
   jest.clearAllMocks();
   useSpendingPlanDetailState.getState().reset();
@@ -409,8 +407,6 @@ describe('useSpendingPlanDetail', () => {
   });
 
   it("MA-340: a lookup failure marked on an account outside the rows raises no alert while a row's account is missing", async () => {
-    // The app-wide flag a failure elsewhere raised before MA-340; the read must not consult it.
-    mockAccountsRead.lookupFailed = true;
     mockAccountsRead.lookupFailedIds = { acc_elsewhere: true };
     mockGetDetails.mockResolvedValue({
       plan,
