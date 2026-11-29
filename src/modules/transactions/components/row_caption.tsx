@@ -34,7 +34,9 @@ export function RowCaption({
   const wraps = fit === 'whole' && !stacked;
   const line = resolveRowCaptionTextProps(fit, fontScale);
   const shrink = resolveRowCaptionShrink({ wraps, shrinks });
-  const joined = wraps && lead !== undefined && trail !== undefined;
+  // A shrinking trail holds the name alone, so it never ellipsizes down to the separator.
+  const joined =
+    (wraps || (shrink.trail === 1 && !stacked)) && lead !== undefined && trail !== undefined;
   const leadText = joined ? `${lead}${TRANSACTION_ROW_CAPTION_SEPARATOR}` : lead;
   const trailText = joined ? trail : resolveRowCaptionTrail({ lead, trail, stacked });
   return (

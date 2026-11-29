@@ -187,7 +187,7 @@ export type RowTile = AccountStripTile;
 
 export type RowTileSet = [] | [RowTile] | [RowTile, RowTile];
 
-/** A caller's replacement for the caption's lead (the note, or from → to) and its time. */
+/** A caller's replacement for the caption's lead (the note, or from → to) and its time; `shrinks` names the part that gives way when the line is short. */
 export interface TransactionRowCaption {
   lead?: string;
   time?: string;
