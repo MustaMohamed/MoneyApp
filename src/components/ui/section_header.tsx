@@ -16,7 +16,11 @@ import {
   lineHeightFor,
 } from '@/constants/theme';
 
-import { SECTION_HEADER_MARGIN_BOTTOM, SECTION_HEADER_MARGIN_TOP } from './section_header.geometry';
+import {
+  SECTION_HEADER_GROUPED_LINK_MIN_HEIGHT,
+  SECTION_HEADER_MARGIN_BOTTOM,
+  SECTION_HEADER_MARGIN_TOP,
+} from './section_header.geometry';
 
 export interface SectionHeaderProps {
   title: string;
@@ -60,6 +64,10 @@ export function SectionHeader({ title, meta, count, action }: SectionHeaderProps
         {countPill}
       </View>
     );
+  const grouped = metaGroup !== null && action !== undefined;
+  const linkStyle = grouped
+    ? { flexShrink: 1, minHeight: SECTION_HEADER_GROUPED_LINK_MIN_HEIGHT }
+    : { flexShrink: 1 };
   const link = action ? (
     <LinkButton
       size="sm"
@@ -67,8 +75,8 @@ export function SectionHeader({ title, meta, count, action }: SectionHeaderProps
       accessibilityRole="button"
       accessibilityLabel={action.label}
       {...(action.hitSlop === undefined
-        ? { style: { flexShrink: 1 } }
-        : { hitSlop: action.hitSlop, style: { flexShrink: 1, ...HIT_SLOP_UNCLIPPED_STYLE } })}
+        ? { style: linkStyle }
+        : { hitSlop: action.hitSlop, style: { ...linkStyle, ...HIT_SLOP_UNCLIPPED_STYLE } })}
     >
       <LinkButton.Label {...captionLine} className="text-accent font-inter-semibold">
         {action.label}
@@ -93,14 +101,14 @@ export function SectionHeader({ title, meta, count, action }: SectionHeaderProps
         className="font-inter-semibold text-muted tracking-wide uppercase"
         style={{
           ...captionLine.style,
-          // Wrapping, the title keeps its words whole and the right-hand group drops under it.
+          // Wrapping, the title keeps its words whole; the group shares its line while both fit and drops under it once they do not.
           ...(wraps ? { flexGrow: 1, flexShrink: 0, maxWidth: '100%' } : { flex: 1 }),
         }}
       >
         {title}
       </Typography>
-      {metaGroup !== null && link !== null ? (
-        // A total too wide for the row drops See all under it, `Spacing.xs` down, the stacked title's gap.
+      {grouped ? (
+        // A total too wide for its line drops See all under it, `Spacing.xs` down.
         <View
           style={{
             flexDirection: 'row',
