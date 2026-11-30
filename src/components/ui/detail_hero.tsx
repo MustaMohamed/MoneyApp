@@ -10,9 +10,6 @@ import {
   DETAIL_HERO_BAR_GAP,
   DETAIL_HERO_BAR_HEIGHT,
   DETAIL_HERO_BAR_RADIUS,
-  DETAIL_HERO_BAR_TICK_OVERHANG,
-  DETAIL_HERO_BAR_TICK_RADIUS,
-  DETAIL_HERO_BAR_TICK_WIDTH,
   DETAIL_HERO_CODE_GAP,
   DETAIL_HERO_CODE_OPACITY,
   DETAIL_HERO_FIGURES_COLUMN_GAP,
@@ -25,6 +22,7 @@ import {
   DETAIL_HERO_TILE_GAP,
   DETAIL_HERO_TILE_STYLE,
   resolveDetailHeroBarShare,
+  resolveDetailHeroBarTickStyle,
   resolveDetailHeroGeometry,
 } from '@/components/ui/detail_hero.geometry';
 import { HeroShell, type HeroShellProps } from '@/components/ui/hero_shell';
@@ -241,20 +239,7 @@ function DetailHeroBarRow({ bar }: { bar: DetailHeroBar }): React.ReactElement {
       {bar.tickShare === undefined ? undefined : (
         <View
           className="bg-foreground/80"
-          style={{
-            position: 'absolute',
-            left: sharePercent(bar.tickShare),
-            // Slides back by its share of its own width, so it stays on the track at 0 and 1.
-            transform: [
-              {
-                translateX: -DETAIL_HERO_BAR_TICK_WIDTH * resolveDetailHeroBarShare(bar.tickShare),
-              },
-            ],
-            top: -DETAIL_HERO_BAR_TICK_OVERHANG,
-            width: DETAIL_HERO_BAR_TICK_WIDTH,
-            height: DETAIL_HERO_BAR_HEIGHT + 2 * DETAIL_HERO_BAR_TICK_OVERHANG,
-            borderRadius: DETAIL_HERO_BAR_TICK_RADIUS,
-          }}
+          style={resolveDetailHeroBarTickStyle(bar.tickShare, DETAIL_HERO_BAR_HEIGHT)}
         />
       )}
     </View>

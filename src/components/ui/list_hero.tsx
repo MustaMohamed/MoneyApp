@@ -46,7 +46,7 @@ export type ListHeroRailModel = {
   accessibilityLabel: string;
   /** 0 to 100; absent, the rail draws no tick. */
   tickPct?: number;
-} & ({ tone: ListHeroRailTone; color?: undefined } | { color: string; tone?: undefined });
+} & ({ tone: ListHeroRailTone; color?: never } | { color: string; tone?: never });
 
 export interface ListHeroCounterModel {
   icon: StatusCounterProps['icon'];

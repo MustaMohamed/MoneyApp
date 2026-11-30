@@ -1,19 +1,7 @@
 import {
-  DETAIL_HERO_BAR_TICK_OVERHANG,
-  DETAIL_HERO_BAR_TICK_RADIUS,
-  DETAIL_HERO_BAR_TICK_WIDTH,
-  resolveDetailHeroBarShare,
+  type DetailHeroBarTickStyle,
+  resolveDetailHeroBarTickStyle,
 } from '@/components/ui/detail_hero.geometry';
-
-export interface ListHeroRailTickStyle {
-  position: 'absolute';
-  left: `${number}%`;
-  transform: [{ translateX: number }];
-  top: number;
-  width: number;
-  height: number;
-  borderRadius: number;
-}
 
 /** A set hex colours the text; absent, the key stays out, since `color: undefined` drops the class colour. */
 export function resolveListHeroColorStyle(color: string | undefined): { color?: string } {
@@ -35,17 +23,7 @@ export function resolveListHeroRailFillStyle(
 export function resolveListHeroRailTickStyle(
   tickPct: number | undefined,
   railHeight: number,
-): ListHeroRailTickStyle | undefined {
+): DetailHeroBarTickStyle | undefined {
   if (tickPct === undefined) return undefined;
-  const share = resolveDetailHeroBarShare(tickPct / 100);
-  return {
-    position: 'absolute',
-    left: `${share * 100}%`,
-    // Slides back by its share of its own width, so it stays on the track at 0 and 100.
-    transform: [{ translateX: -DETAIL_HERO_BAR_TICK_WIDTH * share }],
-    top: -DETAIL_HERO_BAR_TICK_OVERHANG,
-    width: DETAIL_HERO_BAR_TICK_WIDTH,
-    height: railHeight + 2 * DETAIL_HERO_BAR_TICK_OVERHANG,
-    borderRadius: DETAIL_HERO_BAR_TICK_RADIUS,
-  };
+  return resolveDetailHeroBarTickStyle(tickPct / 100, railHeight);
 }
