@@ -4,10 +4,12 @@ import { BudgetGroup, CategoryType, Currency } from '@/constants/enums';
 import { Strings } from '@/constants/strings';
 import type { Account } from '@/modules/accounts/entities/account.entity';
 import { useCategoryDetail } from '@/modules/budget/screens/budget/category_detail/category_detail.hook';
+import { useCategoryDetailState } from '@/modules/budget/screens/budget/category_detail/category_detail.state';
 import {
   categorySpendingKey,
   useCategorySpendingStore,
 } from '@/modules/budget/screens/budget/category_detail/category_detail.store';
+import { buildRemoveBudgetTarget } from '@/modules/budget/screens/budget/category_detail/remove_budget_dialog.helpers';
 import {
   BUDGET_CATEGORY_DETAIL_SHEET_OWNER,
   useSetBudgetSheetState,
@@ -26,6 +28,9 @@ const SPENT = 1150;
 
 const mockRouterPush = jest.fn();
 const mockRouterBack = jest.fn();
+const mockRouterDismissTo = jest.fn();
+const mockToast = { show: jest.fn() };
+const mockRemoveBudget = jest.fn<Promise<void>, [string, string]>();
 const mockFocusEffect = jest.fn();
 const mockReadTransactions = jest.fn<Promise<Transaction[]>, [string, string]>();
 const mockReadCount = jest.fn<Promise<number>, [string, string]>();
@@ -53,9 +58,13 @@ jest.mock('zustand/react/shallow', () => ({ useShallow: (sel: unknown) => sel })
 jest.mock('expo-router', () => ({
   useFocusEffect: (effect: () => void | (() => void)) => mockFocusEffect(effect),
   useLocalSearchParams: () => mockRouteParams,
-  useRouter: () => ({ back: mockRouterBack, push: mockRouterPush }),
+  useRouter: () => ({ back: mockRouterBack, push: mockRouterPush, dismissTo: mockRouterDismissTo }),
   useNavigation: () => mockNavigation,
-  router: { back: mockRouterBack, push: mockRouterPush },
+  router: { back: mockRouterBack, push: mockRouterPush, dismissTo: mockRouterDismissTo },
+}));
+// The real wrapper's `toast.anim.ts` pulls reanimated, which does not load here.
+jest.mock('@/components/ui/toast', () => ({
+  useToast: () => ({ toast: mockToast, isToastVisible: false }),
 }));
 jest.mock('@/utils/run_after_interactions', () => ({
   runAfterInteractions: (task: () => void) => {
@@ -155,6 +164,7 @@ beforeEach(() => {
   mockReadCount.mockReset().mockResolvedValue(2);
   mockLoadAccountLookup.mockReset().mockResolvedValue(undefined);
   mockLoadBudget.mockReset().mockResolvedValue(undefined);
+  mockRemoveBudget.mockReset().mockResolvedValue(undefined);
   attachMockSelectorStore(useCategoryStore, () => ({
     categories: [food, ...mockExtraCategories],
     hasLoaded: true,
@@ -174,7 +184,7 @@ beforeEach(() => {
     incomeSuggestion: null,
     budgetGroupByCategoryId: {},
     load: mockLoadBudget,
-    removeBudget: jest.fn(),
+    removeBudget: mockRemoveBudget,
     ...mockBudgetOverrides,
   }));
   attachMockSelectorStore(useBudgetState, () => ({
@@ -194,6 +204,7 @@ afterEach(() => {
   jest.clearAllMocks();
   useCategorySpendingStore.getState().reset();
   useSetBudgetSheetState.getState().reset();
+  useCategoryDetailState.getState().reset();
   closeAllRows();
 });
 
@@ -539,5 +550,232 @@ describe('useCategoryDetail opens add and edit on its own sheet (MA-344)', () =>
     await act(async () => (cleanup as () => void)());
 
     expect(getActiveRowId()).toBeNull();
+  });
+});
+
+describe('useCategoryDetail removes a budget through its dialog (MA-345)', () => {
+  const dining = makeTestBudget({
+    id: 'b_dining',
+    category_id: 'cat_food',
+    name: 'Dining',
+    limit_amount: 300,
+    effective_from: MONTH,
+  });
+
+  function removeDialog(result: { current: ReturnType<typeof useCategoryDetail> }) {
+    return result.current.state.removeDialog;
+  }
+
+  async function renderOpened(budgetId = 'b_groceries') {
+    const rendered = await renderHook(() => useCategoryDetail());
+    await act(async () => rendered.result.current.openRemoveBudget(budgetId));
+    return rendered;
+  }
+
+  async function confirm(result: { current: ReturnType<typeof useCategoryDetail> }) {
+    await act(async () => {
+      await result.current.confirmRemoveBudget();
+    });
+  }
+
+  it("open on a budget gives the helper's body for it and the budget's name", async () => {
+    const spendByBudgetId = { b_groceries: 400 };
+    mockBudgetOverrides = { rows: [groceries, dining], spendByBudgetId };
+    const expected = buildRemoveBudgetTarget({
+      category: food,
+      budgets: [groceries, dining],
+      spendByBudgetId,
+      month: MONTH,
+      budgetId: 'b_groceries',
+    });
+
+    const { result } = await renderOpened();
+
+    expect(expected).toBeDefined();
+    expect(expected?.lastInMonth).toBe(false);
+    expect(removeDialog(result)).toEqual({
+      isOpen: true,
+      budgetName: 'Groceries',
+      body: expected?.body,
+      busy: false,
+      errorMessage: undefined,
+    });
+  });
+
+  it('an id outside the month rows leaves the dialog closed with no name or body', async () => {
+    const { result } = await renderOpened('b_missing');
+
+    expect(removeDialog(result)).toEqual({
+      isOpen: false,
+      budgetName: '',
+      body: undefined,
+      busy: false,
+      errorMessage: undefined,
+    });
+  });
+
+  it('cancel closes the dialog and calls no write', async () => {
+    const { result } = await renderOpened();
+    expect(removeDialog(result).isOpen).toBe(true);
+
+    await act(async () => result.current.cancelRemoveBudget());
+
+    expect(removeDialog(result).isOpen).toBe(false);
+    expect(mockRemoveBudget).not.toHaveBeenCalled();
+    expect(mockToast.show).not.toHaveBeenCalled();
+    expect(mockRouterDismissTo).not.toHaveBeenCalled();
+  });
+
+  it('confirm with another budget left removes it in the detail month, closes the dialog, shows one toast and stays', async () => {
+    mockBudgetOverrides = { rows: [groceries, dining] };
+    const { result } = await renderOpened();
+
+    await confirm(result);
+
+    expect(mockRemoveBudget).toHaveBeenCalledTimes(1);
+    expect(mockRemoveBudget).toHaveBeenCalledWith('b_groceries', MONTH);
+    expect(removeDialog(result)).toMatchObject({
+      isOpen: false,
+      busy: false,
+      errorMessage: undefined,
+    });
+    expect(mockToast.show).toHaveBeenCalledTimes(1);
+    expect(mockToast.show).toHaveBeenCalledWith(
+      expect.objectContaining({ label: Strings.budgetRemovedToast, variant: 'success' }),
+    );
+    expect(mockRouterDismissTo).not.toHaveBeenCalled();
+    expect(mockRouterBack).not.toHaveBeenCalled();
+  });
+
+  it("confirm on a past month's detail removes the budget in that month", async () => {
+    const past = '2026-10';
+    mockRouteParams = { id: 'cat_food', month: past };
+    mockBudgetOverrides = {
+      rows: [
+        makeTestBudget({
+          id: 'b_oct_groceries',
+          category_id: 'cat_food',
+          name: 'Groceries',
+          effective_from: past,
+        }),
+        makeTestBudget({
+          id: 'b_oct_dining',
+          category_id: 'cat_food',
+          name: 'Dining',
+          effective_from: past,
+        }),
+      ],
+    };
+    const { result } = await renderOpened('b_oct_groceries');
+    expect(removeDialog(result).isOpen).toBe(true);
+
+    await confirm(result);
+
+    expect(mockRemoveBudget).toHaveBeenCalledTimes(1);
+    expect(mockRemoveBudget).toHaveBeenCalledWith('b_oct_groceries', past);
+  });
+
+  it("confirm on the category's sole budget in the month also returns to the budget tab", async () => {
+    const { result } = await renderOpened();
+
+    await confirm(result);
+
+    expect(mockRemoveBudget).toHaveBeenCalledTimes(1);
+    expect(mockRemoveBudget).toHaveBeenCalledWith('b_groceries', MONTH);
+    expect(mockRouterDismissTo).toHaveBeenCalledTimes(1);
+    expect(mockRouterDismissTo).toHaveBeenCalledWith('/budget');
+    expect(mockRemoveBudget.mock.invocationCallOrder[0]).toBeLessThan(
+      mockRouterDismissTo.mock.invocationCallOrder[0],
+    );
+    expect(mockToast.show).toHaveBeenCalledTimes(1);
+  });
+
+  it('a pending write holds busy, a second confirm adds no write, and cancel leaves the dialog open', async () => {
+    const write = deferred();
+    mockRemoveBudget.mockImplementation(() => write.promise);
+    const { result } = await renderOpened();
+    let pending: Promise<void> | undefined;
+    await act(async () => {
+      pending = result.current.confirmRemoveBudget();
+    });
+
+    expect(removeDialog(result)).toMatchObject({
+      isOpen: true,
+      busy: true,
+      errorMessage: undefined,
+    });
+
+    await confirm(result);
+    await act(async () => result.current.cancelRemoveBudget());
+
+    expect(mockRemoveBudget).toHaveBeenCalledTimes(1);
+    expect(removeDialog(result)).toMatchObject({ isOpen: true, busy: true });
+
+    await act(async () => {
+      write.resolve();
+      await pending;
+    });
+
+    expect(removeDialog(result)).toMatchObject({ isOpen: false, busy: false });
+    expect(mockToast.show).toHaveBeenCalledTimes(1);
+  });
+
+  it('a rejected write keeps the dialog open with the failure copy, and neither navigates nor toasts', async () => {
+    mockRemoveBudget.mockRejectedValue(new Error('database unavailable'));
+    const { result } = await renderOpened();
+
+    await act(async () => {
+      await expect(result.current.confirmRemoveBudget()).resolves.toBeUndefined();
+    });
+
+    expect(removeDialog(result)).toMatchObject({
+      isOpen: true,
+      budgetName: 'Groceries',
+      busy: false,
+      errorMessage: Strings.budgetDeleteError,
+    });
+    expect(typeof removeDialog(result).body).toBe('string');
+    expect(mockToast.show).not.toHaveBeenCalled();
+    expect(mockRouterDismissTo).not.toHaveBeenCalled();
+  });
+
+  it('a write that settles after unmount neither navigates nor toasts', async () => {
+    const write = deferred();
+    mockRemoveBudget.mockImplementation(() => write.promise);
+    const { result, unmount } = await renderOpened();
+    let pending: Promise<void> | undefined;
+    await act(async () => {
+      pending = result.current.confirmRemoveBudget();
+    });
+
+    await unmount();
+    expect(useCategoryDetailState.getState()).toMatchObject({
+      removeOpen: false,
+      removeBusy: false,
+    });
+    await act(async () => {
+      write.resolve();
+      await pending;
+    });
+
+    expect(mockRemoveBudget).toHaveBeenCalledTimes(1);
+    expect(mockRouterDismissTo).not.toHaveBeenCalled();
+    expect(mockToast.show).not.toHaveBeenCalled();
+  });
+
+  it('a later open clears the failure', async () => {
+    mockRemoveBudget.mockRejectedValue(new Error('database unavailable'));
+    const { result } = await renderOpened();
+    await confirm(result);
+    expect(removeDialog(result).errorMessage).toBe(Strings.budgetDeleteError);
+
+    await act(async () => result.current.cancelRemoveBudget());
+    await act(async () => result.current.openRemoveBudget('b_groceries'));
+
+    expect(removeDialog(result)).toMatchObject({
+      isOpen: true,
+      busy: false,
+      errorMessage: undefined,
+    });
   });
 });
