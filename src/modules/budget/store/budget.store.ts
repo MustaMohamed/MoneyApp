@@ -4,6 +4,7 @@ import type { Budget, BudgetMonthGroupMap } from '@/modules/budget/entities/budg
 import {
   budgetRepository,
   currentYearMonth,
+  type BudgetCopyPreview,
   type BudgetMonthSnapshot,
   type IBudgetRepository,
   type SetBudgetInput,
@@ -41,6 +42,7 @@ interface BudgetStoreShape {
   incomeSuggestion: number | null;
   generation: number;
   copyPreviewRows: Budget[];
+  copyPreviewSourceGroupByCategoryId: BudgetMonthGroupMap;
   copyPreviewSourceMonth: string | undefined;
   copyPreviewTargetMonth: string | undefined;
   copyPreviewLoaded: boolean;
@@ -102,6 +104,7 @@ const INITIAL_STATE: BudgetStoreShape = {
   incomeSuggestion: null,
   generation: 0,
   copyPreviewRows: [],
+  copyPreviewSourceGroupByCategoryId: {},
   copyPreviewSourceMonth: undefined,
   copyPreviewTargetMonth: undefined,
   copyPreviewLoaded: false,
@@ -125,7 +128,7 @@ export function createBudgetStore(repo: BudgetStoreRepository = budgetRepository
   let latestPreviewRequest = 0;
   let latestPreviewKey: string | undefined;
   const inFlightSnapshots = new Map<string, Promise<BudgetMonthSnapshot>>();
-  const inFlightPreviews = new Map<string, Promise<Budget[]>>();
+  const inFlightPreviews = new Map<string, Promise<BudgetCopyPreview>>();
 
   const getSnapshotRequest = (month: string, generation: number) => {
     const key = `${generation}:${month}`;
@@ -220,6 +223,7 @@ export function createBudgetStore(repo: BudgetStoreRepository = budgetRepository
           latestPreviewKey = requestKey;
           set({
             copyPreviewRows: [],
+            copyPreviewSourceGroupByCategoryId: {},
             copyPreviewSourceMonth: sourceMonth,
             copyPreviewTargetMonth: targetMonth,
             copyPreviewLoaded: false,
@@ -227,7 +231,7 @@ export function createBudgetStore(repo: BudgetStoreRepository = budgetRepository
             copyPreviewError: false,
           });
           try {
-            const rows = await getPreviewRequest(sourceMonth, targetMonth, requestGeneration);
+            const preview = await getPreviewRequest(sourceMonth, targetMonth, requestGeneration);
             if (
               requestId !== latestPreviewRequest ||
               requestKey !== latestPreviewKey ||
@@ -236,7 +240,8 @@ export function createBudgetStore(repo: BudgetStoreRepository = budgetRepository
               return;
             }
             set({
-              copyPreviewRows: rows,
+              copyPreviewRows: preview.rows,
+              copyPreviewSourceGroupByCategoryId: preview.sourceGroupByCategoryId,
               copyPreviewLoaded: true,
               copyPreviewLoading: false,
               copyPreviewError: false,
@@ -249,6 +254,7 @@ export function createBudgetStore(repo: BudgetStoreRepository = budgetRepository
             ) {
               set({
                 copyPreviewRows: [],
+                copyPreviewSourceGroupByCategoryId: {},
                 copyPreviewLoaded: false,
                 copyPreviewLoading: false,
                 copyPreviewError: true,

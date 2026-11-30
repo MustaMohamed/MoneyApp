@@ -86,6 +86,7 @@ export function useBudget() {
     budgetGroupByCategoryId,
     incomeSuggestion,
     copyPreviewRows,
+    copyPreviewSourceGroupByCategoryId,
     copyPreviewSourceMonth,
     copyPreviewTargetMonth,
     copyPreviewLoaded,
@@ -105,6 +106,7 @@ export function useBudget() {
       budgetGroupByCategoryId: s.budgetGroupByCategoryId,
       incomeSuggestion: s.incomeSuggestion,
       copyPreviewRows: s.copyPreviewRows,
+      copyPreviewSourceGroupByCategoryId: s.copyPreviewSourceGroupByCategoryId,
       copyPreviewSourceMonth: s.copyPreviewSourceMonth,
       copyPreviewTargetMonth: s.copyPreviewTargetMonth,
       copyPreviewLoaded: s.copyPreviewLoaded,
@@ -304,11 +306,6 @@ export function useBudget() {
     [activeBudgetGroupByCategoryId, budgetableCategories, hasConfiguredIncome],
   );
 
-  const copyGroupByCategoryId = useMemo(
-    () => resolveBudgetRuleGroups(budgetableCategories, EMPTY_BUDGET_GROUP_MAP, false),
-    [budgetableCategories],
-  );
-
   const hasMatchingCopyPreview =
     copyPreviewLoaded &&
     copyPreviewSourceMonth === copySourceMonth &&
@@ -320,12 +317,16 @@ export function useBudget() {
         categories,
         sourceMonth: copySourceMonth,
         targetMonth: selectedMonth,
-        groupByCategoryId: copyGroupByCategoryId,
+        sourceGroupByCategoryId: hasMatchingCopyPreview
+          ? copyPreviewSourceGroupByCategoryId
+          : EMPTY_BUDGET_GROUP_MAP,
+        targetGroupByCategoryId: budgetSheetGroupByCategoryId,
       }),
     [
+      budgetSheetGroupByCategoryId,
       categories,
-      copyGroupByCategoryId,
       copyPreviewRows,
+      copyPreviewSourceGroupByCategoryId,
       copySourceMonth,
       hasMatchingCopyPreview,
       selectedMonth,

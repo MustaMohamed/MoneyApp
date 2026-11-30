@@ -75,7 +75,7 @@ export function lastMonths(end: string, n: number): string[] {
 export interface IBudgetRepository {
   getRows(): Promise<Budget[]>;
   getMonthSnapshot(anchorMonth: string, historyMonths?: number): Promise<BudgetMonthSnapshot>;
-  getCopyPreview(sourceMonth: string, targetMonth: string): Promise<Budget[]>;
+  getCopyPreview(sourceMonth: string, targetMonth: string): Promise<BudgetCopyPreview>;
   getById(id: string): Promise<Budget | undefined>;
   getBudgetsForCategoryMonth(categoryId: string, yearMonth: string): Promise<Budget[]>;
   getExpectedIncome(yearMonth: string): Promise<number | null>;
@@ -128,6 +128,11 @@ export interface BudgetMonthSnapshot {
   spendingPlans: SpendingPlanWithCategories[];
   spendingPlanSpendById: Record<string, Record<string, number>>;
   incomeSuggestion: number | null;
+}
+
+export interface BudgetCopyPreview {
+  rows: Budget[];
+  sourceGroupByCategoryId: BudgetMonthGroupMap;
 }
 
 export class SpendingPlanValidationError extends Error {}
@@ -297,9 +302,13 @@ export class BudgetRepository implements IBudgetRepository {
     };
   }
 
-  async getCopyPreview(sourceMonth: string, targetMonth: string): Promise<Budget[]> {
+  async getCopyPreview(sourceMonth: string, targetMonth: string): Promise<BudgetCopyPreview> {
     const db = await getDb();
-    return getBudgetRowsForMonths(db, [sourceMonth, targetMonth]);
+    const [rows, sourceGroupByCategoryId] = await Promise.all([
+      getBudgetRowsForMonths(db, [sourceMonth, targetMonth]),
+      getBudgetMonthCategoryGroups(db, sourceMonth),
+    ]);
+    return { rows, sourceGroupByCategoryId };
   }
 
   async getById(id: string): Promise<Budget | undefined> {
