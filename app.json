@@ -1,6 +1,6 @@
 {
   "expo": {
-    "name": "MoneyApp",
+    "name": "Hirz",
     "slug": "moneyapp",
     "version": "1.0.0",
     "orientation": "portrait",
@@ -19,7 +19,7 @@
       "predictiveBackGestureEnabled": false,
       "adaptiveIcon": {
         "foregroundImage": "./assets/adaptive-icon.png",
-        "backgroundColor": "#0F1923"
+        "backgroundColor": "#1B2B4B"
       }
     },
     "web": {
