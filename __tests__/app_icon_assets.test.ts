@@ -40,6 +40,47 @@ function minAlpha({ data }: DecodedPng) {
   return m;
 }
 
+// Mark units of hirz-mark.svg, each at least 0.6 units inside its shape; (18.285, 17.15) maps to the canvas centre.
+const MARK_POINTS = {
+  stem: [10.6, 17],
+  archTop: [18.285, 16.315],
+  post: [25.97, 8],
+  door: [18.285, 27],
+  gap: [18.285, 19.515],
+} as const;
+const MIDNIGHT = '#1B2B4BFF';
+const CREAM = '#F0EBE3FF';
+const GOLD = '#E0B968FF';
+
+function pixelAt({ width, data }: DecodedPng, x: number, y: number) {
+  const o = (y * width + x) * 4;
+  return data.subarray(o, o + 4);
+}
+
+function rgbaAt(img: DecodedPng, x: number, y: number) {
+  const hex = Array.from(pixelAt(img, x, y), (v) => v.toString(16).padStart(2, '0'));
+  return `#${hex.join('').toUpperCase()}`;
+}
+
+function markPixel(scale: number, [u, v]: readonly [number, number]) {
+  return [Math.floor(512 + (u - 18.285) * scale), Math.floor(512 + (v - 17.15) * scale)] as const;
+}
+
+function sampleMark(img: DecodedPng, scale: number) {
+  const at = (name: keyof typeof MARK_POINTS) => {
+    const [x, y] = markPixel(scale, MARK_POINTS[name]);
+    return { rgba: rgbaAt(img, x, y), alpha: pixelAt(img, x, y)[3] };
+  };
+  return {
+    stem: at('stem').rgba,
+    archTop: at('archTop').rgba,
+    post: at('post').rgba,
+    door: at('door').rgba,
+    gapAlpha: at('gap').alpha,
+    cornerAlpha: pixelAt(img, 4, 4)[3],
+  };
+}
+
 describe('assets/icon.png — launcher tile', () => {
   const img = read('icon.png');
 
@@ -53,16 +94,27 @@ describe('assets/icon.png — launcher tile', () => {
   });
 
   it('is byte-identical to the verified master raster', () => {
-    const master = path.join(
-      __dirname,
-      '..',
-      'docs',
-      'scopes',
-      'MA-onboarding-redesign',
-      'assets',
-      'moneyapp-logo-cross-fan.png',
-    );
+    const master = path.join(__dirname, '..', 'docs', 'brand', 'hirz-icon.png');
     expect(fs.readFileSync(asset('icon.png')).equals(fs.readFileSync(master))).toBe(true);
+  });
+
+  it('draws the cream and gold H on midnight blue', () => {
+    const S = 17.2391;
+    const [gx, gy] = markPixel(S, MARK_POINTS.gap);
+    expect({
+      corner: rgbaAt(img, 4, 4),
+      gap: rgbaAt(img, gx, gy),
+      ...sampleMark(img, S),
+    }).toEqual({
+      corner: MIDNIGHT,
+      gap: MIDNIGHT,
+      stem: CREAM,
+      archTop: CREAM,
+      post: GOLD,
+      door: GOLD,
+      gapAlpha: 255,
+      cornerAlpha: 255,
+    });
   });
 });
 
@@ -96,6 +148,17 @@ describe('assets/adaptive-icon.png — Android adaptive foreground', () => {
     // An opaque foreground hides the `android.adaptiveIcon.backgroundColor` layer entirely.
     expect(minAlpha(img)).toBe(0);
   });
+
+  it('draws the cream and gold H with a transparent gap and corner', () => {
+    expect(sampleMark(img, 11.4927)).toEqual({
+      stem: CREAM,
+      archTop: CREAM,
+      post: GOLD,
+      door: GOLD,
+      gapAlpha: 0,
+      cornerAlpha: 0,
+    });
+  });
 });
 
 describe('assets/splash.png — splash logo', () => {
@@ -120,5 +183,16 @@ describe('assets/splash.png — splash logo', () => {
   it('is centred on the canvas', () => {
     expect(Math.abs(i.cx - img.width / 2)).toBeLessThanOrEqual(2);
     expect(Math.abs(i.cy - img.height / 2)).toBeLessThanOrEqual(2);
+  });
+
+  it('draws the cream and gold H with a transparent gap and corner', () => {
+    expect(sampleMark(img, 40.8)).toEqual({
+      stem: CREAM,
+      archTop: CREAM,
+      post: GOLD,
+      door: GOLD,
+      gapAlpha: 0,
+      cornerAlpha: 0,
+    });
   });
 });

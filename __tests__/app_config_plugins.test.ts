@@ -33,7 +33,27 @@ describe('app.json plugin contract', () => {
     expect(expo.icon).toBe('./assets/icon.png');
     expect(expo.ios.icon).toBe('./assets/icon.png');
     expect(expo.android.adaptiveIcon.foregroundImage).toBe('./assets/adaptive-icon.png');
-    expect(expo.android.adaptiveIcon.backgroundColor).toBe('#0F1923');
+    expect(expo.android.adaptiveIcon.backgroundColor).toBe('#1B2B4B');
+  });
+
+  it('keeps the app identity, since a change to any of these installs a new app beside the old one', () => {
+    expect({
+      slug: expo.slug,
+      scheme: expo.scheme,
+      bundleIdentifier: expo.ios.bundleIdentifier,
+      package: expo.android.package,
+      projectId: expo.extra.eas.projectId,
+    }).toEqual({
+      slug: 'moneyapp',
+      scheme: 'moneyapp',
+      bundleIdentifier: 'com.moneyapp.app',
+      package: 'com.moneyapp.app',
+      projectId: 'f93a540c-546b-40f5-9850-e44fe29f85ef',
+    });
+  });
+
+  it('labels the launcher Hirz', () => {
+    expect(expo.name).toBe('Hirz');
   });
 
   it('compiles React Native from source on Android only, so the patched text view ships', () => {
