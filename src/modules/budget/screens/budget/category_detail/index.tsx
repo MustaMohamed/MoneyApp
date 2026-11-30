@@ -6,6 +6,7 @@ import { DetailLoadError } from '@/components/ui/detail_load_error';
 import { DetailNotFoundState } from '@/components/ui/detail_not_found_state';
 import { Screen, ScreenScroll } from '@/components/ui/screen';
 import { StackHeader } from '@/components/ui/stack_header';
+import { closeAllRows } from '@/components/ui/swipeable_row';
 import { Strings } from '@/constants/strings';
 import { Spacing } from '@/constants/theme';
 import {
@@ -19,11 +20,21 @@ import { CategoryBudgetsCard } from '@/modules/budget/screens/budget/category_de
 import { CategoryDetailSkeleton } from '@/modules/budget/screens/budget/category_detail/components/category_detail_skeleton';
 import { CategorySpendingCard } from '@/modules/budget/screens/budget/category_detail/components/category_spending_card';
 import { MonthlyResultChart } from '@/modules/budget/screens/budget/category_detail/components/monthly_result_chart';
+import { SetBudgetSheet } from '@/modules/budget/screens/budget/components/set_budget_sheet';
+import { BUDGET_CATEGORY_DETAIL_SHEET_OWNER } from '@/modules/budget/screens/budget/components/set_budget_sheet.state';
 import { ms } from '@/utils/responsive';
 
 export default function CategoryBudgetDetailScreen() {
-  const { state, goBack, openTransaction, retry, retrySpending, seeAllSpending } =
-    useCategoryDetail();
+  const {
+    state,
+    addBudget,
+    editBudget,
+    goBack,
+    openTransaction,
+    retry,
+    retrySpending,
+    seeAllSpending,
+  } = useCategoryDetail();
 
   return (
     <Screen>
@@ -45,14 +56,20 @@ export default function CategoryBudgetDetailScreen() {
         />
       ) : (
         <>
-          <ScreenScroll contentContainerStyle={styles.content}>
+          <ScreenScroll contentContainerStyle={styles.content} onScrollBeginDrag={closeAllRows}>
             {state.hero && (
               <DetailHero hero={state.hero} testID={BUDGET_CATEGORY_DETAIL_HERO_TEST_ID} />
             )}
             <View style={styles.chart}>
               <MonthlyResultChart history={state.history} month={state.month} />
             </View>
-            {state.budgetsCard && <CategoryBudgetsCard card={state.budgetsCard} />}
+            {state.budgetsCard && (
+              <CategoryBudgetsCard
+                card={state.budgetsCard}
+                onAddBudget={addBudget}
+                onEditBudget={editBudget}
+              />
+            )}
             {state.spendingCard && (
               <CategorySpendingCard
                 card={state.spendingCard}
@@ -73,6 +90,12 @@ export default function CategoryBudgetDetailScreen() {
           ) : null}
         </>
       )}
+
+      <SetBudgetSheet
+        owner={BUDGET_CATEGORY_DETAIL_SHEET_OWNER}
+        month={state.month}
+        {...state.budgetSheet}
+      />
     </Screen>
   );
 }
