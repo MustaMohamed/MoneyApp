@@ -24,7 +24,12 @@ interface MockSheetProps {
   footer?: ReactNode;
 }
 
-const mockSheetProps: { current: MockSheetProps | undefined } = { current: undefined };
+const mockSheetProps: { all: MockSheetProps[] } = { all: [] };
+
+// MonthFilter renders its own picker Sheet; the copy sheet is the one that carries a footer.
+function copySheetProps(): MockSheetProps | undefined {
+  return mockSheetProps.all.filter((props) => props.footer !== undefined).at(-1);
+}
 
 jest.mock('@expo/vector-icons/MaterialCommunityIcons', () => () => null);
 jest.mock('@/components/ui/button', () => ({
@@ -61,7 +66,7 @@ jest.mock('@gorhom/bottom-sheet', () => {
 jest.mock('@/components/ui/sheet', () => ({
   Sheet: (props: MockSheetProps) => {
     const { View } = jest.requireActual<typeof import('react-native')>('react-native');
-    mockSheetProps.current = props;
+    mockSheetProps.all.push(props);
     return props.isOpen ? (
       <View>
         {props.children}
@@ -192,7 +197,7 @@ function selectionLine(checked: number, total: number): string {
 }
 
 beforeEach(() => {
-  mockSheetProps.current = undefined;
+  mockSheetProps.all = [];
 });
 
 describe('BudgetCopySheet', () => {
@@ -202,7 +207,7 @@ describe('BudgetCopySheet', () => {
       <BudgetCopySheet {...props} />,
     );
 
-    expect(mockSheetProps.current?.title).toBe(Strings.budgetCopyTitle);
+    expect(copySheetProps()?.title).toBe(Strings.budgetCopyTitle);
     expect(getByText(Strings.budgetCopySourceLabel)).toBeTruthy();
     expect(getByText(formatShortMonthYear(SOURCE))).toBeTruthy();
     expect(getByText(selectionLine(1, 2))).toBeTruthy();
@@ -232,7 +237,7 @@ describe('BudgetCopySheet', () => {
     const onCloseComplete = jest.fn();
     await render(<BudgetCopySheet {...sheetProps({ onCloseComplete })} />);
 
-    expect(mockSheetProps.current?.onCloseComplete).toBe(onCloseComplete);
+    expect(copySheetProps()?.onCloseComplete).toBe(onCloseComplete);
   });
 
   it('opens a direct month picker for changing the copy source month', async () => {
@@ -316,7 +321,7 @@ describe('BudgetCopySheet', () => {
     expect(getByText(Strings.budgetCopyClear)).toBeDisabled();
     expect(getByText(Strings.budgetCopyCancel)).toBeDisabled();
     expect(getByRole('button', { name: Strings.budgetCopyApply })).toBeBusy();
-    expect(mockSheetProps.current?.isDismissable).toBe(false);
+    expect(copySheetProps()?.isDismissable).toBe(false);
 
     await fireEvent.press(getAllByLabelText(Strings.budgetCopyToggleA11y('Fuel'))[0]);
     expect(props.onToggleBudget).not.toHaveBeenCalled();
