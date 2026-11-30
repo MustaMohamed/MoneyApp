@@ -88,6 +88,7 @@ let setCopySourceMonthMock: jest.Mock;
 let setCopySelectedBudgetIdsMock: jest.Mock;
 let clearCopySelectionMock: jest.Mock;
 let openCopyMock: jest.Mock;
+let copySourceMonthState = '2026-06';
 let closeCopyMock: jest.Mock;
 let loadCopyPreviewMock: jest.Mock;
 let copyBudgetsToMonthMock: jest.Mock;
@@ -130,6 +131,7 @@ function setupStores(
   setCopySelectedBudgetIdsMock = jest.fn();
   clearCopySelectionMock = jest.fn();
   openCopyMock = jest.fn();
+  copySourceMonthState = '2026-06';
   closeCopyMock = jest.fn();
   loadCopyPreviewMock = jest.fn().mockResolvedValue(undefined);
   setLensTabMock = jest.fn();
@@ -170,7 +172,7 @@ function setupStores(
   }));
   attachMockSelectorStore(useBudgetState as jest.Mock, () => ({
     selectedMonth,
-    copySourceMonth: '2026-06',
+    copySourceMonth: copySourceMonthState,
     lensTab: 'categories',
     copySheetVisible: options.copySheetVisible ?? false,
     copySelectedBudgetIds: ['budget-food-jun'],
@@ -370,7 +372,11 @@ describe('useBudget month actions', () => {
     ]);
   });
 
-  it('opens copy with cleared selection and requests the targeted preview', async () => {
+  it('opens copy with cleared selection and requests the preview for the source month the open set', async () => {
+    copySourceMonthState = '2026-04';
+    openCopyMock.mockImplementation(() => {
+      copySourceMonthState = '2026-06';
+    });
     const { result } = await renderHook(() => useBudget());
 
     await act(() => result.current.openCopy());
@@ -378,6 +384,7 @@ describe('useBudget month actions', () => {
     expect(clearCopySelectionMock).toHaveBeenCalledTimes(1);
     expect(openCopyMock).toHaveBeenCalledWith();
     expect(loadCopyPreviewMock).toHaveBeenCalledWith('2026-06', '2026-07');
+    expect(loadCopyPreviewMock).not.toHaveBeenCalledWith('2026-04', '2026-07');
   });
 
   it('copies selected source-month budgets into the selected month', async () => {
