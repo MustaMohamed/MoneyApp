@@ -1582,12 +1582,28 @@ export const Strings = {
   swipeDelete: 'Delete',
   swipeSkip: 'Skip',
   swipePay: 'Pay',
+  swipeRemove: 'Remove',
 
   // Budget: swipe delete confirm
-  budgetDeleteConfirmTitle: 'Remove budget?',
   budgetDeleteConfirmBody: (name: string) =>
     `Remove ${name}? Its transactions stay in the category and their spending becomes unassigned.`,
   budgetDeleteConfirmConfirm: 'Remove',
   budgetDeleteConfirmCancel: 'Cancel',
-  budgetDeleteError: 'Could not remove this budget. Please try again.',
+  budgetDeleteError: "Couldn't remove this budget. Nothing was changed.",
+  budgetRemoveConfirmTitle: (name: string) => `Remove the ${name} budget?`,
+  budgetRemoveConfirmBusy: 'Removing…',
+  budgetRemoveBodyLimitDrops: (
+    categoryPossessive: string,
+    month: string,
+    before: string,
+    afterWithCode: string,
+  ) => `${categoryPossessive} ${month} limit drops from ${before} to ${afterWithCode}.`,
+  budgetRemoveBodySpendingStays: (spentWithCode: string, category: string) =>
+    `Its ${spentWithCode} of spending stays in ${category} as unassigned.`,
+  budgetRemoveBodyNoBudgetAfter: (category: string, month: string) =>
+    `${category} has no ${month} budget after this.`,
+  budgetRemoveBodySpendingUnbudgeted: (spentWithCode: string) =>
+    `Its ${spentWithCode} of spending counts as unbudgeted.`,
+  budgetRemoveBodyNoTransactionDeleted: 'No transaction is deleted.',
+  budgetRemovedToast: 'Budget removed',
 } as const;

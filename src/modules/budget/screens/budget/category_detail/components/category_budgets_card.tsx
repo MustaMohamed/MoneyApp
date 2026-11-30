@@ -22,9 +22,15 @@ interface CategoryBudgetsCardProps {
   card: CategoryBudgetsCardVM;
   onAddBudget?: () => void;
   onEditBudget: (budgetId: string) => void;
+  onRemoveBudget: (budgetId: string) => void;
 }
 
-export function CategoryBudgetsCard({ card, onAddBudget, onEditBudget }: CategoryBudgetsCardProps) {
+export function CategoryBudgetsCard({
+  card,
+  onAddBudget,
+  onEditBudget,
+  onRemoveBudget,
+}: CategoryBudgetsCardProps) {
   const { fontScale } = useWindowDimensions();
   return (
     <>
@@ -48,7 +54,7 @@ export function CategoryBudgetsCard({ card, onAddBudget, onEditBudget }: Categor
               <View key={row.id} className={index > 0 ? 'border-separator border-t' : undefined}>
                 <SwipeableRow
                   rowId={row.id}
-                  actions={buildCategoryBudgetRowActions(row.id, onEditBudget)}
+                  actions={buildCategoryBudgetRowActions(row.id, onEditBudget, onRemoveBudget)}
                   accessibilityLabel={row.accessibilityLabel}
                 >
                   <CategoryBudgetRingRow row={row} inSwipeableRow />

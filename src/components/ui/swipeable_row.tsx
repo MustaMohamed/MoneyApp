@@ -1,13 +1,13 @@
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import * as Haptics from 'expo-haptics';
 import React, { useCallback, useEffect, useRef } from 'react';
-import { Pressable, View, type StyleProp, type ViewStyle } from 'react-native';
+import { Pressable, View, useWindowDimensions, type StyleProp, type ViewStyle } from 'react-native';
 import type { SwipeableMethods } from 'react-native-gesture-handler/ReanimatedSwipeable';
 import ReanimatedSwipeable from 'react-native-gesture-handler/ReanimatedSwipeable';
 import Animated, { type SharedValue } from 'react-native-reanimated';
 
 import { Text } from '@/components/ui/text';
-import { Colors, FontFamily, Spacing, Type, lineHeightFor } from '@/constants/theme';
+import { Colors, FontFamily, Spacing, Type } from '@/constants/theme';
 import { ms } from '@/utils/responsive';
 import {
   closeAllRows,
@@ -18,6 +18,7 @@ import {
 import { DRAG_CANCEL_DISTANCE } from '@/utils/use_drag_cancelled_press.hook';
 
 import { useRestingActionsHidden } from './swipeable_row.anim';
+import { resolveFitLineTextProps } from './text_scale.geometry';
 
 type MaterialIconName = React.ComponentProps<typeof MaterialCommunityIcons>['name'];
 
@@ -41,6 +42,8 @@ export interface SwipeableRowProps {
 }
 
 const ACTION_TILE_WIDTH = ms(72);
+// Without a set width the label does not shrink at font scale 2.0 and "Remove" breaks mid-word.
+const ACTION_LABEL_WIDTH = ACTION_TILE_WIDTH - Spacing.xxs * 2;
 
 const TILE_WHITE = '#FFFFFF'; // White on the blue and red tiles is semantic, not a theme token.
 
@@ -76,6 +79,8 @@ interface SwipeTilesProps {
 
 function SwipeTiles({ actions, progress, width, onActionPress }: SwipeTilesProps) {
   const hiddenAtRest = useRestingActionsHidden(progress);
+  const { fontScale } = useWindowDimensions();
+  const labelText = resolveFitLineTextProps(Type.micro, fontScale);
   return (
     <Animated.View style={[{ width, flexDirection: 'row' }, hiddenAtRest]}>
       {actions.map((action) => {
@@ -96,10 +101,12 @@ function SwipeTiles({ actions, progress, width, onActionPress }: SwipeTilesProps
           >
             <MaterialCommunityIcons name={action.icon} size={ms(22)} color={colors.icon} />
             <Text
+              {...labelText}
               style={{
+                ...labelText.style,
+                width: ACTION_LABEL_WIDTH,
                 fontFamily: FontFamily.interMedium,
-                fontSize: Type.micro,
-                lineHeight: lineHeightFor(Type.micro),
+                textAlign: 'center',
                 color: colors.label,
               }}
             >
