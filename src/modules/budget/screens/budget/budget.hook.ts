@@ -383,8 +383,8 @@ export function useBudget() {
   const openCopy = useCallback(() => {
     clearCopySelection();
     openCopyState();
-    void loadCopyPreview(copySourceMonth, selectedMonth);
-  }, [clearCopySelection, copySourceMonth, loadCopyPreview, openCopyState, selectedMonth]);
+    void loadCopyPreview(useBudgetState.getState().copySourceMonth, selectedMonth);
+  }, [clearCopySelection, loadCopyPreview, openCopyState, selectedMonth]);
 
   const setCopySourceMonth = useCallback(
     (month: string) => {

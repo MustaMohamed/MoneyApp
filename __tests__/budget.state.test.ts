@@ -121,6 +121,21 @@ describe('useBudgetState', () => {
     expect(s.copyError).toBe(false);
   });
 
+  it('starts an open after a close that never completed on the previous month, idle', () => {
+    useBudgetState.getState().setSelectedMonth('2026-08');
+    useBudgetState.getState().openCopy(['budget-food']);
+    useBudgetState.getState().setCopySourceMonth('2026-04');
+    useBudgetState.getState().setCopyBusy(true);
+    useBudgetState.getState().setCopyError(true);
+    useBudgetState.getState().closeCopy();
+    useBudgetState.getState().openCopy();
+    const s = useBudgetState.getState();
+    expect(s.copySheetVisible).toBe(true);
+    expect(s.copySourceMonth).toBe('2026-07');
+    expect(s.copyBusy).toBe(false);
+    expect(s.copyError).toBe(false);
+  });
+
   it('leaves the copy state alone when reset runs while the sheet is open', () => {
     useBudgetState.getState().setSelectedMonth('2026-08');
     useBudgetState.getState().openCopy(['budget-food']);

@@ -146,12 +146,13 @@ export const useBudgetState = createMoneyAppSelectors(
       });
     },
     openCopy: (budgetIds = []) =>
-      set({
+      set((state) => ({
         copySheetVisible: true,
         copySelectedBudgetIds: budgetIds,
+        copySourceMonth: previousYearMonth(state.selectedMonth),
         copyBusy: false,
         copyError: false,
-      }),
+      })),
     closeCopy: () => set({ copySheetVisible: false }),
     resetCopy: () =>
       set((state) =>
