@@ -5,7 +5,7 @@ import { StyleSheet, View } from 'react-native';
 
 import { StatusBadge } from '@/components/ui/status_badge';
 import { Text } from '@/components/ui/text';
-import { resolveLoneWordLines } from '@/components/ui/text_scale.geometry';
+import { useWordSafeLines } from '@/components/ui/word_safe_lines.hook';
 import { Strings } from '@/constants/strings';
 import { Colors, FontFamily, Radius, Size, Spacing, lineHeightFor } from '@/constants/theme';
 import type { BudgetCopyRowVM } from '@/modules/budget/screens/budget/budget.helpers';
@@ -45,6 +45,7 @@ export function BudgetCopyRow({
   onToggleBudget,
 }: BudgetCopyRowProps) {
   const presentation = resolveBudgetCopyRowPresentation(row);
+  const titleLines = useWordSafeLines(row.name, lines, fontScale);
   return (
     <PressableFeedback
       accessibilityRole="checkbox"
@@ -73,7 +74,9 @@ export function BudgetCopyRow({
         <View style={stacked ? styles.nameLineStacked : [styles.nameLine, styles.nameLineRow]}>
           <Text
             style={styles.title}
-            numberOfLines={resolveLoneWordLines(row.name, lines, fontScale)}
+            numberOfLines={titleLines.numberOfLines}
+            onTextLayout={titleLines.onTextLayout}
+            onLayout={titleLines.onLayout}
           >
             {row.name}
           </Text>
