@@ -12,6 +12,11 @@ import { wholePercent } from '@/utils/money';
 
 // `currentYearMonth` is left unmocked, so `jest.setSystemTime` drives the month.
 
+const mockToast = { show: jest.fn() };
+jest.mock('@/components/ui/toast', () => ({
+  useToast: () => ({ toast: mockToast, isToastVisible: false }),
+}));
+
 jest.mock('zustand/react/shallow', () => ({ useShallow: (sel: any) => sel }));
 
 let capturedFocusCallback: (() => void | (() => void)) | null = null;

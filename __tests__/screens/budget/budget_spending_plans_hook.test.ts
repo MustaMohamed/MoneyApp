@@ -8,6 +8,11 @@ import { attachMockSelectorStore } from '@/test_helpers/mock_zustand_selectors';
 
 const mockRouterPush = jest.fn();
 
+const mockToast = { show: jest.fn() };
+jest.mock('@/components/ui/toast', () => ({
+  useToast: () => ({ toast: mockToast, isToastVisible: false }),
+}));
+
 jest.mock('zustand/react/shallow', () => ({ useShallow: (selector: unknown) => selector }));
 
 jest.mock('expo-router', () => ({

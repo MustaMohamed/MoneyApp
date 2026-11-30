@@ -11,6 +11,11 @@ import {
 import type { Category } from '@/modules/categories/entities/category.entity';
 import { attachMockSelectorStore } from '@/test_helpers/mock_zustand_selectors';
 
+const mockToast = { show: jest.fn() };
+jest.mock('@/components/ui/toast', () => ({
+  useToast: () => ({ toast: mockToast, isToastVisible: false }),
+}));
+
 jest.mock('zustand/react/shallow', () => ({ useShallow: (sel: any) => sel }));
 
 jest.mock('expo-router', () => ({
@@ -29,8 +34,6 @@ const { useBudgetState } = jest.requireMock('@/modules/budget/screens/budget/bud
 import { useBudget } from '@/modules/budget/screens/budget/budget.hook';
 
 const NOW = '2026-07-01T00:00:00.000Z';
-
-const toastShow: jest.Mock = jest.requireMock('heroui-native').useToast().toast.show;
 
 function category(id: string, name: string, budgetGroup: BudgetGroup | null): Category {
   return {
@@ -199,7 +202,7 @@ function setupStores(
 beforeEach(() => {
   useIncomeSheetState.getState().reset();
   useSetBudgetSheetState.getState().reset();
-  toastShow.mockClear();
+  mockToast.show.mockClear();
   setupStores();
 });
 
@@ -395,18 +398,18 @@ describe('useBudget month actions', () => {
       await result.current.copySelectedBudgets(['budget-food-jun']);
     });
 
-    expect(toastShow).toHaveBeenCalledTimes(1);
-    expect(toastShow).toHaveBeenCalledWith(
+    expect(mockToast.show).toHaveBeenCalledTimes(1);
+    expect(mockToast.show).toHaveBeenCalledWith(
       expect.objectContaining({ label: Strings.budgetCopiedToast(1) }),
     );
 
-    toastShow.mockClear();
+    mockToast.show.mockClear();
     await act(async () => {
       await result.current.copySelectedBudgets(['budget-food-jun', 'budget-car-jun']);
     });
 
-    expect(toastShow).toHaveBeenCalledTimes(1);
-    expect(toastShow).toHaveBeenCalledWith(
+    expect(mockToast.show).toHaveBeenCalledTimes(1);
+    expect(mockToast.show).toHaveBeenCalledWith(
       expect.objectContaining({ label: Strings.budgetCopiedToast(2) }),
     );
     expect(Strings.budgetCopiedToast(2)).not.toBe(Strings.budgetCopiedToast(1));
@@ -484,7 +487,7 @@ describe('useBudget month actions', () => {
     expect(setCopyErrorMock).toHaveBeenLastCalledWith(true);
     expect(setCopyBusyMock).toHaveBeenLastCalledWith(false);
     expect(closeCopyMock).not.toHaveBeenCalled();
-    expect(toastShow).not.toHaveBeenCalled();
+    expect(mockToast.show).not.toHaveBeenCalled();
   });
 
   it('closes once after committed copy even when its snapshot reload records a read failure', async () => {
@@ -497,7 +500,7 @@ describe('useBudget month actions', () => {
 
     expect(copyBudgetsToMonthMock).toHaveBeenCalledTimes(1);
     expect(closeCopyMock).toHaveBeenCalledTimes(1);
-    expect(toastShow).toHaveBeenCalledWith(
+    expect(mockToast.show).toHaveBeenCalledWith(
       expect.objectContaining({ label: Strings.budgetCopiedToast(1) }),
     );
   });
