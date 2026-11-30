@@ -1,0 +1,43 @@
+# MA-343 — Copy sheet caption reads the source month's group
+base: f881ff1d6f35ef6136bf5a80098fa4242cfbf425 · verify: emulator · flags: none · expected diff: ~39 lines
+
+## Steps
+### 1. The copy preview read returns the source month's groups beside its rows, and the store holds them under the preview's source and target month
+- Files: `src/modules/budget/repositories/budget.repository.ts` (`IBudgetRepository.getCopyPreview` :78, `BudgetRepository.getCopyPreview` :300-303); `src/modules/budget/store/budget.store.ts` (`BudgetStoreShape` :43-48, `INITIAL_STATE` :104-109, `inFlightPreviews` :128, `getPreviewRequest` :142-152, `loadCopyPreview` :216-258)
+- Change: export `interface BudgetCopyPreview { rows: Budget[]; sourceGroupByCategoryId: BudgetMonthGroupMap }` beside `BudgetMonthSnapshot`, neither field nullable nor optional. `getCopyPreview(sourceMonth: string, targetMonth: string): Promise<BudgetCopyPreview>`, arguments unchanged, reads `getBudgetRowsForMonths(db, [sourceMonth, targetMonth])` and `getBudgetMonthCategoryGroups(db, sourceMonth)` on one `getDb()` handle with `Promise.all`; either read rejecting rejects the call. The store gains `copyPreviewSourceGroupByCategoryId: BudgetMonthGroupMap` (not nullable, not optional, `{}` in `INITIAL_STATE`), set to `{}` with `copyPreviewRows: []` at request start and in the failure branch, and published from `preview.sourceGroupByCategoryId` in the same `set` as `copyPreviewRows: preview.rows`, behind the existing generation and key guard; `inFlightPreviews` becomes `Map<string, Promise<BudgetCopyPreview>>`. The only consumer of `getCopyPreview` is the store (`git grep getCopyPreview -- src`).
+- Test: `first` · `__tests__/budget.repository.test.ts` § `BudgetRepository copy preview`: the `it.each` expects `{ rows, sourceGroupByCategoryId }` with the mocked groups, `getBudgetMonthCategoryGroups` called once with `(mockDb, '2026-06')` and never with `'2026-07'`; a new case where `getBudgetMonthCategoryGroups` rejects and `getCopyPreview` rejects. `__tests__/budget.repository.copy_atomic.test.ts` (real SQLite): a new case seeds `cat_food` `want` in `2026-08` and a `2026-07` budget on `cat_dining_out` with a `2026-08` group `savings` and none in `2026-07`; `getCopyPreview('2026-07', '2026-08')` returns `sourceGroupByCategoryId` `{ cat_food: 'need' }`; after `copyBudgetsToMonth` of both budgets, `getCategoryGroups('2026-08')` reads `cat_food` `need` and `cat_dining_out` `savings`. `__tests__/budget.store.test.ts`: fixtures at :66 and :232-233 move to the new shape (`deferred<BudgetCopyPreview>()`); the initial-state case at :86-91 adds `copyPreviewSourceGroupByCategoryId: {}`; the stale-source case at :231 asserts June's groups never publish, `{}` while July loads, then July's groups with July's rows; the failure case at :260 resolves its first load once with `{ rows: [], sourceGroupByCategoryId: { food: BudgetGroup.Need } }` (`BudgetGroup` from `@/constants/enums`) and asserts those groups publish, then asserts `copyPreviewSourceGroupByCategoryId` is `{}` after the rejecting load. The mocks at `__tests__/budget.store.5030.test.ts:31` and `__tests__/budget.store.spending_plans.test.ts:42` resolve `{ rows: [], sourceGroupByCategoryId: {} }`.
+
+### 2. Each copy row takes the source month's group for its category, else the target month's
+- Files: `src/modules/budget/screens/budget/budget.helpers.ts` (`buildBudgetCopyRows` :386-430); `src/modules/budget/screens/budget/budget.hook.ts` (store selector :88-115, `copyGroupByCategoryId` :307-310, `copyRows` :316-333)
+- Change: `buildBudgetCopyRows({ rows, categories, sourceMonth, targetMonth, sourceGroupByCategoryId, targetGroupByCategoryId })` replaces `groupByCategoryId` with two `BudgetMonthGroupMap` fields, neither nullable nor optional; each row's `group` is `sourceGroupByCategoryId[category.id] ?? targetGroupByCategoryId[category.id]`, `undefined` when neither has the category, and the `group` key stays on every row. The hook selects `copyPreviewSourceGroupByCategoryId`, deletes the `copyGroupByCategoryId` memo, and passes `sourceGroupByCategoryId: hasMatchingCopyPreview ? copyPreviewSourceGroupByCategoryId : EMPTY_BUDGET_GROUP_MAP` and `targetGroupByCategoryId: budgetSheetGroupByCategoryId` (:297-305, the selected month's resolved groups), with the memo deps to match. Caption composition in `resolveBudgetCopyRowPresentation` is unchanged, so a renamed budget still reads `Shopping · Want`.
+- Test: `first` · `__tests__/budget.helpers.test.ts` § `buildBudgetCopyRows`: every call moves to the two fields; the :324 case becomes: source `{ food: Need }` over target `{ food: Want }` reads `Need`, `car` absent from the source and `Want` in the target reads `Want`, a category in neither reads `undefined` with the key present. `__tests__/screens/budget/budget_month_actions.hook.test.ts`: `setupStores` puts `copyPreviewSourceGroupByCategoryId` (option, default `{}`) on the budget store mock; the MA-297 case at :425 is replaced by one with income 10000, month groups `{ car: BudgetGroup.Need, food: BudgetGroup.Need }` and source groups `{ food: BudgetGroup.Want }`, reading `budget-food-jun` `Want`, `budget-car-jun` `Need`, `budget-gifts-jun` `undefined`; a new case on a target month with no income, `setupStores('2026-07', null, {}, undefined, { copyPreviewSourceGroupByCategoryId: {} })`, reads `budget-food-jun` `Need` and `budget-car-jun` `Want`, each category's own group through `budgetSheetGroupByCategoryId` (`budget_buckets.helpers.ts:170-179`), which a hook passing the raw `activeBudgetGroupByCategoryId` fails.
+
+### 3. The populated copy-sheet recipe proves the source month's group
+- File: `.claude/skills/emulator-verify/features/budget.md` (row `copy sheet, populated`, :63)
+- Change: Setup adds Dining Out's budget in the device's month set to `Need` on its edit sheet (default `Want`), and a custom category `Gym` with a budget in the device's month and no group, given `Want` by a budget added on the next month's sheet. Expected replaces "the caption as the category's own group" with: the caption reads the group the device's month gives the category, else the group the next month shows; Dining Out reads `Need`, `Gym` reads `Want`, the category with no group reads `Not grouped`, the renamed budget reads `Shopping · Want`; `mqa db "select year_month, category_id, budget_group from budget_month_category_groups"` shows Dining Out `need` in the device's month only and Gym `want` in the next month only.
+- Test: `none` · a recipe file, run by the render pass.
+
+## Screens
+- `emulator-verify/features/budget.md`: copy sheet, populated (step 3 rewrites its Setup and Expected)
+
+## Non-goals
+- The copy write: `copyRowsInExclusiveTransaction`, `copyBudgetMonthCategoryGroups`, `copyLimitsToMonth`, and which rows Apply writes or replaces (trigger 7).
+- The sheet's layout, caption composition, tags, selection line, toast, skeleton, failed state and close callbacks (MA-297); the preview's existing `copyPreviewLoading` and `copyPreviewError` carry the group read, with no new state or component.
+- The Copy budgets action in the tab header (MA-300).
+- A store call to `getCategoryGroups` for the source month as a second request; the groups ride the one preview request and its dedupe key.
+- New strings.
+
+## Untested inputs
+- The selected month's snapshot not yet loaded or failed (`hasMatchingBudgetSnapshot` false), where the target map falls back to each category's own group: step 2.
+
+## Verification
+- Per commit: `npm run format:check && npm run lint && npm run typecheck && npm test -- --ci`
+- Once, before hand-off: `npm run ci:local`.
+
+## Risks
+- `budget.md · copy sheet, populated: a clipped or rounded container`: a longer caption (`Shopping · Savings`) on the first or last row against the card's rounded corner; row geometry is unchanged, so this is a read on the shot.
+- The target map is the tab snapshot's; a selected-month snapshot that is stale or failed shows categories' own groups until it loads, and the sheet's loading state does not wait on it.
+- `getCopyPreview`'s new return type fails typecheck in `__tests__/budget.store.test.ts` until its fixtures move in step 1.
+
+## Self-assessment
+Least sure about step 2's target map. `budgetSheetGroupByCategoryId` is the selected month's resolved group only while the tab's snapshot matches the selected month; when it does not, the caption falls back to the category's own group, which can differ from what the target month shows after Apply. The copy sheet opens from a loaded tab, so this should not show in the populated recipe, but no test pins it.
