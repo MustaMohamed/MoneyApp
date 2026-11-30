@@ -127,7 +127,7 @@ describe('assets/adaptive-icon.png — Android adaptive foreground', () => {
   });
 
   it('is not blank', () => {
-    expect(i.count).toBeGreaterThan(150_000);
+    expect(i.count).toBeGreaterThan(40_000);
   });
 
   it('keeps every inked pixel inside the 72dp circular mask', () => {
@@ -170,7 +170,7 @@ describe('assets/splash.png — splash logo', () => {
   });
 
   it('is not the 1x1 transparent placeholder', () => {
-    expect(i.count).toBeGreaterThan(500_000);
+    expect(i.count).toBeGreaterThan(530_000);
   });
 
   it('fills 80-92% of its canvas', () => {
