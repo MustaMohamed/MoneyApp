@@ -48,7 +48,8 @@ export function BudgetLimitRowBody({
     >
       <View
         className="min-w-0 justify-center"
-        style={stacked ? { flexGrow: 1, flexShrink: 1 } : { flex: 1 }}
+        // Stacked, the name keeps its words whole and an amount too wide beside it drops under it.
+        style={stacked ? { flexGrow: 1, flexShrink: 0, maxWidth: '100%' } : { flex: 1 }}
       >
         <View
           className={stacked ? 'items-start' : 'items-center'}
