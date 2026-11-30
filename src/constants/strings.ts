@@ -790,6 +790,10 @@ export const Strings = {
   budgetPlansDetailUnallocatedA11y: (category: string, spent: string) =>
     `${category}, ${spent} spent, included with no category limit`,
   budgetPlansDetailSpending: 'Spending',
+  budgetPlansDetailSpendingSeeAll: 'See all',
+  budgetPlansDetailSpendingSeeAllA11y: (count: number) => `See all ${count} transactions`,
+  budgetPlansDetailSpendingShowLess: 'Show less',
+  budgetPlansDetailSpendingShowLessA11y: (count: number) => `Show the ${count} newest transactions`,
   budgetPlansDetailSpendingEmptyOne: (category: string, startDate: string) =>
     `Nothing yet. ${category} spending from ${startDate} counts here.`,
   budgetPlansDetailSpendingEmptyMany: (count: number, startDate: string) =>

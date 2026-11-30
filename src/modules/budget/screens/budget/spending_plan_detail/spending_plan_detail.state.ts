@@ -12,6 +12,7 @@ interface SpendingPlanDetailUiEntry {
   removeOpen: boolean;
   removeBusy: boolean;
   removeFailed: boolean;
+  spendingExpanded: boolean;
 }
 
 type SpendingPlanDetailStateShape = KeyedEntries<SpendingPlanDetailUiEntry>;
@@ -25,6 +26,7 @@ type SpendingPlanDetailState = SpendingPlanDetailStateShape & {
   beginRemove: (owner: string) => void;
   failRemove: (owner: string) => void;
   succeedRemove: (owner: string) => void;
+  toggleSpendingExpanded: (owner: string) => void;
   release: (owner: string) => void;
   reset: () => void;
 };
@@ -36,6 +38,7 @@ export const INITIAL_UI_ENTRY: SpendingPlanDetailUiEntry = Object.freeze({
   removeOpen: false,
   removeBusy: false,
   removeFailed: false,
+  spendingExpanded: false,
 });
 
 const initialState = (): SpendingPlanDetailStateShape => ({ entries: {} });
@@ -53,8 +56,8 @@ function settleEntry(
   return withEntry(state, owner, { ...entry, ...patch });
 }
 
-// A Remove flag write for a released copy must not recreate its entry.
-function patchRemove(
+// A Remove flag or expanded flag write for a released copy must not recreate its entry.
+function patchEntry(
   state: SpendingPlanDetailStateShape,
   owner: string,
   patch: (entry: SpendingPlanDetailUiEntry) => Partial<SpendingPlanDetailUiEntry> | undefined,
@@ -92,19 +95,23 @@ export const useSpendingPlanDetailState = createMoneyAppSelectors(
         ),
       ),
     openRemove: (owner) =>
-      set((state) => patchRemove(state, owner, () => ({ removeOpen: true, removeFailed: false }))),
+      set((state) => patchEntry(state, owner, () => ({ removeOpen: true, removeFailed: false }))),
     cancelRemove: (owner) =>
       set((state) =>
-        patchRemove(state, owner, (entry) =>
+        patchEntry(state, owner, (entry) =>
           entry.removeBusy ? undefined : { removeOpen: false, removeFailed: false },
         ),
       ),
     beginRemove: (owner) =>
-      set((state) => patchRemove(state, owner, () => ({ removeBusy: true, removeFailed: false }))),
+      set((state) => patchEntry(state, owner, () => ({ removeBusy: true, removeFailed: false }))),
     failRemove: (owner) =>
-      set((state) => patchRemove(state, owner, () => ({ removeBusy: false, removeFailed: true }))),
+      set((state) => patchEntry(state, owner, () => ({ removeBusy: false, removeFailed: true }))),
     succeedRemove: (owner) =>
-      set((state) => patchRemove(state, owner, () => ({ removeBusy: false, removeOpen: false }))),
+      set((state) => patchEntry(state, owner, () => ({ removeBusy: false, removeOpen: false }))),
+    toggleSpendingExpanded: (owner) =>
+      set((state) =>
+        patchEntry(state, owner, (entry) => ({ spendingExpanded: !entry.spendingExpanded })),
+      ),
     release: (owner) => set((state) => withoutEntry(state, owner)),
     reset: () => set(initialState()),
   })),

@@ -49,7 +49,7 @@ export function useSpendingPlanDetail() {
   const entry = useSpendingPlanDetailStore(
     useShallow((state) => state.entries[owner] ?? INITIAL_DATA_ENTRY),
   );
-  const { activeId, status, refreshError, removeOpen, removeBusy, removeFailed } =
+  const { activeId, status, refreshError, removeOpen, removeBusy, removeFailed, spendingExpanded } =
     useSpendingPlanDetailState(useShallow((state) => state.entries[owner] ?? INITIAL_UI_ENTRY));
   const { toast } = useToast();
   const openEditPlan = useBudgetState.getState().openEditPlan;
@@ -158,9 +158,10 @@ export function useSpendingPlanDetail() {
             accountsById,
             categoriesById,
             today: loadedOn,
+            expanded: spendingExpanded,
           })
         : undefined,
-    [accountsById, categoriesById, holdsRoute, loadedOn, plan, transactions],
+    [accountsById, categoriesById, holdsRoute, loadedOn, plan, spendingExpanded, transactions],
   );
   const budgetableCategories = useMemo(
     () => categories.filter((category) => category.type === CategoryType.Expense),
@@ -222,6 +223,7 @@ export function useSpendingPlanDetail() {
     openTransaction: (transactionId: string) => {
       router.push(stackedTransactionDetailRoute(transactionId));
     },
+    toggleSpending: () => useSpendingPlanDetailState.getState().toggleSpendingExpanded(owner),
     editPlan: () => {
       if (plan) openEditPlan('planDetail', plan.id);
     },

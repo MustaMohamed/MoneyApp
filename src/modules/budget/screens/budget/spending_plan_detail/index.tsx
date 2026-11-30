@@ -28,6 +28,7 @@ export default function SpendingPlanDetailScreen() {
     goBack,
     editPlan,
     openTransaction,
+    toggleSpending,
     retry,
     reload,
     openRemove,
@@ -91,6 +92,7 @@ export default function SpendingPlanDetailScreen() {
                 <SpendingPlanDetailSpendingCard
                   card={state.spendingCard}
                   onRowPress={openTransaction}
+                  onToggle={toggleSpending}
                 />
               ) : null}
               <SpendingPlanDetailActions onEdit={editPlan} onRemove={openRemove} />
