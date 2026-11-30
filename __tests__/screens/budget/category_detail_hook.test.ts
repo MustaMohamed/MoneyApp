@@ -23,6 +23,10 @@ const mockRouterPush = jest.fn();
 const mockRouterBack = jest.fn();
 const mockFocusEffect = jest.fn();
 const mockReadTransactions = jest.fn<Promise<Transaction[]>, [string, string]>();
+const mockReadCount = jest.fn<Promise<number>, [string, string]>();
+const mockNavigation = { getState: jest.fn(), dispatch: jest.fn(), getParent: jest.fn() };
+const mockJumpToTab = jest.fn();
+const mockSeedCategoryFilter = jest.fn();
 const mockLoadAccountLookup = jest.fn<Promise<void>, [string[]]>();
 const mockLoadBudget = jest.fn<Promise<void>, [string]>();
 const mockAccountsRead: {
@@ -40,6 +44,7 @@ jest.mock('expo-router', () => ({
   useFocusEffect: (effect: () => void | (() => void)) => mockFocusEffect(effect),
   useLocalSearchParams: () => mockRouteParams,
   useRouter: () => ({ back: mockRouterBack, push: mockRouterPush }),
+  useNavigation: () => mockNavigation,
   router: { back: mockRouterBack, push: mockRouterPush },
 }));
 jest.mock('@/utils/run_after_interactions', () => ({
@@ -65,6 +70,16 @@ jest.mock('@/modules/budget/repositories/budget.repository', () => ({
   ...jest.requireActual('@/modules/budget/repositories/budget.repository'),
   budgetRepository: {
     getCategoryMonthTransactions: (...args: [string, string]) => mockReadTransactions(...args),
+    getCategoryMonthTransactionCount: (...args: [string, string]) => mockReadCount(...args),
+  },
+}));
+jest.mock('@/modules/navigation/utils/jump_to_tab', () => ({
+  jumpToTab: (...args: unknown[]) => mockJumpToTab(...args),
+}));
+jest.mock('@/modules/transactions/store/transactions.store', () => ({
+  ...jest.requireActual('@/modules/transactions/store/transactions.store'),
+  useTransactionsScreenStore: {
+    getState: () => ({ seedCategoryFilter: mockSeedCategoryFilter }),
   },
 }));
 
@@ -124,6 +139,7 @@ beforeEach(() => {
   jest.useFakeTimers().setSystemTime(new Date(2026, 10, 20, 12));
   consoleError = jest.spyOn(console, 'error').mockImplementation(() => undefined);
   mockReadTransactions.mockReset().mockResolvedValue([t1, t2]);
+  mockReadCount.mockReset().mockResolvedValue(2);
   mockLoadAccountLookup.mockReset().mockResolvedValue(undefined);
   mockLoadBudget.mockReset().mockResolvedValue(undefined);
   attachMockSelectorStore(useCategoryStore, () => ({
@@ -334,4 +350,65 @@ describe('useCategoryDetail spending card (MA-338)', () => {
     expect(useCategorySpendingStore.getState().requestedKey).toBeUndefined();
     expect(useCategorySpendingStore.getState().transactions).toEqual([]);
   });
+});
+
+describe('useCategoryDetail spending card count and See all (MA-337)', () => {
+  it('seeAllSpending seeds the category and the shown month, then jumps to transactions with the screen navigation', async () => {
+    mockRouteParams = { id: 'cat_food', month: '2026-09' };
+    const { result } = await renderHook(() => useCategoryDetail());
+
+    await act(async () => result.current.seeAllSpending());
+
+    expect(mockSeedCategoryFilter).toHaveBeenCalledTimes(1);
+    expect(mockSeedCategoryFilter).toHaveBeenCalledWith('cat_food', '2026-09');
+    expect(mockJumpToTab).toHaveBeenCalledTimes(1);
+    expect(mockJumpToTab).toHaveBeenCalledWith(mockNavigation, 'transactions');
+    expect(mockSeedCategoryFilter.mock.invocationCallOrder[0]).toBeLessThan(
+      mockJumpToTab.mock.invocationCallOrder[0],
+    );
+  });
+
+  it('a rejected read gives the error body, and retrySpending reads again and lands the rows with the count', async () => {
+    mockReadTransactions
+      .mockRejectedValueOnce(new Error('database unavailable'))
+      .mockResolvedValue([t1, t2]);
+    mockReadCount.mockResolvedValue(12);
+    const { result } = await renderHook(() => useCategoryDetail());
+    await act(async () => {
+      fireFocus();
+    });
+    await waitFor(() => expect(result.current.state.spendingCard?.body).toBe('error'));
+    expect(result.current.state.spendingCard?.count).toBeUndefined();
+    expect(result.current.state.spendingCard?.showSeeAll).toBe(true);
+
+    await act(async () => result.current.retrySpending());
+
+    await waitFor(() => expect(result.current.state.spendingCard?.body).toBe('rows'));
+    expect(result.current.state.spendingCard?.count).toBe(12);
+    expect(rowIds(result.current.state.spendingCard)).toEqual(['t1', 't2']);
+    expect(mockReadTransactions).toHaveBeenCalledTimes(2);
+    expect(mockReadTransactions).toHaveBeenLastCalledWith('cat_food', MONTH);
+  });
+
+  it.each([
+    ['ready', () => mockReadTransactions.mockResolvedValue([t1, t2])],
+    ['error', () => mockReadTransactions.mockRejectedValue(new Error('database unavailable'))],
+  ])(
+    'a store key %s at another mutationVersion gives the loading body',
+    async (status, arrange) => {
+      arrange();
+      await useCategorySpendingStore
+        .getState()
+        .ensure({ categoryId: 'cat_food', yearMonth: MONTH, mutationVersion: 0 });
+      expect(useCategorySpendingStore.getState().status).toBe(status);
+      mockMutationVersion = 1;
+
+      const { result } = await renderHook(() => useCategoryDetail());
+
+      expect(result.current.state.spendingCard?.body).toBe('loading');
+      expect(result.current.state.spendingCard?.count).toBeUndefined();
+      expect(result.current.state.spendingCard?.showSeeAll).toBe(false);
+      expect(result.current.state.spendingCard?.rows).toEqual([]);
+    },
+  );
 });

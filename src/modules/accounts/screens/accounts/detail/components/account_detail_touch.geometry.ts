@@ -1,7 +1,6 @@
-import { DETAIL_ROWS_CARD_MARGIN_TOP } from '@/components/ui/detail_rows_card.geometry';
 import {
-  SECTION_HEADER_MARGIN_BOTTOM,
   SECTION_HEADER_MARGIN_TOP,
+  sectionHeaderLinkRoomBelow,
 } from '@/components/ui/section_header.geometry';
 import { scaledTextStyle } from '@/components/ui/text_scale.geometry';
 import {
@@ -34,15 +33,14 @@ function captionLineHeight(fontScale: number): number {
   return scaledTextStyle(Type.caption, fontScale).lineHeight;
 }
 
-/** Half the gap to the actions above; below, half the gap to the first activity row, or the whole gap to the load error's alert, which takes no touch. */
+/** Half the gap to the actions above; below, `sectionHeaderLinkRoomBelow`. */
 export function resolveActivitySeeAllHitSlop(
   fontScale: number,
   body: Extract<ActivityCardBody, 'rows' | 'error'>,
 ): TouchFloorHitSlop {
-  const gapBelow = SECTION_HEADER_MARGIN_BOTTOM + DETAIL_ROWS_CARD_MARGIN_TOP;
   return touchFloorHitSlopWithin(captionLineHeight(fontScale), {
     top: SECTION_HEADER_MARGIN_TOP / 2,
-    bottom: body === 'rows' ? gapBelow / 2 : gapBelow,
+    bottom: sectionHeaderLinkRoomBelow(body),
   });
 }
 

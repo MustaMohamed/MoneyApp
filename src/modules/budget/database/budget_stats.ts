@@ -136,7 +136,16 @@ export async function getSpendingPlanTransactions(
   );
 }
 
-// The rows getCategorySpendByMonth sums for one category and month, newest first, capped at `limit`.
+// getCategorySpendByMonth's rows for one category and month; unary + keeps idx_transactions_date, as with no ANALYZE SQLite prefers an equality index.
+const CATEGORY_MONTH_TRANSACTIONS_FROM = `FROM transactions transaction_row
+       JOIN accounts account_row ON account_row.id = transaction_row.account_id
+      WHERE +transaction_row.category_id = ?
+        AND +transaction_row.type IN ('expense', 'income')
+        AND transaction_row.transaction_date >= ?
+        AND transaction_row.transaction_date <= ?
+        AND (${REPORTING_SIGN_SQL.out}) <> 0`;
+
+// Newest first, capped at `limit`.
 export async function getCategoryMonthTransactions(
   db: SQLiteDatabase,
   categoryId: string,
@@ -144,18 +153,25 @@ export async function getCategoryMonthTransactions(
   dateTo: string,
   limit: number,
 ): Promise<Transaction[]> {
-  // Unary + keeps the read on idx_transactions_date: with no ANALYZE, SQLite prefers an equality index.
   return db.getAllAsync<Transaction>(
     `SELECT transaction_row.*
-       FROM transactions transaction_row
-       JOIN accounts account_row ON account_row.id = transaction_row.account_id
-      WHERE +transaction_row.category_id = ?
-        AND +transaction_row.type IN ('expense', 'income')
-        AND transaction_row.transaction_date >= ?
-        AND transaction_row.transaction_date <= ?
-        AND (${REPORTING_SIGN_SQL.out}) <> 0
+       ${CATEGORY_MONTH_TRANSACTIONS_FROM}
       ORDER BY ${TRANSACTION_ROW_LIST_ORDER}
       LIMIT ?`,
     [categoryId, dateFrom, dateTo, limit],
   );
+}
+
+export async function getCategoryMonthTransactionCount(
+  db: SQLiteDatabase,
+  categoryId: string,
+  dateFrom: string,
+  dateTo: string,
+): Promise<number> {
+  const row = await db.getFirstAsync<{ count: number }>(
+    `SELECT COUNT(*) AS count
+       ${CATEGORY_MONTH_TRANSACTIONS_FROM}`,
+    [categoryId, dateFrom, dateTo],
+  );
+  return row?.count ?? 0;
 }

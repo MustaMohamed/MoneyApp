@@ -16,20 +16,18 @@ import {
   lineHeightFor,
 } from '@/constants/theme';
 
-import { SECTION_HEADER_MARGIN_BOTTOM, SECTION_HEADER_MARGIN_TOP } from './section_header.geometry';
+import {
+  SECTION_HEADER_GROUPED_LINK_MIN_HEIGHT,
+  SECTION_HEADER_MARGIN_BOTTOM,
+  SECTION_HEADER_MARGIN_TOP,
+} from './section_header.geometry';
 
-interface SectionHeaderCommonProps {
+export interface SectionHeaderProps {
   title: string;
   meta?: string;
+  count?: number;
+  action?: { label: string; onPress: () => void; hitSlop?: TouchFloorHitSlop };
 }
-
-// The count badge and the link share the one right slot, so the union keeps them exclusive.
-export type SectionHeaderProps =
-  | (SectionHeaderCommonProps & { count?: number; action?: never })
-  | (SectionHeaderCommonProps & {
-      action: { label: string; onPress: () => void; hitSlop?: TouchFloorHitSlop };
-      count?: never;
-    });
 
 export function SectionHeader({ title, meta, count, action }: SectionHeaderProps) {
   const { fontScale } = useWindowDimensions();
@@ -51,6 +49,40 @@ export function SectionHeader({ title, meta, count, action }: SectionHeaderProps
         </Typography>
       </View>
     ) : null;
+  const metaGroup =
+    meta === undefined ? (
+      countPill
+    ) : (
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: Spacing.xs }}>
+        <Typography
+          allowFontScaling={false}
+          className="font-sora text-content-secondary"
+          style={caption}
+        >
+          {meta}
+        </Typography>
+        {countPill}
+      </View>
+    );
+  const grouped = metaGroup !== null && action !== undefined;
+  const linkStyle = grouped
+    ? { flexShrink: 1, minHeight: SECTION_HEADER_GROUPED_LINK_MIN_HEIGHT }
+    : { flexShrink: 1 };
+  const link = action ? (
+    <LinkButton
+      size="sm"
+      onPress={action.onPress}
+      accessibilityRole="button"
+      accessibilityLabel={action.label}
+      {...(action.hitSlop === undefined
+        ? { style: linkStyle }
+        : { hitSlop: action.hitSlop, style: { ...linkStyle, ...HIT_SLOP_UNCLIPPED_STYLE } })}
+    >
+      <LinkButton.Label {...captionLine} className="text-accent font-inter-semibold">
+        {action.label}
+      </LinkButton.Label>
+    </LinkButton>
+  ) : null;
   return (
     <View
       className="flex-row items-center justify-between"
@@ -69,41 +101,33 @@ export function SectionHeader({ title, meta, count, action }: SectionHeaderProps
         className="font-inter-semibold text-muted tracking-wide uppercase"
         style={{
           ...captionLine.style,
-          // Wrapping, the title keeps its words whole and the meta with the pill drops under it.
+          // Wrapping, the title keeps its words whole; the group shares its line while both fit and drops under it once they do not.
           ...(wraps ? { flexGrow: 1, flexShrink: 0, maxWidth: '100%' } : { flex: 1 }),
         }}
       >
         {title}
       </Typography>
-      {meta === undefined ? (
-        countPill
-      ) : (
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: Spacing.xs }}>
-          <Typography
-            allowFontScaling={false}
-            className="font-sora text-content-secondary"
-            style={caption}
-          >
-            {meta}
-          </Typography>
-          {countPill}
-        </View>
-      )}
-      {action ? (
-        <LinkButton
-          size="sm"
-          onPress={action.onPress}
-          accessibilityRole="button"
-          accessibilityLabel={action.label}
-          {...(action.hitSlop === undefined
-            ? { style: { flexShrink: 1 } }
-            : { hitSlop: action.hitSlop, style: { flexShrink: 1, ...HIT_SLOP_UNCLIPPED_STYLE } })}
+      {grouped ? (
+        // A total too wide for its line drops See all under it, `Spacing.xs` down.
+        <View
+          style={{
+            flexDirection: 'row',
+            flexWrap: 'wrap',
+            flexShrink: 1,
+            alignItems: 'center',
+            columnGap: Spacing.sm,
+            rowGap: Spacing.xs,
+          }}
         >
-          <LinkButton.Label {...captionLine} className="text-accent font-inter-semibold">
-            {action.label}
-          </LinkButton.Label>
-        </LinkButton>
-      ) : null}
+          {metaGroup}
+          {link}
+        </View>
+      ) : (
+        <>
+          {metaGroup}
+          {link}
+        </>
+      )}
     </View>
   );
 }

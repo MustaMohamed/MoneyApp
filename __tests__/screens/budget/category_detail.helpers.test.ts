@@ -25,6 +25,7 @@ import {
   buildCategoryBudgetsCard,
   buildCategoryDetailHero,
   buildCategorySpendingCard,
+  type CategorySpendingRead,
   categoryDetailShowsBody,
   resolveCategoryDetailViewState,
 } from '@/modules/budget/screens/budget/category_detail/category_detail.helpers';
@@ -652,12 +653,16 @@ describe('buildCategorySpendingCard', () => {
     transactions: readonly Transaction[] | undefined,
     overrides: Partial<SpendingInput> = {},
   ) {
+    const read: CategorySpendingRead =
+      transactions === undefined
+        ? { status: 'loading' }
+        : { status: 'ready', transactions, count: transactions.length };
     return buildCategorySpendingCard({
       category: shopping,
       budgets,
       month: SPENDING_MONTH,
       spent: 1150,
-      transactions,
+      read,
       accountsById,
       today: SPENDING_TODAY,
       ...overrides,
@@ -716,6 +721,61 @@ describe('buildCategorySpendingCard', () => {
       Strings.budgetCategoryDetailSpendingEmpty(fullMonthName('2026-12')),
     );
     expect(card.emptyLine).not.toBe(
+      Strings.budgetCategoryDetailSpendingEmpty(fullMonthName(SPENDING_MONTH)),
+    );
+    expect(card.totalLabel).toBe(formatCurrencyAmount(0, Currency.EGP));
+  });
+
+  const tenRows = Array.from({ length: 10 }, (_, index) =>
+    expense({ id: `tx_${index}`, transaction_date: `2026-11-${String(index + 10)}` }),
+  );
+
+  it("gives the loading body while the read loads: no count, no See all, no rows, the hero's total", () => {
+    const card = spendingCard(undefined, { read: { status: 'loading' } });
+
+    expect(card.body).toBe('loading');
+    expect(card.count).toBeUndefined();
+    expect(card.showSeeAll).toBe(false);
+    expect(card.rows).toEqual([]);
+    expect(card.emptyLine).toBeUndefined();
+    expect(card.totalLabel).toBe(formatCurrencyAmount(1150, Currency.EGP));
+  });
+
+  it("gives the error body after a failed read: no count, See all shown, no rows, the hero's total", () => {
+    const card = spendingCard(undefined, { read: { status: 'error' } });
+
+    expect(card.body).toBe('error');
+    expect(card.count).toBeUndefined();
+    expect(card.showSeeAll).toBe(true);
+    expect(card.rows).toEqual([]);
+    expect(card.emptyLine).toBeUndefined();
+    expect(card.totalLabel).toBe(formatCurrencyAmount(1150, Currency.EGP));
+  });
+
+  it('gives the rows body with the uncapped count past the ten listed rows, and See all', () => {
+    const card = spendingCard(undefined, {
+      read: { status: 'ready', transactions: tenRows, count: 12 },
+    });
+
+    expect(card.body).toBe('rows');
+    expect(card.count).toBe(12);
+    expect(card.showSeeAll).toBe(true);
+    expect(card.rows).toHaveLength(10);
+    expect(card.emptyLine).toBeUndefined();
+    expect(card.totalLabel).toBe(formatCurrencyAmount(1150, Currency.EGP));
+  });
+
+  it('gives the empty body with the empty line for a month with no spending: no count, no See all', () => {
+    const card = spendingCard(undefined, {
+      spent: 0,
+      read: { status: 'ready', transactions: [], count: 0 },
+    });
+
+    expect(card.body).toBe('empty');
+    expect(card.count).toBeUndefined();
+    expect(card.showSeeAll).toBe(false);
+    expect(card.rows).toEqual([]);
+    expect(card.emptyLine).toBe(
       Strings.budgetCategoryDetailSpendingEmpty(fullMonthName(SPENDING_MONTH)),
     );
     expect(card.totalLabel).toBe(formatCurrencyAmount(0, Currency.EGP));

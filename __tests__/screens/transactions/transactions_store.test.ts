@@ -432,6 +432,70 @@ describe('useTransactionsScreenStore seedAccountFilter', () => {
   });
 });
 
+describe('useTransactionsScreenStore seedCategoryFilter', () => {
+  const accountsById = new Map<string, { id: string; name: string }>();
+  const categoriesById = new Map([['cat_food', { id: 'cat_food', name: 'Groceries' }]]);
+
+  it('publishes the category, the month, a cleared search and chip and no account in one update', () => {
+    useTransactionsScreenStore.getState().setSearchQuery('coffee');
+    useTransactionsScreenStore.getState().setActiveFilter(TransactionType.Income);
+    const listener = jest.fn();
+    const unsubscribe = useTransactionsScreenStore.subscribe(listener);
+
+    useTransactionsScreenStore.getState().seedCategoryFilter('cat_food', '2026-07');
+    unsubscribe();
+
+    const s = useTransactionsScreenStore.getState();
+    expect(listener).toHaveBeenCalledTimes(1);
+    expect(s.searchQuery).toBe('');
+    expect(s.activeFilter).toBe('all');
+    expect(s.period).toEqual({ type: 'month', yearMonth: '2026-07' });
+    expect(s.appliedFilters).toEqual({ ...EMPTY_FILTERS, categoryIds: ['cat_food'] });
+    expect(s.appliedFilters.accountIds).toEqual([]);
+  });
+
+  it('leaves no account after an account seed', () => {
+    useTransactionsScreenStore.getState().seedAccountFilter('acc1', '2026-09');
+
+    useTransactionsScreenStore.getState().seedCategoryFilter('cat_food', '2026-07');
+
+    const s = useTransactionsScreenStore.getState();
+    expect(s.appliedFilters.accountIds).toEqual([]);
+    expect(s.appliedFilters.categoryIds).toEqual(['cat_food']);
+    expect(s.period).toEqual({ type: 'month', yearMonth: '2026-07' });
+  });
+
+  it('reads as exactly one active filter, labelled with the category name', () => {
+    useTransactionsScreenStore.getState().seedCategoryFilter('cat_food', '2026-07');
+
+    const { appliedFilters } = useTransactionsScreenStore.getState();
+    expect(countActiveFilters(appliedFilters)).toBe(1);
+    expect(formatAppliedFilterSummary(appliedFilters, accountsById, categoriesById)).toBe(
+      'Groceries',
+    );
+  });
+
+  it('leaves the totals slot to its own owner', () => {
+    const requestId = useTransactionsScreenStore
+      .getState()
+      .beginTotalsRequest('august', '2026-08', undefined).requestId;
+    useTransactionsScreenStore.getState().resolveTotals('august', requestId, {
+      current: { incomeEgp: 100, expenseEgp: 80, netEgp: 20 },
+      previous: null,
+      days: [],
+      matchCount: 0,
+      matchNetEgp: 0,
+    });
+
+    useTransactionsScreenStore.getState().seedCategoryFilter('cat_food', '2026-07');
+
+    const s = useTransactionsScreenStore.getState();
+    expect(s.totalsYearMonth).toBe('2026-08');
+    expect(s.totalsQueryKey).toBe('august');
+    expect(s.totals?.current.netEgp).toBe(20);
+  });
+});
+
 describe('useTransactionsScreenStore reset', () => {
   it('returns every field to its initial value', () => {
     useTransactionsScreenStore.getState().setSearchQuery('x');

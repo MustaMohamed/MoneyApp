@@ -55,6 +55,7 @@ type TransactionsScreenStore = StateShape & {
   setSelectedMonth: (yearMonth: string) => void;
   setAppliedFilters: (f: AdvancedFilters) => void;
   seedAccountFilter: (accountId: string, yearMonth: string) => void;
+  seedCategoryFilter: (categoryId: string, yearMonth: string) => void;
   clearSearch: () => void;
   beginTotalsRequest: (
     queryKey: string,
@@ -91,6 +92,19 @@ function initialState(): StateShape {
   };
 }
 
+// One publication: the screen's query and totals effects both key off these four fields.
+function seededFilters(
+  appliedFilters: AdvancedFilters,
+  yearMonth: string,
+): Pick<TransactionsScreenStore, 'searchQuery' | 'activeFilter' | 'period' | 'appliedFilters'> {
+  return {
+    searchQuery: '',
+    activeFilter: 'all',
+    period: { type: 'month', yearMonth },
+    appliedFilters,
+  };
+}
+
 export const useTransactionsScreenStore = createMoneyAppSelectors(
   create<TransactionsScreenStore>((set, get) => ({
     ...initialState(),
@@ -98,14 +112,10 @@ export const useTransactionsScreenStore = createMoneyAppSelectors(
     setActiveFilter: (f) => set({ activeFilter: f }),
     setSelectedMonth: (yearMonth) => set({ period: { type: 'month', yearMonth } }),
     setAppliedFilters: (f) => set({ appliedFilters: f }),
-    // One publication: the screen's query and totals effects both key off these four fields.
     seedAccountFilter: (accountId, yearMonth) =>
-      set({
-        searchQuery: '',
-        activeFilter: 'all',
-        period: { type: 'month', yearMonth },
-        appliedFilters: { ...EMPTY_FILTERS, accountIds: [accountId] },
-      }),
+      set(seededFilters({ ...EMPTY_FILTERS, accountIds: [accountId] }, yearMonth)),
+    seedCategoryFilter: (categoryId, yearMonth) =>
+      set(seededFilters({ ...EMPTY_FILTERS, categoryIds: [categoryId] }, yearMonth)),
     clearSearch: () => set({ searchQuery: '' }),
     beginTotalsRequest: (queryKey, yearMonth, accountIds) => {
       const state = get();

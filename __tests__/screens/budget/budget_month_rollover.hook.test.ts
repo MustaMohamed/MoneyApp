@@ -17,10 +17,12 @@ jest.mock('zustand/react/shallow', () => ({ useShallow: (sel: any) => sel }));
 let capturedFocusCallback: (() => void | (() => void)) | null = null;
 let mockRouteMonth: string | undefined;
 const mockInteractionTasks: Array<{ callback: () => void; cancel: jest.Mock }> = [];
+const mockNavigation = { getState: jest.fn(), dispatch: jest.fn(), getParent: jest.fn() };
 
 jest.mock('expo-router', () => ({
   useRouter: () => ({ push: jest.fn(), back: mockRouterBack }),
   useLocalSearchParams: () => ({ id: 'cat-1', month: mockRouteMonth }),
+  useNavigation: () => mockNavigation,
   useFocusEffect: (cb: () => void | (() => void)) => {
     capturedFocusCallback = cb;
   },

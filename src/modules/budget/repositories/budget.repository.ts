@@ -13,6 +13,7 @@ import {
 } from '@/modules/budget/database/budget_month_profiles';
 import {
   getBudgetSpendByMonth,
+  getCategoryMonthTransactionCount,
   getCategoryMonthTransactions,
   getCategorySpendByMonth,
   getSpendingPlanSpend,
@@ -88,6 +89,7 @@ export interface IBudgetRepository {
   getSpendByMonth(yearMonths: string[]): Promise<Record<string, Record<string, number>>>;
   getSpendByBudget(yearMonths: string[]): Promise<Record<string, number>>;
   getCategoryMonthTransactions(categoryId: string, yearMonth: string): Promise<Transaction[]>;
+  getCategoryMonthTransactionCount(categoryId: string, yearMonth: string): Promise<number>;
   getSpendingPlansForMonth(yearMonth: string): Promise<SpendingPlansForMonthResult>;
   getSpendingPlanDetails(id: string): Promise<SpendingPlanDetailsResult | undefined>;
   setSpendingPlan(input: SetSpendingPlanInput): Promise<void>;
@@ -430,6 +432,16 @@ export class BudgetRepository implements IBudgetRepository {
       toIsoDay(yearMonth, 1),
       toIsoDay(yearMonth, lastDayOfMonth(yearMonth)),
       CATEGORY_SPENDING_ROW_LIMIT,
+    );
+  }
+
+  async getCategoryMonthTransactionCount(categoryId: string, yearMonth: string): Promise<number> {
+    const db = await getDb();
+    return getCategoryMonthTransactionCount(
+      db,
+      categoryId,
+      toIsoDay(yearMonth, 1),
+      toIsoDay(yearMonth, lastDayOfMonth(yearMonth)),
     );
   }
 

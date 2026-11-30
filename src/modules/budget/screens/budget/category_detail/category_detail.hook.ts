@@ -1,4 +1,4 @@
-import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
+import { useFocusEffect, useLocalSearchParams, useNavigation, useRouter } from 'expo-router';
 import { useCallback, useEffect, useMemo } from 'react';
 import { useShallow } from 'zustand/react/shallow';
 
@@ -23,6 +23,7 @@ import {
 import {
   type CategoryBudgetsCardVM,
   type CategorySpendingCardVM,
+  type CategorySpendingRead,
   buildCategoryBudgetsCard,
   buildCategoryDetailHero,
   buildCategorySpendingCard,
@@ -37,7 +38,9 @@ import {
 import { useBudgetStore } from '@/modules/budget/store/budget.store';
 import { useCategoryStore } from '@/modules/categories/store/category.store';
 import { stackedTransactionDetailRoute } from '@/modules/navigation/domain/stacked_route';
+import { jumpToTab } from '@/modules/navigation/utils/jump_to_tab';
 import { useTransactionStore } from '@/modules/transactions/store/transaction.store';
+import { useTransactionsScreenStore } from '@/modules/transactions/store/transactions.store';
 import { toLocalDateString } from '@/utils/format_date';
 import { useLocalToday } from '@/utils/use_local_today.hook';
 
@@ -45,6 +48,7 @@ const HISTORY_MONTHS = 12;
 
 export function useCategoryDetail() {
   const router = useRouter();
+  const navigation = useNavigation();
   const { id, month: routeMonth } = useLocalSearchParams<{ id: string; month?: string }>();
   const storedMonth = useCategoryDetailState.useState.month();
   const setMonth = useCategoryDetailState.getState().setMonth;
@@ -90,6 +94,7 @@ export function useCategoryDetail() {
   const spendingKey = useCategorySpendingStore.useState.requestedKey();
   const spendingStatus = useCategorySpendingStore.useState.status();
   const spendingRows = useCategorySpendingStore.useState.transactions();
+  const spendingCount = useCategorySpendingStore.useState.count();
   const accountRead = useAccountsById();
   const loadAccountLookup = useAccountStore.getState().loadAccountLookup;
 
@@ -102,7 +107,7 @@ export function useCategoryDetail() {
         void loadCategories().catch(() => undefined);
       }
       void load(focusMonth).catch(() => undefined);
-      // The store records a failed read in its status, which leaves the card's header alone.
+      // The store records a failed read in its status, which the card renders.
       void useCategorySpendingStore
         .getState()
         .ensure({ categoryId: id, yearMonth: focusMonth, mutationVersion });
@@ -112,10 +117,10 @@ export function useCategoryDetail() {
 
   const category = useMemo(() => categories.find((c) => c.id === id), [categories, id]);
   const hasLoaded = categoriesLoaded && budgetLoaded && loadedMonth === month;
-  const ownsSpendingRows =
-    spendingStatus === 'ready' &&
+  const ownsSpendingRead =
     spendingKey === categorySpendingKey({ categoryId: id, yearMonth: month, mutationVersion });
-  const transactions = ownsSpendingRows ? spendingRows : undefined;
+  const transactions = ownsSpendingRead && spendingStatus === 'ready' ? spendingRows : undefined;
+  const spendingFailed = ownsSpendingRead && spendingStatus === 'error';
   // The rows may name archived or deleted accounts; the lookup resolves them.
   const rowAccountIds = useMemo(
     () => (transactions ?? []).flatMap((tx) => getTransactionAccountIds(tx)),
@@ -192,16 +197,31 @@ export function useCategoryDetail() {
   const { accountsById } = accountRead;
   const spendingCard: CategorySpendingCardVM | undefined = useMemo(() => {
     if (!hasLoaded || category === undefined) return undefined;
+    const read: CategorySpendingRead =
+      transactions === undefined
+        ? { status: spendingFailed ? 'error' : 'loading' }
+        : { status: 'ready', transactions, count: spendingCount };
     return buildCategorySpendingCard({
       category,
       budgets: budgetRows,
       month,
       spent,
-      transactions,
+      read,
       accountsById,
       today,
     });
-  }, [accountsById, budgetRows, category, hasLoaded, month, spent, today, transactions]);
+  }, [
+    accountsById,
+    budgetRows,
+    category,
+    hasLoaded,
+    month,
+    spendingCount,
+    spendingFailed,
+    spent,
+    today,
+    transactions,
+  ]);
 
   return {
     state: {
@@ -222,6 +242,16 @@ export function useCategoryDetail() {
       }
       void load(month).catch(() => undefined);
       if (lookupError) loadAccountLookup(rowAccountIds).catch(() => {});
+    },
+    seeAllSpending: () => {
+      useTransactionsScreenStore.getState().seedCategoryFilter(id, month);
+      jumpToTab(navigation, 'transactions');
+    },
+    // Nothing to catch: a failed retry lands in the store's `error`, which the card renders.
+    retrySpending: () => {
+      void useCategorySpendingStore
+        .getState()
+        .retry({ categoryId: id, yearMonth: month, mutationVersion });
     },
   };
 }

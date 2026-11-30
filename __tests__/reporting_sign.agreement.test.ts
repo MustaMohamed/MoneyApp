@@ -2,6 +2,7 @@ import { AccountType, Currency, TransactionType } from '@/constants/enums';
 import type { Account } from '@/modules/accounts/entities/account.entity';
 import {
   getBudgetSpendByMonth,
+  getCategoryMonthTransactionCount,
   getCategoryMonthTransactions,
   getCategorySpendByMonth,
   getSpendingPlanSpend,
@@ -354,6 +355,20 @@ describe('every query on the reporting sign agrees with the domain classifier', 
     expect(expectedIds.length).toBeGreaterThan(0);
     expect(new Set(rows.map((row) => row.id))).toEqual(new Set(expectedIds));
     expect(rows).toHaveLength(expectedIds.length);
+  });
+
+  it('category month transaction count', async () => {
+    const expected = FOLDED.filter(
+      (entry) =>
+        entry.row.category_id === FOOD &&
+        entry.row.transaction_date.startsWith(`${MONTH}-`) &&
+        entry.effect.spendingEgp !== 0,
+    ).length;
+
+    const count = await getCategoryMonthTransactionCount(db, FOOD, '2026-05-01', '2026-05-31');
+
+    expect(expected).toBeGreaterThan(0);
+    expect(count).toBe(expected);
   });
 
   it('dashboard month facts', async () => {
