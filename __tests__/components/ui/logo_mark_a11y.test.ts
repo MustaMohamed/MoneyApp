@@ -6,11 +6,19 @@ describe('logo mark accessibility', () => {
     const a11y = resolveLogoMarkA11y(Strings.logoMarkA11y);
     expect(a11y.container.accessible).toBe(true);
     expect(a11y.container.accessibilityRole).toBe('image');
-    expect(a11y.container.accessibilityLabel).toBe('MoneyApp logo');
+    expect(a11y.container.accessibilityLabel).toBe(Strings.logoMarkA11y);
+  });
+
+  it('names the mark at role header when the caller asks for it', () => {
+    const a11y = resolveLogoMarkA11y(Strings.logoMarkA11y, 'header');
+    expect(a11y.container.accessible).toBe(true);
+    expect(a11y.container.accessibilityRole).toBe('header');
+    expect(a11y.container.accessibilityLabel).toBe(Strings.logoMarkA11y);
+    expect(a11y.graphic.importantForAccessibility).toBe('no-hide-descendants');
+    expect(a11y.graphic.accessibilityElementsHidden).toBe(true);
   });
 
   it('is silent by default', () => {
-    // The N1 header already shows the `MoneyApp` wordmark; naming both announces the app twice.
     const a11y = resolveLogoMarkA11y();
     expect(a11y.container.accessible).toBe(false);
     expect(a11y.container).not.toHaveProperty('accessibilityLabel');
