@@ -21,6 +21,7 @@ describe('useSpendingPlanDetailState', () => {
       removeOpen: false,
       removeBusy: false,
       removeFailed: false,
+      spendingExpanded: false,
     });
     expect(entryOf('owner-b')).toEqual({
       activeId: 'plan-2',
@@ -29,6 +30,7 @@ describe('useSpendingPlanDetailState', () => {
       removeOpen: false,
       removeBusy: false,
       removeFailed: false,
+      spendingExpanded: false,
     });
   });
 
@@ -245,4 +247,76 @@ describe('useSpendingPlanDetailState Remove dialog flags (MA-335)', () => {
       expect(useSpendingPlanDetailState.getState().entries).toEqual({});
     },
   );
+});
+
+describe('useSpendingPlanDetailState spending expanded flag (MA-336)', () => {
+  const expandedOf = (owner: string) => entryOf(owner).spendingExpanded;
+
+  beforeEach(() => {
+    useSpendingPlanDetailState.getState().beginLoad('owner-a', 'plan-1', false);
+    useSpendingPlanDetailState.getState().resolve('owner-a', 'plan-1');
+  });
+
+  it('a new entry starts collapsed', () => {
+    expect(expandedOf('owner-a')).toBe(false);
+  });
+
+  it('a toggle expands the card and a second toggle collapses it', () => {
+    const { toggleSpendingExpanded } = useSpendingPlanDetailState.getState();
+
+    toggleSpendingExpanded('owner-a');
+    expect(expandedOf('owner-a')).toBe(true);
+    toggleSpendingExpanded('owner-a');
+
+    expect(expandedOf('owner-a')).toBe(false);
+  });
+
+  it('a beginLoad for the same plan keeps the card expanded', () => {
+    const { toggleSpendingExpanded, beginLoad } = useSpendingPlanDetailState.getState();
+    toggleSpendingExpanded('owner-a');
+
+    beginLoad('owner-a', 'plan-1', true);
+
+    expect(expandedOf('owner-a')).toBe(true);
+  });
+
+  it('a beginLoad for another plan starts it collapsed', () => {
+    const { toggleSpendingExpanded, beginLoad } = useSpendingPlanDetailState.getState();
+    toggleSpendingExpanded('owner-a');
+
+    beginLoad('owner-a', 'plan-2', false);
+
+    expect(expandedOf('owner-a')).toBe(false);
+  });
+
+  it('resolve and failLoad keep the card expanded', () => {
+    const { toggleSpendingExpanded, beginLoad, resolve, failLoad } =
+      useSpendingPlanDetailState.getState();
+    toggleSpendingExpanded('owner-a');
+    beginLoad('owner-a', 'plan-1', true);
+
+    failLoad('owner-a', 'plan-1', true);
+    expect(expandedOf('owner-a')).toBe(true);
+    resolve('owner-a', 'plan-1');
+
+    expect(expandedOf('owner-a')).toBe(true);
+  });
+
+  it('a toggle on a released owner leaves entries empty', () => {
+    useSpendingPlanDetailState.getState().release('owner-a');
+
+    useSpendingPlanDetailState.getState().toggleSpendingExpanded('owner-a');
+
+    expect(useSpendingPlanDetailState.getState().entries).toEqual({});
+  });
+
+  it("two owners' flags stay apart", () => {
+    const { beginLoad, toggleSpendingExpanded } = useSpendingPlanDetailState.getState();
+    beginLoad('owner-b', 'plan-1', false);
+
+    toggleSpendingExpanded('owner-a');
+
+    expect(expandedOf('owner-a')).toBe(true);
+    expect(expandedOf('owner-b')).toBe(false);
+  });
 });

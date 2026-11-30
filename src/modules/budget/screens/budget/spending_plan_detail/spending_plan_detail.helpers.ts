@@ -74,7 +74,11 @@ export interface PlanSpendingCardVM {
   rows: PlanSpendingRowVM[];
   /** Present only when `rows` is empty. */
   emptyNote?: string;
+  /** Present only when the plan counts more than `PLAN_SPENDING_COLLAPSED_ROWS` transactions. */
+  toggle?: { label: string; accessibilityLabel: string };
 }
+
+export const PLAN_SPENDING_COLLAPSED_ROWS = 3;
 
 interface PlanSpendingCardInput {
   plan: Pick<SpendingPlanRowVM, 'spent' | 'startDate' | 'timing' | 'detailCategoryRows'>;
@@ -82,6 +86,22 @@ interface PlanSpendingCardInput {
   accountsById: ReadonlyMap<string, Account>;
   categoriesById: ReadonlyMap<string, Category>;
   today: string;
+  expanded: boolean;
+}
+
+function planSpendingToggle(count: number, expanded: boolean): PlanSpendingCardVM['toggle'] {
+  if (count <= PLAN_SPENDING_COLLAPSED_ROWS) return undefined;
+  return expanded
+    ? {
+        label: Strings.budgetPlansDetailSpendingShowLess,
+        accessibilityLabel: Strings.budgetPlansDetailSpendingShowLessA11y(
+          PLAN_SPENDING_COLLAPSED_ROWS,
+        ),
+      }
+    : {
+        label: Strings.budgetPlansDetailSpendingSeeAll,
+        accessibilityLabel: Strings.budgetPlansDetailSpendingSeeAllA11y(count),
+      };
 }
 
 function planSpendingRow(
@@ -136,8 +156,11 @@ export function buildPlanSpendingCard({
   accountsById,
   categoriesById,
   today,
+  expanded,
 }: PlanSpendingCardInput): PlanSpendingCardVM {
-  const rows = transactions.map((tx) =>
+  const count = transactions.length;
+  const listed = expanded ? transactions : transactions.slice(0, PLAN_SPENDING_COLLAPSED_ROWS);
+  const rows = listed.map((tx) =>
     planSpendingRow(
       tx,
       accountsById.get(tx.account_id),
@@ -147,8 +170,9 @@ export function buildPlanSpendingCard({
   );
   return {
     totalLabel: formatCurrencyAmount(plan.spent, Currency.EGP),
-    count: rows.length,
+    count,
     rows,
-    emptyNote: rows.length === 0 ? planSpendingEmptyNote(plan, categoriesById, today) : undefined,
+    emptyNote: count === 0 ? planSpendingEmptyNote(plan, categoriesById, today) : undefined,
+    toggle: planSpendingToggle(count, expanded),
   };
 }

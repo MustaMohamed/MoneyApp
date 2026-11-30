@@ -425,6 +425,74 @@ describe('useSpendingPlanDetail', () => {
   });
 });
 
+describe('useSpendingPlanDetail Spending card See all and Show less (MA-336)', () => {
+  const fiveNewestFirst = Array.from({ length: 5 }, (_, index) =>
+    makeTestTransaction({
+      id: `tx_${index + 1}`,
+      account_id: 'acc_cash',
+      category_id: 'cat_food',
+      amount: 500,
+      egp_amount: 500,
+      transaction_date: `2026-08-0${4 - Math.min(index, 3)}`,
+    }),
+  );
+  const rowIdsOf = (current: ReturnType<typeof useSpendingPlanDetail>) =>
+    current.state.spendingCard?.rows.map((row) => row.id);
+
+  async function renderFiveRows() {
+    mockGetDetails.mockResolvedValue({
+      plan,
+      spend: { cat_food: 2500 },
+      transactions: fiveNewestFirst,
+    });
+    const hook = await renderHook(() => useSpendingPlanDetail());
+    await act(async () => {
+      mockFocusEffect.mock.calls[0][0]();
+    });
+    await waitFor(() => expect(hook.result.current.state.viewState).toBe('ready'));
+    return hook;
+  }
+
+  it('a five-row read shows the three newest and See all, and the toggle expands then collapses', async () => {
+    const { result } = await renderFiveRows();
+
+    expect(rowIdsOf(result.current)).toEqual(['tx_1', 'tx_2', 'tx_3']);
+    expect(result.current.state.spendingCard?.count).toBe(5);
+    expect(result.current.state.spendingCard?.toggle?.label).toBe(
+      Strings.budgetPlansDetailSpendingSeeAll,
+    );
+
+    await act(async () => result.current.toggleSpending());
+    expect(rowIdsOf(result.current)).toEqual(['tx_1', 'tx_2', 'tx_3', 'tx_4', 'tx_5']);
+    expect(result.current.state.spendingCard?.count).toBe(5);
+    expect(result.current.state.spendingCard?.toggle?.label).toBe(
+      Strings.budgetPlansDetailSpendingShowLess,
+    );
+
+    await act(async () => result.current.toggleSpending());
+    expect(rowIdsOf(result.current)).toEqual(['tx_1', 'tx_2', 'tx_3']);
+    expect(result.current.state.spendingCard?.toggle?.label).toBe(
+      Strings.budgetPlansDetailSpendingSeeAll,
+    );
+    expect(mockRouterPush).not.toHaveBeenCalled();
+  });
+
+  it('an expanded card stays expanded across the focus reload Back from a transaction triggers', async () => {
+    const { result } = await renderFiveRows();
+    await act(async () => result.current.toggleSpending());
+
+    await act(async () => {
+      mockFocusEffect.mock.calls.at(-1)?.[0]();
+    });
+
+    await waitFor(() => expect(mockGetDetails).toHaveBeenCalledTimes(2));
+    expect(rowIdsOf(result.current)).toEqual(['tx_1', 'tx_2', 'tx_3', 'tx_4', 'tx_5']);
+    expect(result.current.state.spendingCard?.toggle?.label).toBe(
+      Strings.budgetPlansDetailSpendingShowLess,
+    );
+  });
+});
+
 describe('useSpendingPlanDetail Remove (MA-335)', () => {
   async function renderLoaded() {
     const hook = await renderHook(() => useSpendingPlanDetail());

@@ -4,6 +4,7 @@ import type { Account } from '@/modules/accounts/entities/account.entity';
 import type { SpendingPlanWithCategories } from '@/modules/budget/entities/budget.entity';
 import {
   buildPlanSpendingCard,
+  PLAN_SPENDING_COLLAPSED_ROWS,
   resolveSpendingPlanDetailViewState,
   spendingPlanDetailShowsBody,
   type SpendingPlanDetailViewState,
@@ -187,14 +188,21 @@ function expense(overrides: Partial<Transaction>): Transaction {
   });
 }
 
-function card(transactions: Transaction[], plan: PlanInput = planInput()) {
+function card(transactions: Transaction[], plan: PlanInput = planInput(), expanded = false) {
   return buildPlanSpendingCard({
     plan,
     transactions,
     accountsById: ACCOUNTS_BY_ID,
     categoriesById: CATEGORIES_BY_ID,
     today: TODAY,
+    expanded,
   });
+}
+
+function expenses(count: number): Transaction[] {
+  return Array.from({ length: count }, (_, index) =>
+    expense({ id: `tx_${index + 1}`, transaction_date: `2026-11-${18 - index}` }),
+  );
 }
 
 function onlyRow(transaction: Transaction) {
@@ -436,5 +444,63 @@ describe('buildPlanSpendingCard', () => {
     );
     expect(usdRow.accessibilityLabel).toContain('USD');
     expect(usdRow.accessibilityLabel).not.toContain('EGP');
+  });
+
+  describe('three-row cap and its header action (MA-336)', () => {
+    it('caps a collapsed card at three rows', () => {
+      expect(PLAN_SPENDING_COLLAPSED_ROWS).toBe(3);
+    });
+
+    it("lists the first three of five rows collapsed, in the read's order, with See all", () => {
+      const result = card(expenses(5));
+
+      expect(result.rows.map((row) => row.id)).toEqual(['tx_1', 'tx_2', 'tx_3']);
+      expect(result.count).toBe(5);
+      expect(result.totalLabel).toBe(card(expenses(5), planInput(), true).totalLabel);
+      expect(result.totalLabel.startsWith('3,900')).toBe(true);
+      expect(result.toggle?.label).toBe(Strings.budgetPlansDetailSpendingSeeAll);
+      expect(result.toggle?.accessibilityLabel).toBe(
+        Strings.budgetPlansDetailSpendingSeeAllA11y(5),
+      );
+    });
+
+    it('lists all five rows expanded with Show less, the count and total unchanged', () => {
+      const result = card(expenses(5), planInput(), true);
+
+      expect(result.rows.map((row) => row.id)).toEqual(['tx_1', 'tx_2', 'tx_3', 'tx_4', 'tx_5']);
+      expect(result.count).toBe(5);
+      expect(result.totalLabel.startsWith('3,900')).toBe(true);
+      expect(result.toggle?.label).toBe(Strings.budgetPlansDetailSpendingShowLess);
+      expect(result.toggle?.accessibilityLabel).toBe(
+        Strings.budgetPlansDetailSpendingShowLessA11y(PLAN_SPENDING_COLLAPSED_ROWS),
+      );
+    });
+
+    it('shows See all over four rows collapsed, the first count past the cap', () => {
+      const result = card(expenses(PLAN_SPENDING_COLLAPSED_ROWS + 1));
+
+      expect(result.rows).toHaveLength(PLAN_SPENDING_COLLAPSED_ROWS);
+      expect(result.count).toBe(PLAN_SPENDING_COLLAPSED_ROWS + 1);
+      expect(result.toggle?.label).toBe(Strings.budgetPlansDetailSpendingSeeAll);
+      expect(result.toggle?.accessibilityLabel).toBe(
+        Strings.budgetPlansDetailSpendingSeeAllA11y(PLAN_SPENDING_COLLAPSED_ROWS + 1),
+      );
+    });
+
+    it('lists every row of a three-row or empty card with no header action', () => {
+      const atCap = expenses(PLAN_SPENDING_COLLAPSED_ROWS);
+      const emptyPlan = planInput({ spent: 0, startDate: '2026-11-16' });
+
+      for (const expanded of [false, true]) {
+        const three = card(atCap, planInput(), expanded);
+        const empty = card([], emptyPlan, expanded);
+
+        expect(three.rows).toHaveLength(PLAN_SPENDING_COLLAPSED_ROWS);
+        expect(three.count).toBe(PLAN_SPENDING_COLLAPSED_ROWS);
+        expect(three.toggle).toBeUndefined();
+        expect(empty.rows).toEqual([]);
+        expect(empty.toggle).toBeUndefined();
+      }
+    });
   });
 });

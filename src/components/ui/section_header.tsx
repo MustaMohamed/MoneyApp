@@ -26,7 +26,12 @@ export interface SectionHeaderProps {
   title: string;
   meta?: string;
   count?: number;
-  action?: { label: string; onPress: () => void; hitSlop?: TouchFloorHitSlop };
+  action?: {
+    label: string;
+    onPress: () => void;
+    hitSlop?: TouchFloorHitSlop;
+    accessibilityLabel?: string;
+  };
 }
 
 export function SectionHeader({ title, meta, count, action }: SectionHeaderProps) {
@@ -73,7 +78,7 @@ export function SectionHeader({ title, meta, count, action }: SectionHeaderProps
       size="sm"
       onPress={action.onPress}
       accessibilityRole="button"
-      accessibilityLabel={action.label}
+      accessibilityLabel={action.accessibilityLabel ?? action.label}
       {...(action.hitSlop === undefined
         ? { style: linkStyle }
         : { hitSlop: action.hitSlop, style: { ...linkStyle, ...HIT_SLOP_UNCLIPPED_STYLE } })}

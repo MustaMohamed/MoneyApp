@@ -1,8 +1,9 @@
 import React from 'react';
-import { View } from 'react-native';
+import { View, useWindowDimensions } from 'react-native';
 
 import { DetailRowsCard } from '@/components/ui/detail_rows_card';
 import { SectionHeader } from '@/components/ui/section_header';
+import { sectionHeaderGroupedLinkHitSlop } from '@/components/ui/section_header.geometry';
 import { Text } from '@/components/ui/text';
 import { Strings } from '@/constants/strings';
 import { lineHeightFor, Type } from '@/constants/theme';
@@ -15,17 +16,33 @@ import { TransactionRowBody } from '@/modules/transactions/components/transactio
 interface Props {
   card: PlanSpendingCardVM;
   onRowPress: (id: string) => void;
+  onToggle: () => void;
 }
 
 const EMPTY_NOTE_STYLE = { fontSize: Type.micro, lineHeight: lineHeightFor(Type.micro) };
 
-export function SpendingPlanDetailSpendingCard({ card, onRowPress }: Props): React.ReactElement {
+export function SpendingPlanDetailSpendingCard({
+  card,
+  onRowPress,
+  onToggle,
+}: Props): React.ReactElement {
+  const { fontScale } = useWindowDimensions();
   return (
     <>
       <SectionHeader
         title={Strings.budgetPlansDetailSpending}
         meta={card.totalLabel}
         count={card.count}
+        action={
+          card.toggle
+            ? {
+                label: card.toggle.label,
+                accessibilityLabel: card.toggle.accessibilityLabel,
+                onPress: onToggle,
+                hitSlop: sectionHeaderGroupedLinkHitSlop(fontScale, 'rows'),
+              }
+            : undefined
+        }
       />
       <DetailRowsCard testID={SPENDING_PLAN_DETAIL_SPENDING_TEST_ID}>
         {card.emptyNote === undefined ? (
