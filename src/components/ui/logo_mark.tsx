@@ -1,65 +1,52 @@
 import React from 'react';
 import { View, type StyleProp, type ViewStyle } from 'react-native';
-import Svg, { Circle, Path, Rect } from 'react-native-svg';
+import Svg, { G, Path } from 'react-native-svg';
 
-import { Colors, Size } from '@/constants/theme';
-import { AccentTokens, AcctTokens, GoldTokens } from '@/constants/theme_tokens';
+import { Size } from '@/constants/theme';
+import { BrandTokens } from '@/constants/theme_tokens';
 
 import { resolveLogoMarkA11y } from './logo_mark.a11y';
+import { LOGO_MARK_PATHS, LOGO_MARK_VIEWBOX, resolveLogoMarkWidth } from './logo_paths';
 
 export interface LogoMarkProps {
-  /** Edge length in dp. Default `Size.logoMark` (30), the mockup's header size. */
+  /** Height in dp; the width follows the H's viewBox. Default `Size.logoMark`. */
   size?: number;
-  /** Omit wherever a `MoneyApp` wordmark sits beside the mark, or it announces the app twice. */
+  /** Omit wherever the full logo sits beside the H, or it announces the app twice. */
   accessibilityLabel?: string;
   style?: StyleProp<ViewStyle>;
 }
 
-/** Transcribed 1:1 from `assets/mockup.html:879-885` symbol `#mark`, 40x40 viewBox included. */
+/** The H's four shapes from `hirz-mark.svg`, in its own grid; `LogoFull` draws the same group. */
+export function LogoMarkShapes() {
+  return (
+    <G>
+      <Path d={LOGO_MARK_PATHS.stem} fill={BrandTokens.cream} />
+      <Path
+        d={LOGO_MARK_PATHS.arch.d}
+        fill="none"
+        stroke={BrandTokens.cream}
+        strokeWidth={LOGO_MARK_PATHS.arch.strokeWidth}
+      />
+      <Path d={LOGO_MARK_PATHS.post} fill={BrandTokens.gold} />
+      <Path d={LOGO_MARK_PATHS.door} fill={BrandTokens.gold} />
+    </G>
+  );
+}
+
+const MARK_VIEWBOX = `${LOGO_MARK_VIEWBOX.minX} ${LOGO_MARK_VIEWBOX.minY} ${LOGO_MARK_VIEWBOX.width} ${LOGO_MARK_VIEWBOX.height}`;
+
 export function LogoMark({ size = Size.logoMark, accessibilityLabel, style }: LogoMarkProps) {
   const a11y = resolveLogoMarkA11y(accessibilityLabel);
 
   return (
     <View style={style} {...a11y.container}>
-      <Svg width={size} height={size} viewBox="0 0 40 40" {...a11y.graphic}>
-        <Rect
-          x={8}
-          y={7}
-          width={24}
-          height={28}
-          rx={5}
-          fill={AcctTokens.midnight.soft}
-          transform="rotate(8 20 21)"
-        />
-        <Rect
-          x={8}
-          y={7}
-          width={24}
-          height={28}
-          rx={5}
-          fill={AcctTokens.lapis.soft}
-          transform="rotate(-8 20 21)"
-        />
-        <Rect
-          x={8}
-          y={7}
-          width={24}
-          height={28}
-          rx={5}
-          fill={GoldTokens[600]}
-          transform="rotate(1.5 20 21)"
-        />
-        <Path
-          d="M14 28 L14 15 L20 21.5 L26 15 L26 28"
-          fill="none"
-          stroke={Colors.dark.bg}
-          strokeWidth={2.8}
-          strokeLinecap="round"
-          strokeLinejoin="round"
-          transform="rotate(1.5 20 21)"
-        />
-        {/* The teal dot sits on the card corner: over the stem it reads as "Mi". */}
-        <Circle cx={30.2} cy={8.6} r={2.7} fill={AccentTokens.nile} />
+      <Svg
+        width={resolveLogoMarkWidth(size)}
+        height={size}
+        viewBox={MARK_VIEWBOX}
+        {...a11y.graphic}
+      >
+        <LogoMarkShapes />
       </Svg>
     </View>
   );

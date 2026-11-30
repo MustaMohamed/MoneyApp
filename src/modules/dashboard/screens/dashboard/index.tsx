@@ -1,5 +1,5 @@
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
-import { Button, Separator, Surface, Tabs, Typography } from 'heroui-native';
+import { Button, Separator, Surface, Tabs } from 'heroui-native';
 import React, { useCallback, useMemo } from 'react';
 import { RefreshControl, View } from 'react-native';
 import {
@@ -11,6 +11,7 @@ import Animated from 'react-native-reanimated';
 import { scheduleOnRN } from 'react-native-worklets';
 
 import { EmptyState } from '@/components/ui/empty_state';
+import { LogoFull } from '@/components/ui/logo_full';
 import { PressHighlight } from '@/components/ui/press_highlight';
 import { Screen, ScreenScroll } from '@/components/ui/screen';
 import { SectionHeader } from '@/components/ui/section_header';
@@ -115,9 +116,7 @@ export default function DashboardScreen() {
             gap: Spacing.sm,
           }}
         >
-          <Typography.Heading type="h3" weight="bold" truncate className="font-sora">
-            {Strings.appName}
-          </Typography.Heading>
+          <LogoFull size={Size.logoFull} role="header" />
           <Button
             variant="ghost"
             size="sm"

@@ -301,7 +301,6 @@ const NAMED_ROWS = [
   },
   {
     files: [
-      DASHBOARD_INDEX,
       BUDGET_INDEX,
       TRANSACTIONS_INDEX,
       COMMITMENTS_INDEX,
@@ -316,8 +315,17 @@ const NAMED_ROWS = [
   },
   {
     files: [DASHBOARD_INDEX],
-    required: [herouiImport('Button'), tag('Button')],
-    needs: 'the dashboard header action is a HeroUI `Button`',
+    required: [
+      ...['Surface', 'Separator', 'Button'].map(herouiImport),
+      tag('Surface'),
+      tag('Separator'),
+      tag('Button'),
+      namedImport('@/components/ui/logo_full', 'LogoFull'),
+      tag('LogoFull'),
+      holds(/<LogoFull\b[^>]*\brole="header"/, 'no `<LogoFull role="header">`'),
+    ],
+    needs:
+      'the dashboard header composes HeroUI `Surface` and `Separator`, draws `LogoFull` with the header role, and its action is a HeroUI `Button`',
   },
   {
     files: [BUDGET_INDEX],

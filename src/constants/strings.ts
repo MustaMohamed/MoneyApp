@@ -5,14 +5,14 @@ const onPace = 'On pace';
 
 export const Strings = {
   loading: 'Loading...',
-  logoMarkA11y: 'MoneyApp logo',
+  logoMarkA11y: 'Hirz',
   tabHome: 'Home',
   tabTransactions: 'Transactions',
   tabCommitments: 'Commitments',
   tabGoals: 'Goals',
   tabBudget: 'Budget',
 
-  startupErrorTitle: 'MoneyApp could not start',
+  startupErrorTitle: 'Hirz could not start',
   startupErrorDescription: 'Your data is still safe. Check the app again to finish loading it.',
   startupErrorRetry: 'Retry',
   renderErrorTitle: 'Something went wrong',
@@ -222,8 +222,7 @@ export const Strings = {
   placeholderTitle: 'Dashboard coming soon',
   placeholderSubtitle: 'M1 complete — M1.5 next.',
 
-  // App shell: the app name, the dashboard's settings button, and the add button with its menu
-  appName: 'MoneyApp',
+  // App shell: the dashboard's settings button, and the add button with its menu
   dashboardSettingsAccessibility: 'Settings',
   fabAddAccessibility: 'Add',
   fabMenuAddTransaction: 'Add Transaction',
@@ -1420,7 +1419,7 @@ export const Strings = {
 
   // §4 About screen
   aboutTitle: 'About',
-  aboutDataNotice: 'MoneyApp is local-only. All your financial data stays on your device.',
+  aboutDataNotice: 'Hirz is local-only. All your financial data stays on your device.',
   aboutVersion: (version: string) => `Version ${version}`,
   aboutBuild: (build: string) => `Build ${build}`,
 
