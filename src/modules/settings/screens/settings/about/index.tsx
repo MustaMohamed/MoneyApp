@@ -1,10 +1,12 @@
-import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import { View } from 'react-native';
 
+import { LogoFull } from '@/components/ui/logo_full';
+import { LogoMark } from '@/components/ui/logo_mark';
 import { Screen, ScreenScroll } from '@/components/ui/screen';
 import { Text } from '@/components/ui/text';
 import { Strings } from '@/constants/strings';
-import { Colors } from '@/constants/theme';
+import { Size, Spacing } from '@/constants/theme';
+import { BrandTokens } from '@/constants/theme_tokens';
 
 import { useAbout } from './about.hook';
 
@@ -15,12 +17,18 @@ export default function AboutScreen() {
     <Screen edges={['bottom']}>
       <ScreenScroll contentContainerStyle={{ paddingBottom: 48 }}>
         <View className="bg-surface border-border mx-4 mt-6 items-center rounded-2xl border p-6">
-          {/* Placeholder: swap for an Image once the icon asset exists */}
-          <View className="bg-default border-border mb-4 h-20 w-20 items-center justify-center rounded-2xl border">
-            <MaterialCommunityIcons name="chart-line" size={40} color={Colors.shared.cairoGold} />
+          <View
+            className="border-border mb-4 items-center justify-center rounded-2xl border"
+            style={{
+              width: Size.aboutLogoTile,
+              height: Size.aboutLogoTile,
+              backgroundColor: BrandTokens.tile,
+            }}
+          >
+            <LogoMark size={Size.aboutLogoMark} />
           </View>
 
-          <Text className="text-foreground font-sora-bold mb-1 text-xl">{Strings.appName}</Text>
+          <LogoFull size={Size.logoFull} role="image" style={{ marginBottom: Spacing.xxs }} />
 
           <Text className="text-muted font-inter text-sm">
             {Strings.aboutVersion(state.version)}

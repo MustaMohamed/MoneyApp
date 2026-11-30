@@ -1,11 +1,11 @@
 import { Typography } from 'heroui-native';
 import { View, useWindowDimensions } from 'react-native';
 
-import { LogoMark } from '@/components/ui/logo_mark';
+import { LogoFull } from '@/components/ui/logo_full';
 import { StackHeader } from '@/components/ui/stack_header';
 import { resolveStackHeaderGeometry } from '@/components/ui/stack_header.geometry';
 import { Strings } from '@/constants/strings';
-import { Spacing, Type, lineHeightFor } from '@/constants/theme';
+import { Size, Type, lineHeightFor } from '@/constants/theme';
 
 /** A titled step always takes its back handler; omit both for the N1 brand header. */
 export type OnboardingHeaderProps =
@@ -24,16 +24,7 @@ export function OnboardingHeader(props: OnboardingHeaderProps) {
       style={{ flexDirection: 'row', alignItems: 'center', height: geometry.height }}
       className="border-separator justify-between border-b px-2"
     >
-      {/* Grouping the mark and wordmark stops `justify-between` centring the wordmark. */}
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: Spacing.xs }}>
-        <LogoMark />
-        <Typography
-          className="font-sora-bold"
-          style={{ fontSize: Type.subhead, lineHeight: lineHeightFor(Type.subhead) }}
-        >
-          {Strings.appName}
-        </Typography>
-      </View>
+      <LogoFull size={Size.logoFullCompact} role="image" />
       <Typography
         className="text-content-secondary"
         style={{ fontSize: Type.micro, lineHeight: lineHeightFor(Type.micro) }}

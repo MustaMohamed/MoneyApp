@@ -488,6 +488,13 @@ const REQUIRED: RequiredSeed[] = [
   withoutTag(GOALS_INDEX, 'Separator', 'the goals tab header'),
   withoutImport(DASHBOARD_INDEX, HEROUI, 'Button', 'the dashboard screen'),
   withoutTag(DASHBOARD_INDEX, 'Button', 'the dashboard header'),
+  withoutTag(DASHBOARD_INDEX, 'LogoFull', 'the dashboard header'),
+  {
+    guard: 'the header role on the dashboard logo',
+    rel: DASHBOARD_INDEX,
+    seed: () => replaceEvery(DASHBOARD_INDEX, 'role="header"', 'role="image"'),
+    words: 'no `<LogoFull role="header">`',
+  },
   withoutTag(BUDGET_INDEX, 'BudgetToolRail', 'the budget screen'),
   withoutImport(EMPTY_STATE, GEOMETRY, 'resolveStateScreenLayout', 'EmptyState'),
   withoutKind(EMPTY_STATE, 'empty', 'error'),

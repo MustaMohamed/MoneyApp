@@ -18,6 +18,14 @@ export const GoldTokens = {
   700: '#A47C2C',
 } as const;
 
+// The logo's own inks, not aliases of `CoreTokens.text1` or `GoldTokens[400]`.
+export const BrandTokens = {
+  cream: '#F0EBE3',
+  gold: '#E0B968',
+  // A brand constant fixed in both themes; never follows the app's midnight.
+  tile: '#1B2B4B',
+} as const;
+
 export const SemanticTokens = {
   positive: '#4CAF82',
   negative: '#E05A42',

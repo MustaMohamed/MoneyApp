@@ -41,6 +41,7 @@ Four sections, in this order: `Reach it` (route, user path, deep link), `States`
 | [spending_plan_detail.md](spending_plan_detail.md) | `/budget/plans/[id]` | D2 (budget canvas): header, load states and Edit foot |
 | [budget_category_detail.md](budget_category_detail.md) | `/budget/[id]` | not redesigned |
 | [currency.md](currency.md) | `/settings/currency` | not redesigned |
+| [about.md](about.md) | `/settings/about` | not redesigned |
 | [onboarding.md](onboarding.md) | `/welcome`, `/add_account`, `/more_accounts`, `/ready` | not redesigned |
 
 ## Maintenance
