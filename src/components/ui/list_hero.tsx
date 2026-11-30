@@ -1,13 +1,24 @@
-import { Skeleton, Typography } from 'heroui-native';
+import { PressableFeedback, Skeleton, Typography } from 'heroui-native';
 import React from 'react';
 import { View, useWindowDimensions } from 'react-native';
 
 import { FLOW_CLASS, type PolaritySignal } from '@/components/ui/flow_polarity';
 import { HeroShell } from '@/components/ui/hero_shell';
 import { HERO_SHELL_MARGIN_BOTTOM } from '@/components/ui/hero_shell.geometry';
+import {
+  resolveListHeroColorStyle,
+  resolveListHeroRailFillStyle,
+  resolveListHeroRailTickStyle,
+} from '@/components/ui/list_hero.helpers';
 import { type ListHeroGeometry, resolveListHeroGeometry } from '@/components/ui/list_text.geometry';
 import { StatusCounter, type StatusCounterProps } from '@/components/ui/status_counter';
-import { Size, Spacing, lineHeightFor } from '@/constants/theme';
+import {
+  HIT_SLOP_UNCLIPPED_STYLE,
+  Size,
+  Spacing,
+  lineHeightFor,
+  touchFloorHitSlop,
+} from '@/constants/theme';
 
 export type ListHeroMode = 'skeleton' | 'loaded';
 
@@ -20,14 +31,22 @@ export interface ListHeroColumnModel {
   value: string;
   align: ListHeroColumnAlign;
   polarity: PolaritySignal;
+  /** A hex; absent, the polarity class colours the value. */
+  valueColor?: string;
+  /** Present, the column is a button. */
+  onPress?: () => void;
+  /** Absent, the column reads its label and value. */
+  accessibilityLabel?: string;
 }
 
-export interface ListHeroRailModel {
+/** A hex `color` replaces the tone class. */
+export type ListHeroRailModel = {
   /** 0 to 100. */
   pct: number;
-  tone: ListHeroRailTone;
   accessibilityLabel: string;
-}
+  /** 0 to 100; absent, the rail draws no tick. */
+  tickPct?: number;
+} & ({ tone: ListHeroRailTone; color?: undefined } | { color: string; tone?: undefined });
 
 export interface ListHeroCounterModel {
   icon: StatusCounterProps['icon'];
@@ -43,6 +62,8 @@ export interface ListHeroModel {
   amount: string;
   currencyCode: string;
   amountAccessibilityLabel: string;
+  /** A hex for the amount alone; absent, the amount draws in the foreground. */
+  amountColor?: string;
   columns: readonly ListHeroColumnModel[];
   rail: ListHeroRailModel;
   /** Absent, the hero draws no counters row. */
@@ -79,12 +100,10 @@ function HeroColumn({
   column: ListHeroColumnModel;
   geometry: ListHeroGeometry;
 }): React.ReactElement {
-  return (
-    <View
-      accessible
-      accessibilityLabel={`${column.label} ${column.value}`}
-      style={{ flex: 1, gap: Spacing.xxxs, alignItems: COLUMN_ALIGN[column.align] }}
-    >
+  const accessibilityLabel = column.accessibilityLabel ?? `${column.label} ${column.value}`;
+  const style = { flex: 1, gap: Spacing.xxxs, alignItems: COLUMN_ALIGN[column.align] };
+  const content = (
+    <>
       <Typography
         allowFontScaling={false}
         numberOfLines={1}
@@ -99,10 +118,55 @@ function HeroColumn({
         adjustsFontSizeToFit
         minimumFontScale={0.75}
         className={`font-sora-semibold tabular-nums ${FLOW_CLASS[column.polarity]}`}
-        style={{ fontSize: geometry.body, lineHeight: lineHeightFor(geometry.body) }}
+        style={{
+          fontSize: geometry.body,
+          lineHeight: lineHeightFor(geometry.body),
+          ...resolveListHeroColorStyle(column.valueColor),
+        }}
       >
         {column.value}
       </Typography>
+    </>
+  );
+  if (column.onPress === undefined) {
+    return (
+      <View accessible accessibilityLabel={accessibilityLabel} style={style}>
+        {content}
+      </View>
+    );
+  }
+  return (
+    <PressableFeedback
+      onPress={column.onPress}
+      accessibilityRole="button"
+      accessibilityLabel={accessibilityLabel}
+      hitSlop={touchFloorHitSlop(geometry.columns)}
+      style={{ ...style, ...HIT_SLOP_UNCLIPPED_STYLE }}
+    >
+      {content}
+    </PressableFeedback>
+  );
+}
+
+function HeroRail({
+  rail,
+  geometry,
+}: {
+  rail: ListHeroRailModel;
+  geometry: ListHeroGeometry;
+}): React.ReactElement {
+  return (
+    <View
+      accessibilityRole="progressbar"
+      accessibilityLabel={rail.accessibilityLabel}
+      accessibilityValue={{ min: 0, max: 100, now: rail.pct }}
+      className="bg-default/40 overflow-hidden rounded-full"
+      style={{ height: geometry.rail }}
+    >
+      <View
+        className={rail.color === undefined ? RAIL_FILL_CLASS[rail.tone] : 'rounded-full'}
+        style={resolveListHeroRailFillStyle(rail.pct, rail.color, geometry.rail)}
+      />
     </View>
   );
 }
@@ -206,6 +270,7 @@ export function ListHero({
   testID: string;
 }): React.ReactElement {
   const geometry = resolveListHeroGeometry(useWindowDimensions().fontScale);
+  const railTickStyle = resolveListHeroRailTickStyle(model.rail.tickPct, geometry.rail);
   if (model.mode === 'skeleton') {
     return (
       <HeroShell style={HERO_SHELL_STYLE}>
@@ -271,6 +336,7 @@ export function ListHero({
               flexShrink: 1,
               fontSize: geometry.hero,
               lineHeight: lineHeightFor(geometry.hero),
+              ...resolveListHeroColorStyle(model.amountColor),
             }}
           >
             {model.amount}
@@ -294,18 +360,18 @@ export function ListHero({
           ))}
         </View>
 
-        <View
-          accessibilityRole="progressbar"
-          accessibilityLabel={model.rail.accessibilityLabel}
-          accessibilityValue={{ min: 0, max: 100, now: model.rail.pct }}
-          className="bg-default/40 overflow-hidden rounded-full"
-          style={{ height: geometry.rail }}
-        >
-          <View
-            className={RAIL_FILL_CLASS[model.rail.tone]}
-            style={{ height: geometry.rail, width: `${model.rail.pct}%` }}
-          />
-        </View>
+        {railTickStyle === undefined ? (
+          <HeroRail rail={model.rail} geometry={geometry} />
+        ) : (
+          <View style={{ height: geometry.rail }}>
+            <HeroRail rail={model.rail} geometry={geometry} />
+            <View
+              className="bg-foreground/80"
+              style={railTickStyle}
+              testID={`${testID}-rail-tick`}
+            />
+          </View>
+        )}
 
         {model.counters !== undefined && (
           <View style={[COUNTERS_ROW_STYLE, { height: geometry.counters }]}>
