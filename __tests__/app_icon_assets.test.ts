@@ -40,6 +40,49 @@ function minAlpha({ data }: DecodedPng) {
   return m;
 }
 
+// Mark units inside the <g> of docs/brand/hirz-icon.svg, each at least 0.6 units inside its shape.
+const MARK_POINTS = {
+  stem: [10.6, 17],
+  archTop: [18.285, 16.315],
+  post: [25.97, 8],
+  door: [18.285, 27],
+  gap: [18.285, 19.515],
+} as const;
+const MARK_CENTRE = [18.285, 17.15] as const; // maps to the canvas centre in every master
+const MARK_SCALE = { icon: 17.2391, adaptive: 11.4927, splash: 40.8 } as const;
+const MIDNIGHT = '#1B2B4BFF';
+const CREAM = '#F0EBE3FF';
+const GOLD = '#E0B968FF';
+const TRANSPARENT: unknown = expect.stringMatching(/^#[0-9A-F]{6}00$/);
+
+function pixelAt({ width, data }: DecodedPng, x: number, y: number) {
+  const o = (y * width + x) * 4;
+  return data.subarray(o, o + 4);
+}
+
+function rgbaAt(img: DecodedPng, x: number, y: number) {
+  const hex = Array.from(pixelAt(img, x, y), (v) => v.toString(16).padStart(2, '0'));
+  return `#${hex.join('').toUpperCase()}`;
+}
+
+function markPixel(scale: number, [u, v]: readonly [number, number]) {
+  const [cu, cv] = MARK_CENTRE;
+  return [Math.floor(512 + (u - cu) * scale), Math.floor(512 + (v - cv) * scale)] as const;
+}
+
+function sampleMark(img: DecodedPng, scale: number) {
+  const at = (name: keyof typeof MARK_POINTS) =>
+    rgbaAt(img, ...markPixel(scale, MARK_POINTS[name]));
+  return {
+    stem: at('stem'),
+    archTop: at('archTop'),
+    post: at('post'),
+    door: at('door'),
+    gap: at('gap'),
+    corner: rgbaAt(img, 4, 4),
+  };
+}
+
 describe('assets/icon.png — launcher tile', () => {
   const img = read('icon.png');
 
@@ -53,16 +96,19 @@ describe('assets/icon.png — launcher tile', () => {
   });
 
   it('is byte-identical to the verified master raster', () => {
-    const master = path.join(
-      __dirname,
-      '..',
-      'docs',
-      'scopes',
-      'MA-onboarding-redesign',
-      'assets',
-      'moneyapp-logo-cross-fan.png',
-    );
+    const master = path.join(__dirname, '..', 'docs', 'brand', 'hirz-icon.png');
     expect(fs.readFileSync(asset('icon.png')).equals(fs.readFileSync(master))).toBe(true);
+  });
+
+  it('draws the cream and gold H on midnight blue', () => {
+    expect(sampleMark(img, MARK_SCALE.icon)).toEqual({
+      stem: CREAM,
+      archTop: CREAM,
+      post: GOLD,
+      door: GOLD,
+      gap: MIDNIGHT,
+      corner: MIDNIGHT,
+    });
   });
 });
 
@@ -75,7 +121,7 @@ describe('assets/adaptive-icon.png — Android adaptive foreground', () => {
   });
 
   it('is not blank', () => {
-    expect(i.count).toBeGreaterThan(150_000);
+    expect(i.count).toBeGreaterThan(40_000);
   });
 
   it('keeps every inked pixel inside the 72dp circular mask', () => {
@@ -96,6 +142,17 @@ describe('assets/adaptive-icon.png — Android adaptive foreground', () => {
     // An opaque foreground hides the `android.adaptiveIcon.backgroundColor` layer entirely.
     expect(minAlpha(img)).toBe(0);
   });
+
+  it('draws the cream and gold H with a transparent gap and corner', () => {
+    expect(sampleMark(img, MARK_SCALE.adaptive)).toEqual({
+      stem: CREAM,
+      archTop: CREAM,
+      post: GOLD,
+      door: GOLD,
+      gap: TRANSPARENT,
+      corner: TRANSPARENT,
+    });
+  });
 });
 
 describe('assets/splash.png — splash logo', () => {
@@ -107,7 +164,7 @@ describe('assets/splash.png — splash logo', () => {
   });
 
   it('is not the 1x1 transparent placeholder', () => {
-    expect(i.count).toBeGreaterThan(500_000);
+    expect(i.count).toBeGreaterThan(530_000);
   });
 
   it('fills 80-92% of its canvas', () => {
@@ -120,5 +177,16 @@ describe('assets/splash.png — splash logo', () => {
   it('is centred on the canvas', () => {
     expect(Math.abs(i.cx - img.width / 2)).toBeLessThanOrEqual(2);
     expect(Math.abs(i.cy - img.height / 2)).toBeLessThanOrEqual(2);
+  });
+
+  it('draws the cream and gold H with a transparent gap and corner', () => {
+    expect(sampleMark(img, MARK_SCALE.splash)).toEqual({
+      stem: CREAM,
+      archTop: CREAM,
+      post: GOLD,
+      door: GOLD,
+      gap: TRANSPARENT,
+      corner: TRANSPARENT,
+    });
   });
 });
