@@ -28,15 +28,23 @@ interface RouteStateLike {
   routes: readonly { name: string; state?: RouteStateLike }[];
 }
 
+function tabsStateOf(appStack: RouteStateLike | undefined): RouteStateLike | undefined {
+  return appStack?.routes.find((route) => route.name === '(tabs)')?.state;
+}
+
+/** Read on the `(app)` Stack: the name of the tab `(tabs)` shows. */
+export function focusedTabName(appStack: RouteStateLike | undefined): string | undefined {
+  const tabs = tabsStateOf(appStack);
+  return tabs?.routes[tabs.index ?? 0]?.name;
+}
+
 /** Read on the `(app)` Stack: the key of `tabName`'s own Stack while it holds a pushed screen and `(tabs)` sits on another tab. */
 export function backgroundTabPushedStackKey(
   appStack: RouteStateLike | undefined,
   tabName: string,
 ): string | undefined {
-  const tabs = appStack?.routes.find((route) => route.name === '(tabs)')?.state;
-  if (tabs === undefined) return undefined;
-  const tab = tabs.routes.find((route) => route.name === tabName);
-  if (tab === undefined || tab === tabs.routes[tabs.index ?? 0]) return undefined;
+  const tab = tabsStateOf(appStack)?.routes.find((route) => route.name === tabName);
+  if (tab === undefined || focusedTabName(appStack) === tabName) return undefined;
   return (tab.state?.routes.length ?? 0) > 1 ? tab.state?.key : undefined;
 }
 

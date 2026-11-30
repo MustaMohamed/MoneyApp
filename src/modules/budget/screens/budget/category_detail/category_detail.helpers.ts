@@ -328,17 +328,26 @@ export type CategorySpendingRead =
   | { status: 'error' }
   | { status: 'ready'; transactions: readonly Transaction[]; count: number };
 
-export interface CategorySpendingCardVM {
+export type CategorySpendingCardBody = 'loading' | 'error' | 'empty' | 'rows';
+
+interface CategorySpendingCardHead {
   title: string;
   totalLabel: string;
-  body: 'loading' | 'error' | 'empty' | 'rows';
-  /** The month's uncapped row count, set only on the `rows` body. */
-  count: number | undefined;
   showSeeAll: boolean;
-  rows: CategorySpendingRowVM[];
-  /** Set only on the `empty` body. */
-  emptyLine: string | undefined;
 }
+
+export type CategorySpendingCardVM = CategorySpendingCardHead &
+  (
+    | { body: 'loading' | 'error'; count?: never; rows: []; emptyLine?: never }
+    | { body: 'empty'; count?: never; rows: []; emptyLine: string }
+    | {
+        body: 'rows';
+        /** The month's uncapped row count. */
+        count: number;
+        rows: CategorySpendingRowVM[];
+        emptyLine?: never;
+      }
+  );
 
 interface CategorySpendingCardInput {
   category: Category;
@@ -372,17 +381,14 @@ export function buildCategorySpendingCard({
     return {
       ...card,
       body: read.status,
-      count: undefined,
       showSeeAll: read.status === 'error',
       rows: [],
-      emptyLine: undefined,
     };
   }
   if (read.transactions.length === 0) {
     return {
       ...card,
       body: 'empty',
-      count: undefined,
       showSeeAll: false,
       rows: [],
       emptyLine: Strings.budgetCategoryDetailSpendingEmpty(monthName),
@@ -397,7 +403,6 @@ export function buildCategorySpendingCard({
     rows: read.transactions.map((tx) =>
       categorySpendingRow(tx, accountsById.get(tx.account_id), category, monthBudgets, today),
     ),
-    emptyLine: undefined,
   };
 }
 

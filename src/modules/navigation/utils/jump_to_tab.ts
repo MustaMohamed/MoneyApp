@@ -5,7 +5,7 @@ import {
   StackActions,
 } from 'expo-router/react-navigation';
 
-import { backgroundTabPushedStackKey } from '../domain/stacked_route';
+import { backgroundTabPushedStackKey, focusedTabName } from '../domain/stacked_route';
 
 type AppStackNavigation = Pick<NavigationProp<ReactNavigation.RootParamList>, 'dispatch'> & {
   getState: () => NavigationState | undefined;
@@ -32,8 +32,8 @@ export function jumpToTab(
   if (tabStack !== undefined) {
     appStack.dispatch({ ...StackActions.popToTop(), target: tabStack });
   }
-  const tabs = appStack.getState()?.routes.find((route) => route.name === '(tabs)')?.state;
-  const onAnotherTab = tabs !== undefined && tabs.routes[tabs.index ?? 0]?.name !== tabName;
+  const focusedTab = focusedTabName(appStack.getState());
+  const onAnotherTab = focusedTab !== undefined && focusedTab !== tabName;
   // From inside another tab's own Stack the `POP_TO` targets the tab navigator, which ignores it, so the tab switches first.
   if (appStack !== navigation && onAnotherTab) router.navigate(tabHref);
   // The second `dismissTo` pops the landed tab's own Stack, where the href only diverges once the first has run.

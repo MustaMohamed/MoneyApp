@@ -100,7 +100,17 @@ export function SectionHeader({ title, meta, count, action }: SectionHeaderProps
         {title}
       </Typography>
       {metaGroup !== null && link !== null ? (
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: Spacing.sm }}>
+        // A total too wide for the row drops See all under it, `Spacing.xs` down, the stacked title's gap.
+        <View
+          style={{
+            flexDirection: 'row',
+            flexWrap: 'wrap',
+            flexShrink: 1,
+            alignItems: 'center',
+            columnGap: Spacing.sm,
+            rowGap: Spacing.xs,
+          }}
+        >
           {metaGroup}
           {link}
         </View>

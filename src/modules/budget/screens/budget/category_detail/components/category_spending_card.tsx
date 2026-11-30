@@ -42,18 +42,18 @@ export function CategorySpendingCard({
         title={card.title}
         meta={card.totalLabel}
         count={card.count}
-        {...(card.showSeeAll
-          ? {
-              action: {
+        action={
+          card.showSeeAll
+            ? {
                 label: Strings.budgetCategoryDetailSpendingSeeAll,
                 onPress: onSeeAll,
                 hitSlop: resolveCategorySpendingSeeAllHitSlop(
                   fontScale,
                   card.body === 'error' ? 'error' : 'rows',
                 ),
-              },
-            }
-          : {})}
+              }
+            : undefined
+        }
       />
       <DetailRowsCard testID={BUDGET_CATEGORY_DETAIL_SPENDING_CARD_TEST_ID}>
         {card.body === 'loading' ? (

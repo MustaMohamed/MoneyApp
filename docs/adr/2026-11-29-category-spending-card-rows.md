@@ -110,11 +110,15 @@ replaces any account seed the account detail left. The Transactions screen's fil
 that screen, and the last opener that seeds them owns them (invariant 9); how the tab reads and
 resets them does not change. It then calls `jumpToTab`, which walks `getParent` from the category
 detail's own navigator, the budget tab's Stack, up to the `(app)` Stack, the first whose state holds
-`(tabs)`, so a detail pushed on the Transactions tab's Stack pops before the landing.
+`(tabs)`, so a detail pushed on the Transactions tab's Stack pops before the landing. When that
+walk climbed and `(tabs)` shows another tab, `jumpToTab` calls `router.navigate` on the tab's href
+before both `dismissTo` calls, since the tab navigator drops the `POP_TO` they dispatch from inside
+another tab's own Stack.
 
 The header carries the total, the pill and See all in one right-hand row, `Spacing.sm` apart, which
-drops under the title as one piece at large font. See all's slop takes the whole margin above the
-header on one row, half of `Spacing.xs` once stacked, and below half the gap to the first row, or
+drops under the title as one piece at large font; a total too wide for that row wraps See all under
+it, `Spacing.xs` down. See all's slop takes the whole margin above the
+header on one row, half of `Spacing.xs` once stacked, the gap above a wrapped See all too, and below half the gap to the first row, or
 the whole gap to the alert, which takes no touch, reaching 44 dp at font scale 1.0 and 2.0.
 
 ## Out of scope
