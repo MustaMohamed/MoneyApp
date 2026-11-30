@@ -243,7 +243,7 @@ export const Size = {
   listRowHeight: ms(58),
   budgetNamedRowHeight: ms(44),
   budgetColdContentHeight: ms(320),
-  budgetCopyPreviewRowHeight: ms(54),
+  budgetCopyPreviewRowHeight: ms(48),
   statusRailMinHeight: ms(64),
   plansEmptyMinHeight: ms(300),
   plansEmptyIcon: ms(72),

@@ -69,6 +69,9 @@ describe('useBudgetState', () => {
     expect(useBudgetState.getState().copySourceMonth).toBe('2026-05');
 
     useBudgetState.getState().closeCopy();
+    expect(useBudgetState.getState().copySourceMonth).toBe('2026-05');
+
+    useBudgetState.getState().resetCopy();
     expect(useBudgetState.getState().copySourceMonth).toBe('2026-07');
   });
 
@@ -91,15 +94,56 @@ describe('useBudgetState', () => {
     expect(useBudgetState.getState().copySelectedBudgetIds).toEqual([]);
   });
 
-  it('closes copy sheet and clears copy selection', () => {
+  it('closes the copy sheet and keeps its selection and source month until the reset', () => {
+    useBudgetState.getState().setSelectedMonth('2026-08');
     useBudgetState.getState().openCopy(['budget-food']);
-    useBudgetState.getState().setCopyBusy(true);
-    useBudgetState.getState().setCopyError(true);
+    useBudgetState.getState().setCopySourceMonth('2026-04');
     useBudgetState.getState().closeCopy();
     const s = useBudgetState.getState();
     expect(s.copySheetVisible).toBe(false);
+    expect(s.copySelectedBudgetIds).toEqual(['budget-food']);
+    expect(s.copySourceMonth).toBe('2026-04');
+  });
+
+  it('resets the copy selection, source month, busy and error once the sheet is closed', () => {
+    useBudgetState.getState().setSelectedMonth('2026-08');
+    useBudgetState.getState().openCopy(['budget-food']);
+    useBudgetState.getState().setCopySourceMonth('2026-04');
+    useBudgetState.getState().setCopyBusy(true);
+    useBudgetState.getState().setCopyError(true);
+    useBudgetState.getState().closeCopy();
+    useBudgetState.getState().resetCopy();
+    const s = useBudgetState.getState();
+    expect(s.copySheetVisible).toBe(false);
     expect(s.copySelectedBudgetIds).toEqual([]);
+    expect(s.copySourceMonth).toBe('2026-07');
     expect(s.copyBusy).toBe(false);
     expect(s.copyError).toBe(false);
+  });
+
+  it('starts an open after a close that never completed on the previous month, idle', () => {
+    useBudgetState.getState().setSelectedMonth('2026-08');
+    useBudgetState.getState().openCopy(['budget-food']);
+    useBudgetState.getState().setCopySourceMonth('2026-04');
+    useBudgetState.getState().setCopyBusy(true);
+    useBudgetState.getState().setCopyError(true);
+    useBudgetState.getState().closeCopy();
+    useBudgetState.getState().openCopy();
+    const s = useBudgetState.getState();
+    expect(s.copySheetVisible).toBe(true);
+    expect(s.copySourceMonth).toBe('2026-07');
+    expect(s.copyBusy).toBe(false);
+    expect(s.copyError).toBe(false);
+  });
+
+  it('leaves the copy state alone when reset runs while the sheet is open', () => {
+    useBudgetState.getState().setSelectedMonth('2026-08');
+    useBudgetState.getState().openCopy(['budget-food']);
+    useBudgetState.getState().setCopySourceMonth('2026-04');
+    useBudgetState.getState().resetCopy();
+    const s = useBudgetState.getState();
+    expect(s.copySheetVisible).toBe(true);
+    expect(s.copySelectedBudgetIds).toEqual(['budget-food']);
+    expect(s.copySourceMonth).toBe('2026-04');
   });
 });

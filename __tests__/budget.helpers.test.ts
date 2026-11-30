@@ -1,4 +1,4 @@
-import { CategoryType } from '@/constants/enums';
+import { BudgetGroup, CategoryType } from '@/constants/enums';
 import { Strings } from '@/constants/strings';
 import { Colors } from '@/constants/theme';
 import type { Budget } from '@/modules/budget/entities/budget.entity';
@@ -249,6 +249,7 @@ describe('buildBudgetCopyRows', () => {
       categories,
       sourceMonth: '2026-06',
       targetMonth: '2026-07',
+      groupByCategoryId: {},
     });
 
     expect(vm).toEqual([
@@ -292,6 +293,7 @@ describe('buildBudgetCopyRows', () => {
         categories: [category('food', 'Food & Dining')],
         sourceMonth: '2026-06',
         targetMonth: '2026-07',
+        groupByCategoryId: {},
       }),
     ).toEqual([]);
   });
@@ -302,6 +304,7 @@ describe('buildBudgetCopyRows', () => {
       categories,
       sourceMonth: '2026-07',
       targetMonth: '2026-08',
+      groupByCategoryId: {},
     });
 
     expect(vm).toEqual([
@@ -315,6 +318,43 @@ describe('buildBudgetCopyRows', () => {
         amount: 4200,
         status: 'new',
       },
+    ]);
+  });
+
+  it("gives each row its category's group from the map, undefined for a category missing from it", () => {
+    const vm = buildBudgetCopyRows({
+      rows,
+      categories,
+      sourceMonth: '2026-06',
+      targetMonth: '2026-07',
+      groupByCategoryId: { food: BudgetGroup.Want },
+    });
+
+    expect(vm.map((r) => [r.id, r.group])).toEqual([
+      ['food-monthly-jun', BudgetGroup.Want],
+      ['food-trip-jun', BudgetGroup.Want],
+      ['car-fuel-jun', undefined],
+    ]);
+    expect(vm.every((r) => Object.hasOwn(r, 'group'))).toBe(true);
+  });
+
+  it('tags will-replace when the target name differs only by case or edge spaces', () => {
+    const vm = buildBudgetCopyRows({
+      rows: [
+        row('food', 3000, '2026-06', 'Monthly Food', 'food-monthly-jun'),
+        row('food', 3200, '2026-07', '  monthly FOOD ', 'food-monthly-jul'),
+        row('car', 1200, '2026-06', 'Fuel', 'car-fuel-jun'),
+        row('car', 1300, '2026-07', 'fuel', 'car-fuel-jul'),
+      ],
+      categories,
+      sourceMonth: '2026-06',
+      targetMonth: '2026-07',
+      groupByCategoryId: {},
+    });
+
+    expect(vm.map((r) => [r.id, r.status])).toEqual([
+      ['food-monthly-jun', 'will-replace'],
+      ['car-fuel-jun', 'will-replace'],
     ]);
   });
 });

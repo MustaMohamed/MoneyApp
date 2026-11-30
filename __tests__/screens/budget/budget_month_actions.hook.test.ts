@@ -1,6 +1,7 @@
 import { act, renderHook } from '@testing-library/react-native';
 
 import { BudgetGroup, CategoryType } from '@/constants/enums';
+import { Strings } from '@/constants/strings';
 import type { Budget } from '@/modules/budget/entities/budget.entity';
 import { useIncomeSheetState } from '@/modules/budget/screens/budget/components/income_sheet.state';
 import {
@@ -9,6 +10,11 @@ import {
 } from '@/modules/budget/screens/budget/components/set_budget_sheet.state';
 import type { Category } from '@/modules/categories/entities/category.entity';
 import { attachMockSelectorStore } from '@/test_helpers/mock_zustand_selectors';
+
+const mockToast = { show: jest.fn() };
+jest.mock('@/components/ui/toast', () => ({
+  useToast: () => ({ toast: mockToast, isToastVisible: false }),
+}));
 
 jest.mock('zustand/react/shallow', () => ({ useShallow: (sel: any) => sel }));
 
@@ -29,7 +35,7 @@ import { useBudget } from '@/modules/budget/screens/budget/budget.hook';
 
 const NOW = '2026-07-01T00:00:00.000Z';
 
-function category(id: string, name: string, budgetGroup: BudgetGroup): Category {
+function category(id: string, name: string, budgetGroup: BudgetGroup | null): Category {
   return {
     id,
     name,
@@ -82,6 +88,7 @@ let setCopySourceMonthMock: jest.Mock;
 let setCopySelectedBudgetIdsMock: jest.Mock;
 let clearCopySelectionMock: jest.Mock;
 let openCopyMock: jest.Mock;
+let copySourceMonthState = '2026-06';
 let closeCopyMock: jest.Mock;
 let loadCopyPreviewMock: jest.Mock;
 let copyBudgetsToMonthMock: jest.Mock;
@@ -110,6 +117,8 @@ function setupStores(
     copyPreviewLoaded?: boolean;
     copyPreviewError?: boolean;
     incomeSuggestion?: number | null;
+    categories?: Category[];
+    rows?: Budget[];
   } = {},
 ) {
   loadBudgetMock = jest.fn().mockResolvedValue(undefined);
@@ -122,6 +131,7 @@ function setupStores(
   setCopySelectedBudgetIdsMock = jest.fn();
   clearCopySelectionMock = jest.fn();
   openCopyMock = jest.fn();
+  copySourceMonthState = '2026-06';
   closeCopyMock = jest.fn();
   loadCopyPreviewMock = jest.fn().mockResolvedValue(undefined);
   setLensTabMock = jest.fn();
@@ -132,12 +142,12 @@ function setupStores(
   setCopyErrorMock = jest.fn();
 
   attachMockSelectorStore(useCategoryStore as jest.Mock, () => ({
-    categories,
+    categories: options.categories ?? categories,
     hasLoaded: options.categoriesLoaded ?? true,
     loadCategories: loadCategoriesMock,
   }));
   attachMockSelectorStore(useBudgetStore as jest.Mock, () => ({
-    rows: budgetRows,
+    rows: options.rows ?? budgetRows,
     spendByMonth: { food: { '2026-07': 1200 } },
     spendByBudgetId: { 'budget-food-jul': 900, 'budget-trip-food-jul': 300 },
     spendingPlans: [],
@@ -147,7 +157,7 @@ function setupStores(
     expectedIncome,
     incomeSuggestion: options.incomeSuggestion ?? null,
     budgetGroupByCategoryId: groupMap,
-    copyPreviewRows: budgetRows,
+    copyPreviewRows: options.rows ?? budgetRows,
     copyPreviewSourceMonth: '2026-06',
     copyPreviewTargetMonth: selectedMonth,
     copyPreviewLoaded: options.copyPreviewLoaded ?? true,
@@ -162,7 +172,7 @@ function setupStores(
   }));
   attachMockSelectorStore(useBudgetState as jest.Mock, () => ({
     selectedMonth,
-    copySourceMonth: '2026-06',
+    copySourceMonth: copySourceMonthState,
     lensTab: 'categories',
     copySheetVisible: options.copySheetVisible ?? false,
     copySelectedBudgetIds: ['budget-food-jun'],
@@ -194,6 +204,7 @@ function setupStores(
 beforeEach(() => {
   useIncomeSheetState.getState().reset();
   useSetBudgetSheetState.getState().reset();
+  mockToast.show.mockClear();
   setupStores();
 });
 
@@ -361,7 +372,11 @@ describe('useBudget month actions', () => {
     ]);
   });
 
-  it('opens copy with cleared selection and requests the targeted preview', async () => {
+  it('opens copy with cleared selection and requests the preview for the source month the open set', async () => {
+    copySourceMonthState = '2026-04';
+    openCopyMock.mockImplementation(() => {
+      copySourceMonthState = '2026-06';
+    });
     const { result } = await renderHook(() => useBudget());
 
     await act(() => result.current.openCopy());
@@ -369,6 +384,7 @@ describe('useBudget month actions', () => {
     expect(clearCopySelectionMock).toHaveBeenCalledTimes(1);
     expect(openCopyMock).toHaveBeenCalledWith();
     expect(loadCopyPreviewMock).toHaveBeenCalledWith('2026-06', '2026-07');
+    expect(loadCopyPreviewMock).not.toHaveBeenCalledWith('2026-04', '2026-07');
   });
 
   it('copies selected source-month budgets into the selected month', async () => {
@@ -380,6 +396,49 @@ describe('useBudget month actions', () => {
 
     expect(copyBudgetsToMonthMock).toHaveBeenCalledWith('2026-06', '2026-07', ['budget-food-jun']);
     expect(closeCopyMock).toHaveBeenCalledTimes(1);
+  });
+
+  it('toasts the count of budgets copied after a successful copy (MA-297)', async () => {
+    const { result } = await renderHook(() => useBudget());
+
+    await act(async () => {
+      await result.current.copySelectedBudgets(['budget-food-jun']);
+    });
+
+    expect(mockToast.show).toHaveBeenCalledTimes(1);
+    expect(mockToast.show).toHaveBeenCalledWith(
+      expect.objectContaining({ label: Strings.budgetCopiedToast(1) }),
+    );
+
+    mockToast.show.mockClear();
+    await act(async () => {
+      await result.current.copySelectedBudgets(['budget-food-jun', 'budget-car-jun']);
+    });
+
+    expect(mockToast.show).toHaveBeenCalledTimes(1);
+    expect(mockToast.show).toHaveBeenCalledWith(
+      expect.objectContaining({ label: Strings.budgetCopiedToast(2) }),
+    );
+    expect(Strings.budgetCopiedToast(2)).not.toBe(Strings.budgetCopiedToast(1));
+  });
+
+  it("gives each copy row its category's own group, undefined for an ungrouped category (MA-297)", async () => {
+    setupStores('2026-07', 10000, { car: BudgetGroup.Need }, undefined, {
+      categories: [...categories, category('gifts', 'Gifts', null)],
+      rows: [...budgetRows, budget('budget-gifts-jun', 'gifts', 'Gifts', 500, '2026-06')],
+    });
+    const { result } = await renderHook(() => useBudget());
+
+    const groupById = Object.fromEntries(
+      result.current.state.copyRows.map((row) => [row.id, row.group]),
+    );
+    expect(groupById).toEqual({
+      'budget-food-jun': BudgetGroup.Need,
+      'budget-car-jun': BudgetGroup.Want,
+      'budget-gifts-jun': undefined,
+    });
+    expect(Object.keys(groupById)).toContain('budget-gifts-jun');
+    expect(result.current.state.copyRows.every((row) => Object.hasOwn(row, 'group'))).toBe(true);
   });
 
   it('changes source month by clearing selection and requesting only the new preview', async () => {
@@ -435,6 +494,7 @@ describe('useBudget month actions', () => {
     expect(setCopyErrorMock).toHaveBeenLastCalledWith(true);
     expect(setCopyBusyMock).toHaveBeenLastCalledWith(false);
     expect(closeCopyMock).not.toHaveBeenCalled();
+    expect(mockToast.show).not.toHaveBeenCalled();
   });
 
   it('closes once after committed copy even when its snapshot reload records a read failure', async () => {
@@ -447,6 +507,9 @@ describe('useBudget month actions', () => {
 
     expect(copyBudgetsToMonthMock).toHaveBeenCalledTimes(1);
     expect(closeCopyMock).toHaveBeenCalledTimes(1);
+    expect(mockToast.show).toHaveBeenCalledWith(
+      expect.objectContaining({ label: Strings.budgetCopiedToast(1) }),
+    );
   });
 
   it('removes a budget from the selected month', async () => {

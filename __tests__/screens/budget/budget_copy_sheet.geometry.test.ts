@@ -1,54 +1,48 @@
-import { StyleSheet } from 'react-native';
-
-import { Size, Spacing, Type, lineHeightFor } from '@/constants/theme';
 import {
-  resolveBudgetCopyPreviewRowGeometry,
-  resolveBudgetCopySourceRowLayout,
-} from '@/modules/budget/screens/budget/components/budget_copy_sheet.helpers';
+  STATUS_BADGE_XS_LABEL_FONT_SIZE,
+  STATUS_BADGE_XS_PADDING_VERTICAL,
+} from '@/components/ui/status_badge';
+import { resolveRowStacking, scaledLineHeight } from '@/components/ui/text_scale.geometry';
+import { Size, Spacing, Type, lineHeightFor } from '@/constants/theme';
+import { resolveBudgetCopyPreviewRowGeometry } from '@/modules/budget/screens/budget/components/budget_copy_sheet.helpers';
 
-// A one-line loaded row: its padding, name and category lines at the OS scale, the category margin, the border.
-function oneLineRowHeight(fontScale: number): number {
-  return (
+// C3 `.bg-row.sm`: padding, the line boxes of the app-scaled name and caption, the caption margin; stacked, the xs tag and its gap join under the name.
+function copyRowHeight(fontScale: number): number {
+  const lines =
     2 * Spacing.xs +
-    fontScale * (lineHeightFor(Type.body) + lineHeightFor(Type.micro)) +
-    Spacing.xxxs +
-    2 * StyleSheet.hairlineWidth
+    scaledLineHeight(Type.bodyStrong, fontScale) +
+    scaledLineHeight(Type.micro, fontScale) +
+    Spacing.xxxs;
+  if (resolveRowStacking(fontScale) !== 'stacked') return lines;
+  return (
+    lines +
+    fontScale * lineHeightFor(STATUS_BADGE_XS_LABEL_FONT_SIZE) +
+    2 * STATUS_BADGE_XS_PADDING_VERTICAL +
+    Spacing.xxs
   );
 }
 
 describe('resolveBudgetCopyPreviewRowGeometry', () => {
-  it.each([0.85, 1])('keeps the row at its token height at font scale %s', (fontScale) => {
-    expect(resolveBudgetCopyPreviewRowGeometry(fontScale)).toEqual({
+  it('keeps the row at its token height at font scale 0.85', () => {
+    expect(resolveBudgetCopyPreviewRowGeometry(0.85)).toEqual({
       minHeight: Size.budgetCopyPreviewRowHeight,
     });
   });
 
-  it.each([2, 3])('stands as tall as a one-line loaded row at font scale %s', (fontScale) => {
-    const { minHeight } = resolveBudgetCopyPreviewRowGeometry(fontScale);
+  it('stands at the C3 row sum at font scale 1, the floor never lifting it', () => {
+    const { minHeight } = resolveBudgetCopyPreviewRowGeometry(1);
 
-    expect(minHeight).toBeCloseTo(oneLineRowHeight(fontScale), 10);
-    expect(minHeight).toBeGreaterThan(Size.budgetCopyPreviewRowHeight);
+    expect(minHeight).toBeCloseTo(copyRowHeight(1), 10);
+    expect(Size.budgetCopyPreviewRowHeight).toBeLessThanOrEqual(copyRowHeight(1));
   });
-});
 
-describe('resolveBudgetCopySourceRowLayout', () => {
-  it.each([0.85, 1])(
-    'keeps the pill and the target month on one line at font scale %s',
+  it.each([2, 3])(
+    'adds the stacked tag and its gap to the scaled lines at font scale %s',
     (fontScale) => {
-      expect(resolveBudgetCopySourceRowLayout(fontScale)).toStrictEqual({
-        row: { flexDirection: 'row', alignItems: 'center' },
-        filter: { flex: 1 },
-      });
-    },
-  );
+      const { minHeight } = resolveBudgetCopyPreviewRowGeometry(fontScale);
 
-  it.each([1.15, 2, 3])(
-    'stacks the target month under a pill with no flex at font scale %s',
-    (fontScale) => {
-      expect(resolveBudgetCopySourceRowLayout(fontScale)).toStrictEqual({
-        row: { flexDirection: 'column', alignItems: 'stretch' },
-        filter: undefined,
-      });
+      expect(minHeight).toBeCloseTo(copyRowHeight(fontScale), 10);
+      expect(minHeight).toBeGreaterThan(Size.budgetCopyPreviewRowHeight);
     },
   );
 });

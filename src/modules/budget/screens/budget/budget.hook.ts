@@ -2,7 +2,9 @@ import { useFocusEffect, useRouter } from 'expo-router';
 import { useCallback, useEffect, useMemo } from 'react';
 import { useShallow } from 'zustand/react/shallow';
 
+import { useToast } from '@/components/ui/toast';
 import { BudgetGroup, CategoryType } from '@/constants/enums';
+import { Strings } from '@/constants/strings';
 import type {
   Budget,
   BudgetMonthGroupMap,
@@ -62,6 +64,7 @@ function openEditPlan(planId: string): void {
 
 export function useBudget() {
   const router = useRouter();
+  const { toast } = useToast();
 
   const { categories, categoriesLoaded, categoryLoadError } = useCategoryStore(
     useShallow((s) => ({
@@ -150,6 +153,7 @@ export function useBudget() {
   const setCopySourceMonthState = useBudgetState.getState().setCopySourceMonth;
   const openCopyState = useBudgetState.getState().openCopy;
   const closeCopy = useBudgetState.getState().closeCopy;
+  const resetCopy = useBudgetState.getState().resetCopy;
   const setCopySelectedBudgetIds = useBudgetState.getState().setCopySelectedBudgetIds;
   const toggleCopyBudgetId = useBudgetState.getState().toggleCopyBudgetId;
   const clearCopySelection = useBudgetState.getState().clearCopySelection;
@@ -300,6 +304,11 @@ export function useBudget() {
     [activeBudgetGroupByCategoryId, budgetableCategories, hasConfiguredIncome],
   );
 
+  const copyGroupByCategoryId = useMemo(
+    () => resolveBudgetRuleGroups(budgetableCategories, EMPTY_BUDGET_GROUP_MAP, false),
+    [budgetableCategories],
+  );
+
   const hasMatchingCopyPreview =
     copyPreviewLoaded &&
     copyPreviewSourceMonth === copySourceMonth &&
@@ -311,8 +320,16 @@ export function useBudget() {
         categories,
         sourceMonth: copySourceMonth,
         targetMonth: selectedMonth,
+        groupByCategoryId: copyGroupByCategoryId,
       }),
-    [categories, copyPreviewRows, copySourceMonth, hasMatchingCopyPreview, selectedMonth],
+    [
+      categories,
+      copyGroupByCategoryId,
+      copyPreviewRows,
+      copySourceMonth,
+      hasMatchingCopyPreview,
+      selectedMonth,
+    ],
   );
   const copyPreviewMatchesSelection =
     copyPreviewSourceMonth === copySourceMonth && copyPreviewTargetMonth === selectedMonth;
@@ -366,8 +383,8 @@ export function useBudget() {
   const openCopy = useCallback(() => {
     clearCopySelection();
     openCopyState();
-    void loadCopyPreview(copySourceMonth, selectedMonth);
-  }, [clearCopySelection, copySourceMonth, loadCopyPreview, openCopyState, selectedMonth]);
+    void loadCopyPreview(useBudgetState.getState().copySourceMonth, selectedMonth);
+  }, [clearCopySelection, loadCopyPreview, openCopyState, selectedMonth]);
 
   const setCopySourceMonth = useCallback(
     (month: string) => {
@@ -391,6 +408,7 @@ export function useBudget() {
       try {
         await copyBudgetsToMonth(copySourceMonth, selectedMonth, budgetIds);
         closeCopy();
+        toast.show({ label: Strings.budgetCopiedToast(budgetIds.length), variant: 'success' });
       } catch {
         setCopyError(true);
       } finally {
@@ -405,6 +423,7 @@ export function useBudget() {
       selectedMonth,
       setCopyBusy,
       setCopyError,
+      toast,
     ],
   );
 
@@ -535,6 +554,7 @@ export function useBudget() {
     setSelectedMonth,
     openCopy,
     closeCopy,
+    resetCopy,
     toggleCopyBudgetId,
     selectAllCopyBudgets,
     clearCopySelection,
