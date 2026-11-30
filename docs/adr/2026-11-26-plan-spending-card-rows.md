@@ -2,7 +2,8 @@
 
 - **Date:** 2026-11-26
 - **Status:** accepted
-- **Ticket:** MA-305 (part of #935), plan step 7
+- **Ticket:** MA-305 (part of #935), plan step 7; MA-336, plan step 6, for the three-row cap and
+  its See all and Show less (§2, §3)
 - **Decided by:** the ticket's Acceptance, Rules, Copy and Decisions (2026-11-21, 2026-11-27).
   Composes with `docs/adr/2026-09-24-reporting-sign-fragment.md`,
   `docs/adr/2026-11-25-plan-detail-hero.md` and
@@ -25,15 +26,20 @@ a user who calls it a refund will not find it on the card. Transfers never match
 ## 2. Order and count
 
 Rows run newest first, in the transactions list's order: `transaction_date`, `transaction_time`,
-`created_at`, then `id`, each descending. The card lists every row, with no cap and no paging
-(2026-11-27 seam); the three-row cap and its See all and Show less are MA-336.
+`created_at`, then `id`, each descending. At rest the card lists the three newest. With more than
+three, See all in the header expands the card in place to every row, and Show less collapses it
+back to the three newest; with three or fewer it lists every row and shows neither (MA-336). There
+is no paging. The expanded flag is the screen's own view state in `spending_plan_detail.state.ts`,
+keyed by the screen's owner: a reload of the same plan, such as Back from a row's transaction
+detail, keeps it, and a load of another plan starts collapsed.
 
 ## 3. The header total
 
 The header total is the hero's own `spent`, formatted in EGP, and never a sum of the rows.
 `getSpendingPlanSpend` floors each category at 0, so a category whose card credits outweigh its
 expenses adds 0 to Spent while its rows still sum below 0. A row sum would then disagree with the
-hero. The count beside it is the number of rows listed.
+hero. The count beside it is every row the plan counts (§1), collapsed or expanded, as frame D2
+draws `5` over three rows; it is not the number of rows listed.
 
 ## 4. Row anatomy
 
