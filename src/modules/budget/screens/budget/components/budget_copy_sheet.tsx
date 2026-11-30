@@ -31,7 +31,6 @@ import {
   lineHeightFor,
 } from '@/constants/theme';
 import type { BudgetCopyRowVM } from '@/modules/budget/screens/budget/budget.helpers';
-import { formatAmount } from '@/utils/format_amount';
 import { formatShortMonthYear } from '@/utils/format_date';
 import { ms } from '@/utils/responsive';
 import { fullMonthName } from '@/utils/year_month';
@@ -280,7 +279,7 @@ export function BudgetCopySheet({
                       </Text>
                     </View>
                     <View style={styles.amount}>
-                      <Text style={styles.rowAmount}>{formatAmount(row.amount)}</Text>
+                      <Text style={styles.rowAmount}>{presentation.amountText}</Text>
                       <Text style={styles.rowAmountCode}>{presentation.amountCode}</Text>
                     </View>
                   </PressableFeedback>

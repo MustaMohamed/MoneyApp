@@ -4,7 +4,6 @@ import {
   STATUS_BADGE_XS_PADDING_VERTICAL,
 } from '@/components/ui/status_badge';
 import { resolveRowStacking } from '@/components/ui/text_scale.geometry';
-import { CURRENCY_CONFIG } from '@/constants/currency';
 import { Currency } from '@/constants/enums';
 import { Strings } from '@/constants/strings';
 import {
@@ -23,6 +22,7 @@ import type { BudgetCopyRowVM } from '@/modules/budget/screens/budget/budget.hel
 import { resolveBudgetGroupRowValue } from '@/modules/budget/screens/budget/components/set_budget_sheet.helpers';
 import { resolveCategoryTileColors } from '@/modules/budget/screens/budget/spending_plans.helpers';
 import { sameBudgetName } from '@/modules/budget/utils/budget_name';
+import { formatCurrencyParts } from '@/utils/format_amount';
 import { toIconName } from '@/utils/icon_name_guard';
 
 // C3 `.bg-row.sm`: the height sum below and the sheet's row styles read these terms.
@@ -69,11 +69,13 @@ export interface BudgetCopyRowPresentation {
   tileFill: string;
   glyphColor: string;
   glyphName: ReturnType<typeof toIconName>;
+  amountText: string;
   amountCode: string;
 }
 
 export function resolveBudgetCopyRowPresentation(row: BudgetCopyRowVM): BudgetCopyRowPresentation {
   const group = resolveBudgetGroupRowValue(row.group);
+  const amount = formatCurrencyParts(row.amount, Currency.EGP);
   return {
     caption: sameBudgetName(row.name, row.categoryName)
       ? group
@@ -85,7 +87,8 @@ export function resolveBudgetCopyRowPresentation(row: BudgetCopyRowVM): BudgetCo
     },
     ...resolveCategoryTileColors(row.color),
     glyphName: toIconName(row.icon, 'tag-outline'),
-    amountCode: CURRENCY_CONFIG[Currency.EGP].code,
+    amountText: amount.value,
+    amountCode: amount.code,
   };
 }
 
