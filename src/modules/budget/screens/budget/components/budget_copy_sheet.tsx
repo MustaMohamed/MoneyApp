@@ -193,7 +193,7 @@ export function BudgetCopySheet({
         ) : rows.length > 0 && !previewError ? (
           <>
             <View style={[styles.selectionRow, { flexWrap: stacked ? 'wrap' : 'nowrap' }]}>
-              <Text style={styles.selectionText} numberOfLines={lines}>
+              <Text style={styles.selectionText}>
                 {Strings.budgetCopySelection(
                   selectedCount,
                   rows.length,
