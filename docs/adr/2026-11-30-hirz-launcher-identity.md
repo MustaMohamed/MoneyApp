@@ -4,7 +4,7 @@
 - **Status:** accepted
 - **Ticket:** MA-342 (part of #1026), plan step 4
 - **Decided by:** the ticket's Rules lines of 2026-11-30 and the approved sheet in `~/.ship/MoneyApp/canvas-brand/` (`HirzInApp.html`, `hirz-mark.svg`).
-- **Applies to:** `app.json` (`expo.name`, `expo.android.adaptiveIcon`, the `expo-splash-screen` plugin), `assets/icon.png`, `assets/adaptive-icon.png`, `assets/splash.png` and their masters in `docs/brand/`.
+- **Applies to:** `app.json` (`expo.name`, `expo.android.adaptiveIcon`), `assets/icon.png`, `assets/adaptive-icon.png`, `assets/splash.png` and their masters in `docs/brand/`.
 
 ## 1. What changes
 
@@ -27,7 +27,7 @@ Each master in `docs/brand/` is a 1024 square holding the four elements of `hirz
 | `hirz-adaptive.svg` | none | 11.4927 | the same 40% of the 72 dp visible area of the 108 dp canvas; ink inside the 66 dp safe zone |
 | `hirz-splash.svg` | none | 40.8 | ink width 82% of the canvas, inside the splash check's 80 to 92% band |
 
-`docs/brand/hirz-icon.png` is the verified raster of `hirz-icon.svg`; `assets/icon.png` is a byte copy of it, and `__tests__/app_icon_assets.test.ts` compares the two. If the H should read larger on a device, only the scale in the icon and adaptive masters and their renders change.
+`docs/brand/hirz-icon.png` is the verified raster of `hirz-icon.svg`; `assets/icon.png` is a byte copy of it, and `__tests__/app_icon_assets.test.ts` compares the two. If the H should read larger on a device, only the scale in the icon and adaptive masters, their renders and `MARK_SCALE` in `__tests__/app_icon_assets.test.ts` change.
 
 ## 4. The renderer stays outside the project
 
