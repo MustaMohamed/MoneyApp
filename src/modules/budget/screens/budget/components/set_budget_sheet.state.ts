@@ -5,6 +5,7 @@ import { useBudgetState } from '@/modules/budget/screens/budget/budget.state';
 import { createMoneyAppSelectors } from '@/utils/zustand_selectors';
 
 export const BUDGET_TAB_SHEET_OWNER = 'budget-tab';
+export const BUDGET_CATEGORY_DETAIL_SHEET_OWNER = 'budget-category-detail';
 
 type SetBudgetSaveOutcome = 'added' | 'updated';
 
@@ -141,7 +142,7 @@ export function openSetBudgetAdd(owner: string): void {
 export function openSetBudgetAddWithContext(
   owner: string,
   categoryId: string | undefined,
-  group: BudgetGroup,
+  group?: BudgetGroup,
 ): void {
   useSetBudgetSheetState.getState().openFor(owner);
   useBudgetState.getState().openAddWithContext(categoryId, group);

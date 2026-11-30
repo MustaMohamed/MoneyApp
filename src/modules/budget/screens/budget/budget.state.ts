@@ -34,7 +34,7 @@ interface BudgetStateShape {
 
 type BudgetState = BudgetStateShape & {
   openAdd: () => void;
-  openAddWithContext: (categoryId: string | undefined, group: BudgetGroup) => void;
+  openAddWithContext: (categoryId: string | undefined, group?: BudgetGroup) => void;
   openEdit: (budgetId: string) => void;
   close: () => void;
   openAddPlan: (owner: SpendingPlanSheetOwner) => void;

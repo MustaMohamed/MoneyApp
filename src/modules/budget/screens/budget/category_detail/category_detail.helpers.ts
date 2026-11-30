@@ -1,6 +1,7 @@
 import type { DetailHeroBadge, DetailHeroModel } from '@/components/ui/detail_hero';
 import type { DetailLoadErrorCopy } from '@/components/ui/detail_load_error.helpers';
 import { DETAIL_HERO_BADGE_COLORS } from '@/components/ui/hero_gradient_badge';
+import type { SwipeAction } from '@/components/ui/swipeable_row';
 import { CURRENCY_CONFIG } from '@/constants/currency';
 import { type BudgetGroup, Currency } from '@/constants/enums';
 import { Strings } from '@/constants/strings';
@@ -15,6 +16,7 @@ import {
   getBudgetsForCategoryMonth,
   remainingLabel,
 } from '@/modules/budget/screens/budget/budget.helpers';
+import type { BudgetEditTargetVM } from '@/modules/budget/screens/budget/budget.hook';
 import type {
   BudgetHealth,
   NamedBudgetVM,
@@ -268,6 +270,62 @@ export function buildCategoryBudgetsCard({
         ? Strings.budgetCategoryDetailNoBudgets(fullMonthName(month))
         : undefined,
   };
+}
+
+interface CategoryBudgetEditTargetInput {
+  category: Category;
+  budgets: Budget[];
+  spendByMonth: Record<string, Record<string, number>>;
+  spendByBudgetId: Record<string, number>;
+  /** The selected month, `YYYY-MM`. */
+  month: string;
+  budgetId: string | undefined;
+  group: BudgetGroup | undefined;
+}
+
+export function buildCategoryBudgetEditTarget({
+  category,
+  budgets,
+  spendByMonth,
+  spendByBudgetId,
+  month,
+  budgetId,
+  group,
+}: CategoryBudgetEditTargetInput): BudgetEditTargetVM | undefined {
+  if (budgetId === undefined) return undefined;
+  const row = buildCategoryBudgetRows({
+    categories: [category],
+    budgets,
+    spendByMonth,
+    spendByBudgetId,
+    yearMonth: month,
+  }).rows.at(0);
+  const budget = row?.budgets.find((candidate) => candidate.id === budgetId);
+  if (!row || !budget) return undefined;
+  return {
+    ...budget,
+    limit: budget.planned,
+    categoryId: row.categoryId,
+    categoryName: row.name,
+    categoryGroup: group ?? null,
+    icon: row.icon,
+    color: row.color,
+  };
+}
+
+export function buildCategoryBudgetRowActions(
+  budgetId: string,
+  onEdit: (budgetId: string) => void,
+): SwipeAction[] {
+  return [
+    {
+      key: 'edit',
+      label: Strings.swipeEdit,
+      icon: 'pencil-outline',
+      variant: 'neutral',
+      onPress: () => onEdit(budgetId),
+    },
+  ];
 }
 
 function toUnassignedRow(category: Category, spend: number): CategoryUnassignedRowVM {

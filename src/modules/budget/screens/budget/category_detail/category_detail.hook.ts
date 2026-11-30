@@ -1,14 +1,16 @@
 import { useFocusEffect, useLocalSearchParams, useNavigation, useRouter } from 'expo-router';
-import { useCallback, useEffect, useMemo } from 'react';
+import { useCallback, useEffect, useId, useMemo } from 'react';
 import { useShallow } from 'zustand/react/shallow';
 
 import type { DetailHeroModel } from '@/components/ui/detail_hero';
+import { CategoryType } from '@/constants/enums';
 import { useAccountStore } from '@/modules/accounts/store/account.store';
 import {
   getTransactionAccountIds,
   lookupLeavesUnresolved,
 } from '@/modules/accounts/store/account_lookup.helpers';
 import { useAccountsById } from '@/modules/accounts/store/use_accounts_by_id.hook';
+import type { BudgetMonthGroupMap } from '@/modules/budget/entities/budget.entity';
 import { lastMonths } from '@/modules/budget/repositories/budget.repository';
 import {
   type CategoryMonthVM,
@@ -16,14 +18,18 @@ import {
   computeStatus,
   resolveLimitForMonth,
 } from '@/modules/budget/screens/budget/budget.helpers';
+import type { BudgetEditTargetVM } from '@/modules/budget/screens/budget/budget.hook';
+import { useBudgetState } from '@/modules/budget/screens/budget/budget.state';
 import {
   hasBudgetRuleIncome,
   resolveBudgetRuleGroup,
+  resolveBudgetRuleGroups,
 } from '@/modules/budget/screens/budget/budget_buckets.helpers';
 import {
   type CategoryBudgetsCardVM,
   type CategorySpendingCardVM,
   type CategorySpendingRead,
+  buildCategoryBudgetEditTarget,
   buildCategoryBudgetsCard,
   buildCategoryDetailHero,
   buildCategorySpendingCard,
@@ -35,6 +41,11 @@ import {
   categorySpendingKey,
   useCategorySpendingStore,
 } from '@/modules/budget/screens/budget/category_detail/category_detail.store';
+import {
+  BUDGET_CATEGORY_DETAIL_SHEET_OWNER,
+  openSetBudgetAddWithContext,
+  openSetBudgetEdit,
+} from '@/modules/budget/screens/budget/components/set_budget_sheet.state';
 import { useBudgetStore } from '@/modules/budget/store/budget.store';
 import { useCategoryStore } from '@/modules/categories/store/category.store';
 import { stackedTransactionDetailRoute } from '@/modules/navigation/domain/stacked_route';
@@ -42,9 +53,11 @@ import { jumpToTab } from '@/modules/navigation/utils/jump_to_tab';
 import { useTransactionStore } from '@/modules/transactions/store/transaction.store';
 import { useTransactionsScreenStore } from '@/modules/transactions/store/transactions.store';
 import { toLocalDateString } from '@/utils/format_date';
+import { closeAllRows } from '@/utils/swipeable_row_registry';
 import { useLocalToday } from '@/utils/use_local_today.hook';
 
 const HISTORY_MONTHS = 12;
+const EMPTY_BUDGET_GROUP_MAP: BudgetMonthGroupMap = {};
 
 export function useCategoryDetail() {
   const router = useRouter();
@@ -90,6 +103,8 @@ export function useCategoryDetail() {
     })),
   );
   const load = useBudgetStore.getState().load;
+  const sheetOwner = `${BUDGET_CATEGORY_DETAIL_SHEET_OWNER}:${useId()}`;
+  const targetBudgetId = useBudgetState.useState.targetBudgetId();
   const mutationVersion = useTransactionStore.useState.mutationVersion();
   const spendingKey = useCategorySpendingStore.useState.requestedKey();
   const spendingStatus = useCategorySpendingStore.useState.status();
@@ -111,6 +126,7 @@ export function useCategoryDetail() {
       void useCategorySpendingStore
         .getState()
         .ensure({ categoryId: id, yearMonth: focusMonth, mutationVersion });
+      return () => closeAllRows();
     }, [focusMonth, id, loadCategories, load, mutationVersion, setMonth]),
   );
   useEffect(() => () => useCategorySpendingStore.getState().reset(), []);
@@ -138,6 +154,11 @@ export function useCategoryDetail() {
     lookupError,
   });
   const spent = spendByMonth[id]?.[month] ?? 0;
+  const hasIncome = hasBudgetRuleIncome(expectedIncome);
+  const categoryGroup =
+    category === undefined
+      ? undefined
+      : resolveBudgetRuleGroup(category, budgetGroupByCategoryId, hasIncome);
 
   const results: CategoryMonthVM[] = useMemo(() => {
     if (!hasLoaded || !id) return [];
@@ -167,22 +188,9 @@ export function useCategoryDetail() {
       spent,
       month,
       today,
-      group: resolveBudgetRuleGroup(
-        category,
-        budgetGroupByCategoryId,
-        hasBudgetRuleIncome(expectedIncome),
-      ),
+      group: categoryGroup,
     });
-  }, [
-    budgetGroupByCategoryId,
-    budgetRows,
-    category,
-    expectedIncome,
-    hasLoaded,
-    month,
-    spent,
-    today,
-  ]);
+  }, [budgetRows, category, categoryGroup, hasLoaded, month, spent, today]);
   const budgetsCard: CategoryBudgetsCardVM | undefined = useMemo(() => {
     if (!hasLoaded || category === undefined) return undefined;
     return buildCategoryBudgetsCard({
@@ -194,6 +202,42 @@ export function useCategoryDetail() {
       currentMonth,
     });
   }, [budgetRows, category, currentMonth, hasLoaded, month, spendByBudgetId, spendByMonth]);
+  const budgetableCategories = useMemo(
+    () => categories.filter((c) => c.type === CategoryType.Expense),
+    [categories],
+  );
+  const shownGroupByCategoryId = useMemo(
+    () =>
+      hasLoaded
+        ? resolveBudgetRuleGroups(budgetableCategories, budgetGroupByCategoryId, hasIncome)
+        : EMPTY_BUDGET_GROUP_MAP,
+    [budgetGroupByCategoryId, budgetableCategories, hasIncome, hasLoaded],
+  );
+  const editingRow: BudgetEditTargetVM | undefined = useMemo(() => {
+    if (!hasLoaded || category === undefined) return undefined;
+    return buildCategoryBudgetEditTarget({
+      category,
+      budgets: budgetRows,
+      spendByMonth,
+      spendByBudgetId,
+      month,
+      budgetId: targetBudgetId,
+      group: categoryGroup,
+    });
+  }, [
+    budgetRows,
+    category,
+    categoryGroup,
+    hasLoaded,
+    month,
+    spendByBudgetId,
+    spendByMonth,
+    targetBudgetId,
+  ]);
+  const budgetSheet = useMemo(
+    () => ({ budgetableCategories, editingRow, shownGroupByCategoryId }),
+    [budgetableCategories, editingRow, shownGroupByCategoryId],
+  );
   const { accountsById } = accountRead;
   const spendingCard: CategorySpendingCardVM | undefined = useMemo(() => {
     if (!hasLoaded || category === undefined) return undefined;
@@ -225,6 +269,8 @@ export function useCategoryDetail() {
 
   return {
     state: {
+      sheetOwner,
+      budgetSheet,
       budgetsCard,
       history,
       hero,
@@ -232,6 +278,11 @@ export function useCategoryDetail() {
       spendingCard,
       viewState,
     },
+    addBudget:
+      category?.type === CategoryType.Expense
+        ? () => openSetBudgetAddWithContext(sheetOwner, id)
+        : undefined,
+    editBudget: (budgetId: string) => openSetBudgetEdit(sheetOwner, budgetId),
     goBack: () => router.back(),
     openTransaction: (transactionId: string) =>
       router.push(stackedTransactionDetailRoute(transactionId)),

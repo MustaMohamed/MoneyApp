@@ -1,6 +1,18 @@
 import type { ViewStyle } from 'react-native';
 
-import { Size, Spacing } from '@/constants/theme';
+import {
+  SECTION_HEADER_MARGIN_TOP,
+  sectionHeaderGroupedLinkHitSlop,
+  sectionHeaderLinkRoomBelow,
+} from '@/components/ui/section_header.geometry';
+import { scaledTextStyle } from '@/components/ui/text_scale.geometry';
+import {
+  Size,
+  Spacing,
+  type TouchFloorHitSlop,
+  Type,
+  touchFloorHitSlopWithin,
+} from '@/constants/theme';
 
 // The row's `px-4 py-2.5`, unscaled CSS px, shared by the loaded row and its skeleton.
 export const CATEGORY_BUDGET_ROW_STYLE: Readonly<ViewStyle> = Object.freeze({
@@ -11,3 +23,15 @@ export const CATEGORY_BUDGET_ROW_STYLE: Readonly<ViewStyle> = Object.freeze({
   paddingHorizontal: 16,
   paddingVertical: 10,
 });
+
+/** At count 0 the lone link has no grouped `minHeight` and the empty line below takes no touch, so it reaches the whole gap. */
+export function resolveCategoryBudgetsAddHitSlop(
+  fontScale: number,
+  count: number,
+): TouchFloorHitSlop {
+  if (count > 0) return sectionHeaderGroupedLinkHitSlop(fontScale, 'rows');
+  return touchFloorHitSlopWithin(scaledTextStyle(Type.caption, fontScale).lineHeight, {
+    top: SECTION_HEADER_MARGIN_TOP,
+    bottom: sectionHeaderLinkRoomBelow('error'),
+  });
+}

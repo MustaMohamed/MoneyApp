@@ -22,6 +22,8 @@ import {
 import {
   BUDGET_CATEGORY_DETAIL_LOAD_ERROR_COPY,
   type CategoryDetailViewState,
+  buildCategoryBudgetEditTarget,
+  buildCategoryBudgetRowActions,
   buildCategoryBudgetsCard,
   buildCategoryDetailHero,
   buildCategorySpendingCard,
@@ -999,5 +1001,124 @@ describe('buildCategorySpendingCard', () => {
     expect(row.captionLead).toBe(shortDate(lastYear, today));
     expect(row.captionLead).toContain('2025');
     expect(row.accessibilityLabel).toContain(shortDate(lastYear, today));
+  });
+});
+
+describe('buildCategoryBudgetEditTarget (MA-344)', () => {
+  const MONTH = '2026-11';
+  const food = makeTestCategory({ id: 'cat_food', name: 'Food', icon: 'food' });
+  const budgets = [
+    makeTestBudget({
+      id: 'b_groceries',
+      category_id: 'cat_food',
+      name: 'Groceries',
+      limit_amount: 1500,
+      effective_from: MONTH,
+    }),
+    makeTestBudget({
+      id: 'b_snacks',
+      category_id: 'cat_food',
+      name: 'Snacks',
+      limit_amount: 300,
+      effective_from: MONTH,
+    }),
+    makeTestBudget({
+      id: 'b_rent',
+      category_id: 'cat_home',
+      name: 'Rent',
+      limit_amount: 9000,
+      effective_from: MONTH,
+    }),
+  ];
+  const spendByMonth = { cat_food: { [MONTH]: 700 }, cat_home: { [MONTH]: 9000 } };
+  const spendByBudgetId = { b_groceries: 400, b_snacks: 120, b_rent: 9000 };
+
+  function build(
+    overrides: Partial<Parameters<typeof buildCategoryBudgetEditTarget>[0]> = {},
+  ): ReturnType<typeof buildCategoryBudgetEditTarget> {
+    return buildCategoryBudgetEditTarget({
+      category: food,
+      budgets,
+      spendByMonth,
+      spendByBudgetId,
+      month: MONTH,
+      budgetId: 'b_groceries',
+      group: BudgetGroup.Savings,
+      ...overrides,
+    });
+  }
+
+  it("carries the budget's id, name, saved limit and spending with the category's id, name, glyph and the group passed", () => {
+    const target = build();
+
+    expect(target).toMatchObject({
+      id: 'b_groceries',
+      name: 'Groceries',
+      planned: 1500,
+      limit: 1500,
+      spent: 400,
+      categoryId: 'cat_food',
+      categoryName: 'Food',
+      categoryGroup: BudgetGroup.Savings,
+      icon: food.icon,
+      color: food.color,
+    });
+  });
+
+  it("is the tab's named budget row for that month, with its limit, category and group", () => {
+    const named = buildCategoryBudgetRows({
+      categories: [food],
+      budgets,
+      spendByMonth,
+      spendByBudgetId,
+      yearMonth: MONTH,
+    }).rows[0].budgets.find((budget) => budget.id === 'b_snacks');
+
+    expect(named).toBeDefined();
+    expect(build({ budgetId: 'b_snacks', group: BudgetGroup.Want })).toEqual({
+      ...named,
+      limit: 300,
+      categoryId: 'cat_food',
+      categoryName: 'Food',
+      categoryGroup: BudgetGroup.Want,
+      icon: food.icon,
+      color: food.color,
+    });
+  });
+
+  it('reads the group as null when none is passed', () => {
+    expect(build({ group: undefined })?.categoryGroup).toBeNull();
+  });
+
+  it.each([
+    ['an undefined id', { budgetId: undefined }],
+    ["another category's budget id", { budgetId: 'b_rent' }],
+    ['the same budget id asked in another month', { month: '2026-12' }],
+    ['an id no budget carries', { budgetId: 'b_missing' }],
+  ] as const)('is undefined for %s', (_label, overrides) => {
+    expect(build()).toBeDefined();
+    expect(build(overrides)).toBeUndefined();
+  });
+});
+
+describe('buildCategoryBudgetRowActions (MA-344)', () => {
+  it('draws one neutral Edit action that hands the budget id to onEdit once', () => {
+    const onEdit = jest.fn();
+
+    const actions = buildCategoryBudgetRowActions('b_groceries', onEdit);
+
+    expect(actions).toHaveLength(1);
+    expect(actions[0]).toMatchObject({
+      key: 'edit',
+      label: Strings.swipeEdit,
+      icon: 'pencil-outline',
+      variant: 'neutral',
+    });
+    expect(onEdit).not.toHaveBeenCalled();
+
+    actions[0].onPress();
+
+    expect(onEdit).toHaveBeenCalledTimes(1);
+    expect(onEdit).toHaveBeenCalledWith('b_groceries');
   });
 });

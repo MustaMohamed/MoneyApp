@@ -1,6 +1,9 @@
 import { BudgetGroup } from '@/constants/enums';
+import { useBudgetState } from '@/modules/budget/screens/budget/budget.state';
 import {
+  BUDGET_CATEGORY_DETAIL_SHEET_OWNER,
   BUDGET_TAB_SHEET_OWNER,
+  openSetBudgetAddWithContext,
   useSetBudgetSheetState,
 } from '@/modules/budget/screens/budget/components/set_budget_sheet.state';
 
@@ -213,5 +216,26 @@ describe('the Group picker opens and closes on the sheet state (MA-296)', () => 
     sheet().chooseGroup(BudgetGroup.Need);
 
     expect(sheet()).toMatchObject({ errorMessage: undefined, nameTaken: false });
+  });
+});
+
+describe('the category detail opens an add for its own owner with no group (MA-344)', () => {
+  afterEach(() => useBudgetState.getState().reset());
+
+  it('stamps the detail owner and opens add on the category with the group left to the sheet', () => {
+    openSetBudgetAddWithContext(BUDGET_TAB_SHEET_OWNER, 'cat_health', BudgetGroup.Need);
+
+    openSetBudgetAddWithContext(BUDGET_CATEGORY_DETAIL_SHEET_OWNER, 'cat_food');
+
+    expect(typeof BUDGET_CATEGORY_DETAIL_SHEET_OWNER).toBe('string');
+    expect(BUDGET_CATEGORY_DETAIL_SHEET_OWNER).not.toBe(BUDGET_TAB_SHEET_OWNER);
+    expect(useSetBudgetSheetState.getState().openOwner).toBe(BUDGET_CATEGORY_DETAIL_SHEET_OWNER);
+    expect(useBudgetState.getState()).toMatchObject({
+      sheetVisible: true,
+      mode: 'add',
+      targetBudgetId: undefined,
+      addCategoryId: 'cat_food',
+      addBudgetGroup: undefined,
+    });
   });
 });

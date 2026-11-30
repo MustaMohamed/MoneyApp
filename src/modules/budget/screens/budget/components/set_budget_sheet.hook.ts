@@ -65,6 +65,7 @@ export interface SetBudgetSheetOptions {
   budgetableCategories: Category[];
   editingRow?: BudgetEditTargetVM;
   shownGroupByCategoryId: BudgetMonthGroupMap;
+  month?: string;
 }
 
 export function useSetBudgetSheet({
@@ -72,6 +73,7 @@ export function useSetBudgetSheet({
   budgetableCategories,
   editingRow,
   shownGroupByCategoryId,
+  month,
 }: SetBudgetSheetOptions) {
   const { sheetVisible, mode, selectedMonth, addCategoryId, addBudgetGroup } = useBudgetState(
     useShallow((state) => ({
@@ -112,7 +114,8 @@ export function useSetBudgetSheet({
     })),
   );
   const open = sheetVisible && openOwner === owner;
-  const monthLoaded = loaded && loadedMonth === selectedMonth;
+  const sheetMonth = month ?? selectedMonth;
+  const monthLoaded = loaded && loadedMonth === sheetMonth;
   const today = useLocalToday(toLocalDateString(new Date()), open);
   const close = useBudgetState.getState().close;
   const setBudget = useBudgetStore.getState().setBudget;
@@ -154,7 +157,7 @@ export function useSetBudgetSheet({
     () => budgetableCategories.find((category) => category.id === selectedCategoryId),
     [budgetableCategories, selectedCategoryId],
   );
-  const sessionKey = `${owner}:${mode}:${editingRow?.id ?? addCategoryId ?? 'new'}:${addBudgetGroup ?? 'ungrouped'}:${selectedMonth}`;
+  const sessionKey = `${owner}:${mode}:${editingRow?.id ?? addCategoryId ?? 'new'}:${addBudgetGroup ?? 'ungrouped'}:${sheetMonth}`;
 
   useEffect(() => {
     if (!open) {
@@ -207,7 +210,7 @@ export function useSetBudgetSheet({
   const resolvedCategoryName = isEdit ? editingRow?.categoryName : selectedCategory?.name;
   const onValid = async (values: BudgetFormValues) => {
     if (!resolvedCategoryId) return;
-    const monthName = fullMonthName(selectedMonth);
+    const monthName = fullMonthName(sheetMonth);
     const nameTakenMessage = (error: unknown) =>
       error instanceof BudgetNameTakenError && resolvedCategoryName !== undefined
         ? Strings.budgetNameTaken(resolvedCategoryName, error.budgetName, monthName)
@@ -218,7 +221,7 @@ export function useSetBudgetSheet({
         categoryId: resolvedCategoryId,
         name: values.nameText,
         limit: parseRequiredMoneyText(values.limitText, 'limitText'),
-        yearMonth: selectedMonth,
+        yearMonth: sheetMonth,
         categoryGroup: groupValue ?? undefined,
       });
     }, nameTakenMessage);
@@ -292,13 +295,13 @@ export function useSetBudgetSheet({
     statusSubject = {
       kind: 'add',
       categoryName: selectedCategory.name,
-      budgetCount: getBudgetsForCategoryMonth(rows, selectedCategory.id, selectedMonth).length,
+      budgetCount: getBudgetsForCategoryMonth(rows, selectedCategory.id, sheetMonth).length,
     };
   }
   const suggestions: AmountSuggestion[] | undefined =
     isEdit || !monthLoaded || selectedCategoryId === undefined
       ? undefined
-      : resolveSetBudgetSuggestions(selectedMonth, spendByMonth[selectedCategoryId]);
+      : resolveSetBudgetSuggestions(sheetMonth, spendByMonth[selectedCategoryId]);
 
   const setLimitText = useCallback(
     (text: string) => {
@@ -314,7 +317,7 @@ export function useSetBudgetSheet({
       sheetVisible: open,
       isEdit,
       title: isEdit ? Strings.budgetEditTitle : Strings.budgetSetTitle,
-      monthLine: Strings.budgetMonthlyLimitLine(formatMonthYear(selectedMonth)),
+      monthLine: Strings.budgetMonthlyLimitLine(formatMonthYear(sheetMonth)),
       rowCategory,
       rowCategoryName: isEdit ? editingRow?.categoryName : undefined,
       editGlyph:
@@ -323,7 +326,7 @@ export function useSetBudgetSheet({
       nameTaken,
       nameFault: faults.name ?? (nameTaken ? errorMessage : undefined),
       footerMessage: resolveSetBudgetFooterMessage(faults, errorMessage),
-      footerStatus: resolveSetBudgetStatusLine(statusSubject, selectedMonth, today),
+      footerStatus: resolveSetBudgetStatusLine(statusSubject, sheetMonth, today),
       suggestions,
       selectedCategoryId,
       pickerExpanded,
