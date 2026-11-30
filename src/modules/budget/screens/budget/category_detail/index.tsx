@@ -21,7 +21,6 @@ import { CategoryDetailSkeleton } from '@/modules/budget/screens/budget/category
 import { CategorySpendingCard } from '@/modules/budget/screens/budget/category_detail/components/category_spending_card';
 import { MonthlyResultChart } from '@/modules/budget/screens/budget/category_detail/components/monthly_result_chart';
 import { SetBudgetSheet } from '@/modules/budget/screens/budget/components/set_budget_sheet';
-import { BUDGET_CATEGORY_DETAIL_SHEET_OWNER } from '@/modules/budget/screens/budget/components/set_budget_sheet.state';
 import { ms } from '@/utils/responsive';
 
 export default function CategoryBudgetDetailScreen() {
@@ -91,11 +90,7 @@ export default function CategoryBudgetDetailScreen() {
         </>
       )}
 
-      <SetBudgetSheet
-        owner={BUDGET_CATEGORY_DETAIL_SHEET_OWNER}
-        month={state.month}
-        {...state.budgetSheet}
-      />
+      <SetBudgetSheet owner={state.sheetOwner} month={state.month} {...state.budgetSheet} />
     </Screen>
   );
 }

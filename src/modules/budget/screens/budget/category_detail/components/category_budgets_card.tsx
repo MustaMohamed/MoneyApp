@@ -20,7 +20,7 @@ const EMPTY_LINE_TEXT = { fontSize: Type.caption, lineHeight: lineHeightFor(Type
 
 interface CategoryBudgetsCardProps {
   card: CategoryBudgetsCardVM;
-  onAddBudget: () => void;
+  onAddBudget?: () => void;
   onEditBudget: (budgetId: string) => void;
 }
 
@@ -31,11 +31,15 @@ export function CategoryBudgetsCard({ card, onAddBudget, onEditBudget }: Categor
       <SectionHeader
         title={Strings.budgetCategoryDetailBudgetsTitle}
         count={card.count}
-        action={{
-          label: Strings.budgetAddCategory,
-          onPress: onAddBudget,
-          hitSlop: resolveCategoryBudgetsAddHitSlop(fontScale, card.count),
-        }}
+        action={
+          onAddBudget
+            ? {
+                label: Strings.budgetAddCategory,
+                onPress: onAddBudget,
+                hitSlop: resolveCategoryBudgetsAddHitSlop(fontScale, card.count),
+              }
+            : undefined
+        }
       />
       <DetailRowsCard testID={BUDGET_CATEGORY_DETAIL_BUDGETS_CARD_TEST_ID}>
         {card.emptyLine === undefined ? (
@@ -47,7 +51,7 @@ export function CategoryBudgetsCard({ card, onAddBudget, onEditBudget }: Categor
                   actions={buildCategoryBudgetRowActions(row.id, onEditBudget)}
                   accessibilityLabel={row.accessibilityLabel}
                 >
-                  <CategoryBudgetRingRow row={row} />
+                  <CategoryBudgetRingRow row={row} inSwipeableRow />
                 </SwipeableRow>
               </View>
             ))}

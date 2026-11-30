@@ -23,17 +23,19 @@ const RING_LABEL_TEXT = {
   textAlign: 'center' as const,
 };
 
+// Without a label the shell is no accessibility node, so a wrapping SwipeableRow is the row's one stop.
 function RowShell({
   accessibilityLabel,
   children,
 }: {
-  accessibilityLabel: string;
+  accessibilityLabel: string | undefined;
   children: React.ReactNode;
 }) {
+  const accessible = accessibilityLabel !== undefined;
   return (
     <View
-      accessible
-      accessibilityRole="text"
+      accessible={accessible}
+      accessibilityRole={accessible ? 'text' : undefined}
       accessibilityLabel={accessibilityLabel}
       style={CATEGORY_BUDGET_ROW_STYLE}
     >
@@ -42,9 +44,15 @@ function RowShell({
   );
 }
 
-export function CategoryBudgetRingRow({ row }: { row: CategoryBudgetRingRowVM }) {
+export function CategoryBudgetRingRow({
+  row,
+  inSwipeableRow = false,
+}: {
+  row: CategoryBudgetRingRowVM;
+  inSwipeableRow?: boolean;
+}) {
   return (
-    <RowShell accessibilityLabel={row.accessibilityLabel}>
+    <RowShell accessibilityLabel={inSwipeableRow ? undefined : row.accessibilityLabel}>
       <BudgetRing
         pct={row.ringShare}
         color={row.ringColor}

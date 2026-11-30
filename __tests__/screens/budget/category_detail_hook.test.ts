@@ -446,28 +446,46 @@ describe('useCategoryDetail opens add and edit on its own sheet (MA-344)', () =>
     effective_from: MONTH,
   });
 
-  it('addBudget stamps the detail owner and opens add on this category with no group', async () => {
+  it("addBudget stamps this mount's owner and opens add on this category with no group", async () => {
     const { result } = await renderHook(() => useCategoryDetail());
 
-    await act(async () => result.current.addBudget());
+    await act(async () => result.current.addBudget?.());
 
-    expect(typeof BUDGET_CATEGORY_DETAIL_SHEET_OWNER).toBe('string');
-    expect(useSetBudgetSheetState.getState().openOwner).toBe(BUDGET_CATEGORY_DETAIL_SHEET_OWNER);
+    const owner = result.current.state.sheetOwner;
+    expect(owner.startsWith(`${BUDGET_CATEGORY_DETAIL_SHEET_OWNER}:`)).toBe(true);
+    expect(useSetBudgetSheetState.getState().openOwner).toBe(owner);
     expect(mockOpenAddWithContext).toHaveBeenCalledTimes(1);
     const [categoryId, group] = mockOpenAddWithContext.mock.calls[0];
     expect(categoryId).toBe('cat_food');
     expect(group).toBeUndefined();
   });
 
-  it('editBudget stamps the detail owner and opens edit on that budget', async () => {
+  it("editBudget stamps this mount's owner and opens edit on that budget", async () => {
     const { result } = await renderHook(() => useCategoryDetail());
 
     await act(async () => result.current.editBudget('b_groceries'));
 
-    expect(typeof BUDGET_CATEGORY_DETAIL_SHEET_OWNER).toBe('string');
-    expect(useSetBudgetSheetState.getState().openOwner).toBe(BUDGET_CATEGORY_DETAIL_SHEET_OWNER);
+    const owner = result.current.state.sheetOwner;
+    expect(owner.startsWith(`${BUDGET_CATEGORY_DETAIL_SHEET_OWNER}:`)).toBe(true);
+    expect(useSetBudgetSheetState.getState().openOwner).toBe(owner);
     expect(mockOpenEdit).toHaveBeenCalledTimes(1);
     expect(mockOpenEdit).toHaveBeenCalledWith('b_groceries');
+  });
+
+  it('two mounted details own different sheets', async () => {
+    const first = await renderHook(() => useCategoryDetail());
+    const second = await renderHook(() => useCategoryDetail());
+
+    expect(first.result.current.state.sheetOwner).not.toBe(second.result.current.state.sheetOwner);
+  });
+
+  it("an income category's detail returns no add handler", async () => {
+    mockExtraCategories = [salary];
+    mockRouteParams = { id: 'cat_salary', month: MONTH };
+    const { result } = await renderHook(() => useCategoryDetail());
+
+    expect(result.current.state.budgetSheet).toBeDefined();
+    expect(result.current.addBudget).toBeUndefined();
   });
 
   it("the edit target is this category's budget the tab state names, and undefined for another category's", async () => {

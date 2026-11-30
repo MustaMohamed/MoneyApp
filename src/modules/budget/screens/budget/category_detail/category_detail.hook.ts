@@ -1,5 +1,5 @@
 import { useFocusEffect, useLocalSearchParams, useNavigation, useRouter } from 'expo-router';
-import { useCallback, useEffect, useMemo } from 'react';
+import { useCallback, useEffect, useId, useMemo } from 'react';
 import { useShallow } from 'zustand/react/shallow';
 
 import type { DetailHeroModel } from '@/components/ui/detail_hero';
@@ -103,6 +103,7 @@ export function useCategoryDetail() {
     })),
   );
   const load = useBudgetStore.getState().load;
+  const sheetOwner = `${BUDGET_CATEGORY_DETAIL_SHEET_OWNER}:${useId()}`;
   const targetBudgetId = useBudgetState.useState.targetBudgetId();
   const mutationVersion = useTransactionStore.useState.mutationVersion();
   const spendingKey = useCategorySpendingStore.useState.requestedKey();
@@ -268,6 +269,7 @@ export function useCategoryDetail() {
 
   return {
     state: {
+      sheetOwner,
       budgetSheet,
       budgetsCard,
       history,
@@ -276,9 +278,11 @@ export function useCategoryDetail() {
       spendingCard,
       viewState,
     },
-    addBudget: () => openSetBudgetAddWithContext(BUDGET_CATEGORY_DETAIL_SHEET_OWNER, id),
-    editBudget: (budgetId: string) =>
-      openSetBudgetEdit(BUDGET_CATEGORY_DETAIL_SHEET_OWNER, budgetId),
+    addBudget:
+      category?.type === CategoryType.Expense
+        ? () => openSetBudgetAddWithContext(sheetOwner, id)
+        : undefined,
+    editBudget: (budgetId: string) => openSetBudgetEdit(sheetOwner, budgetId),
     goBack: () => router.back(),
     openTransaction: (transactionId: string) =>
       router.push(stackedTransactionDetailRoute(transactionId)),
