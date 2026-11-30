@@ -352,15 +352,32 @@ describe('BudgetRepository copy preview', () => {
     },
     { label: 'an empty source and target', rows: [] },
   ])('loads only the requested months for $label', async ({ rows }) => {
+    const sourceGroupByCategoryId = { food: BudgetGroup.Need, gifts: BudgetGroup.Savings };
     getBudgetRowsForMonths.mockResolvedValueOnce(rows);
+    getBudgetMonthCategoryGroups.mockResolvedValueOnce(sourceGroupByCategoryId);
 
-    await expect(new BudgetRepository().getCopyPreview('2026-06', '2026-07')).resolves.toEqual(
+    await expect(new BudgetRepository().getCopyPreview('2026-06', '2026-07')).resolves.toEqual({
       rows,
-    );
+      sourceGroupByCategoryId,
+    });
 
     expect(getDb).toHaveBeenCalledTimes(1);
     expect(getBudgetRowsForMonths).toHaveBeenCalledWith(mockDb, ['2026-06', '2026-07']);
+    expect(getBudgetMonthCategoryGroups).toHaveBeenCalledTimes(1);
+    expect(getBudgetMonthCategoryGroups).toHaveBeenCalledWith(mockDb, '2026-06');
+    expect(getBudgetMonthCategoryGroups).not.toHaveBeenCalledWith(expect.anything(), '2026-07');
     expect(getBudgetRows).not.toHaveBeenCalled();
+  });
+
+  it('rejects when the source month groups fail to load', async () => {
+    getBudgetRowsForMonths.mockResolvedValueOnce([
+      budget('source-food', 'food', 'Food', 5000, '2026-06'),
+    ]);
+    getBudgetMonthCategoryGroups.mockRejectedValueOnce(new Error('groups failed'));
+
+    await expect(new BudgetRepository().getCopyPreview('2026-06', '2026-07')).rejects.toThrow(
+      'groups failed',
+    );
   });
 });
 

@@ -249,7 +249,8 @@ describe('buildBudgetCopyRows', () => {
       categories,
       sourceMonth: '2026-06',
       targetMonth: '2026-07',
-      groupByCategoryId: {},
+      sourceGroupByCategoryId: {},
+      targetGroupByCategoryId: {},
     });
 
     expect(vm).toEqual([
@@ -293,7 +294,8 @@ describe('buildBudgetCopyRows', () => {
         categories: [category('food', 'Food & Dining')],
         sourceMonth: '2026-06',
         targetMonth: '2026-07',
-        groupByCategoryId: {},
+        sourceGroupByCategoryId: {},
+        targetGroupByCategoryId: {},
       }),
     ).toEqual([]);
   });
@@ -304,7 +306,8 @@ describe('buildBudgetCopyRows', () => {
       categories,
       sourceMonth: '2026-07',
       targetMonth: '2026-08',
-      groupByCategoryId: {},
+      sourceGroupByCategoryId: {},
+      targetGroupByCategoryId: {},
     });
 
     expect(vm).toEqual([
@@ -321,19 +324,21 @@ describe('buildBudgetCopyRows', () => {
     ]);
   });
 
-  it("gives each row its category's group from the map, undefined for a category missing from it", () => {
+  it("gives each row the source month's group, else the target month's, else undefined", () => {
     const vm = buildBudgetCopyRows({
-      rows,
+      rows: [...rows, row('rent', 900, '2026-06', 'Rent', 'rent-jun')],
       categories,
       sourceMonth: '2026-06',
       targetMonth: '2026-07',
-      groupByCategoryId: { food: BudgetGroup.Want },
+      sourceGroupByCategoryId: { food: BudgetGroup.Need },
+      targetGroupByCategoryId: { food: BudgetGroup.Want, car: BudgetGroup.Want },
     });
 
     expect(vm.map((r) => [r.id, r.group])).toEqual([
-      ['food-monthly-jun', BudgetGroup.Want],
-      ['food-trip-jun', BudgetGroup.Want],
-      ['car-fuel-jun', undefined],
+      ['food-monthly-jun', BudgetGroup.Need],
+      ['food-trip-jun', BudgetGroup.Need],
+      ['car-fuel-jun', BudgetGroup.Want],
+      ['rent-jun', undefined],
     ]);
     expect(vm.every((r) => Object.hasOwn(r, 'group'))).toBe(true);
   });
@@ -349,7 +354,8 @@ describe('buildBudgetCopyRows', () => {
       categories,
       sourceMonth: '2026-06',
       targetMonth: '2026-07',
-      groupByCategoryId: {},
+      sourceGroupByCategoryId: {},
+      targetGroupByCategoryId: {},
     });
 
     expect(vm.map((r) => [r.id, r.status])).toEqual([

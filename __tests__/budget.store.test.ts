@@ -1,5 +1,9 @@
+import { BudgetGroup } from '@/constants/enums';
 import type { Budget } from '@/modules/budget/entities/budget.entity';
-import type { BudgetMonthSnapshot } from '@/modules/budget/repositories/budget.repository';
+import type {
+  BudgetCopyPreview,
+  BudgetMonthSnapshot,
+} from '@/modules/budget/repositories/budget.repository';
 import {
   createBudgetStore,
   type BudgetStoreRepository,
@@ -11,7 +15,7 @@ jest.mock('@/modules/budget/repositories/budget.repository', () => ({
   budgetRepository: {
     copyBudgetsToMonth: jest.fn().mockResolvedValue(undefined),
     copyLimitsToMonth: jest.fn().mockResolvedValue(undefined),
-    getCopyPreview: jest.fn().mockResolvedValue([]),
+    getCopyPreview: jest.fn().mockResolvedValue({ rows: [], sourceGroupByCategoryId: {} }),
     getMonthSnapshot: jest.fn(),
     removeBudget: jest.fn().mockResolvedValue(undefined),
     removeSpendingPlan: jest.fn().mockResolvedValue(undefined),
@@ -63,7 +67,7 @@ beforeEach(() => {
   jest.clearAllMocks();
   useBudgetStore.getState().reset();
   mockBudgetRepository.getMonthSnapshot.mockImplementation(async (month) => snapshot(month));
-  mockBudgetRepository.getCopyPreview.mockResolvedValue([]);
+  mockBudgetRepository.getCopyPreview.mockResolvedValue({ rows: [], sourceGroupByCategoryId: {} });
 });
 
 describe('useBudgetStore', () => {
@@ -84,6 +88,7 @@ describe('useBudgetStore', () => {
       expectedIncome: null,
       incomeSuggestion: null,
       copyPreviewRows: [],
+      copyPreviewSourceGroupByCategoryId: {},
       copyPreviewSourceMonth: undefined,
       copyPreviewTargetMonth: undefined,
       copyPreviewLoaded: false,
@@ -229,8 +234,8 @@ describe('useBudgetStore', () => {
   });
 
   it('prevents an older copy preview from publishing after the source changes', async () => {
-    const june = deferred<Budget[]>();
-    const july = deferred<Budget[]>();
+    const june = deferred<BudgetCopyPreview>();
+    const july = deferred<BudgetCopyPreview>();
     mockBudgetRepository.getCopyPreview.mockImplementation((sourceMonth) =>
       sourceMonth === '2026-06' ? june.promise : july.promise,
     );
@@ -238,19 +243,27 @@ describe('useBudgetStore', () => {
 
     const juneLoad = store.getState().loadCopyPreview('2026-06', '2026-08');
     const julyLoad = store.getState().loadCopyPreview('2026-07', '2026-08');
-    june.resolve([{ ...row, id: 'june', effective_from: '2026-06' }]);
+    june.resolve({
+      rows: [{ ...row, id: 'june', effective_from: '2026-06' }],
+      sourceGroupByCategoryId: { food: BudgetGroup.Savings },
+    });
     await juneLoad;
 
     expect(store.getState()).toMatchObject({
       copyPreviewRows: [],
+      copyPreviewSourceGroupByCategoryId: {},
       copyPreviewSourceMonth: '2026-07',
       copyPreviewLoaded: false,
     });
 
-    july.resolve([{ ...row, id: 'july', effective_from: '2026-07' }]);
+    july.resolve({
+      rows: [{ ...row, id: 'july', effective_from: '2026-07' }],
+      sourceGroupByCategoryId: { food: BudgetGroup.Want },
+    });
     await julyLoad;
     expect(store.getState()).toMatchObject({
       copyPreviewRows: [{ ...row, id: 'july', effective_from: '2026-07' }],
+      copyPreviewSourceGroupByCategoryId: { food: BudgetGroup.Want },
       copyPreviewSourceMonth: '2026-07',
       copyPreviewLoaded: true,
       copyPreviewError: false,
@@ -259,10 +272,15 @@ describe('useBudgetStore', () => {
 
   it('distinguishes an empty copy preview from a failed preview', async () => {
     const store = createBudgetStore(mockBudgetRepository);
+    mockBudgetRepository.getCopyPreview.mockResolvedValueOnce({
+      rows: [],
+      sourceGroupByCategoryId: { food: BudgetGroup.Need },
+    });
 
     await store.getState().loadCopyPreview('2026-06', '2026-08');
     expect(store.getState()).toMatchObject({
       copyPreviewRows: [],
+      copyPreviewSourceGroupByCategoryId: { food: BudgetGroup.Need },
       copyPreviewLoaded: true,
       copyPreviewError: false,
     });
@@ -271,6 +289,7 @@ describe('useBudgetStore', () => {
     await store.getState().loadCopyPreview('2026-05', '2026-08');
     expect(store.getState()).toMatchObject({
       copyPreviewRows: [],
+      copyPreviewSourceGroupByCategoryId: {},
       copyPreviewLoaded: false,
       copyPreviewLoading: false,
       copyPreviewError: true,

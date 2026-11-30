@@ -119,6 +119,7 @@ function setupStores(
     incomeSuggestion?: number | null;
     categories?: Category[];
     rows?: Budget[];
+    copyPreviewSourceGroupByCategoryId?: Record<string, BudgetGroup>;
   } = {},
 ) {
   loadBudgetMock = jest.fn().mockResolvedValue(undefined);
@@ -158,6 +159,7 @@ function setupStores(
     incomeSuggestion: options.incomeSuggestion ?? null,
     budgetGroupByCategoryId: groupMap,
     copyPreviewRows: options.rows ?? budgetRows,
+    copyPreviewSourceGroupByCategoryId: options.copyPreviewSourceGroupByCategoryId ?? {},
     copyPreviewSourceMonth: '2026-06',
     copyPreviewTargetMonth: selectedMonth,
     copyPreviewLoaded: options.copyPreviewLoaded ?? true,
@@ -422,10 +424,29 @@ describe('useBudget month actions', () => {
     expect(Strings.budgetCopiedToast(2)).not.toBe(Strings.budgetCopiedToast(1));
   });
 
-  it("gives each copy row its category's own group, undefined for an ungrouped category (MA-297)", async () => {
-    setupStores('2026-07', 10000, { car: BudgetGroup.Need }, undefined, {
+  it("gives each copy row the source month's group, else the target month's (MA-343)", async () => {
+    setupStores('2026-07', 10000, { car: BudgetGroup.Need, food: BudgetGroup.Need }, undefined, {
       categories: [...categories, category('gifts', 'Gifts', null)],
       rows: [...budgetRows, budget('budget-gifts-jun', 'gifts', 'Gifts', 500, '2026-06')],
+      copyPreviewSourceGroupByCategoryId: { food: BudgetGroup.Want },
+    });
+    const { result } = await renderHook(() => useBudget());
+
+    const groupById = Object.fromEntries(
+      result.current.state.copyRows.map((row) => [row.id, row.group]),
+    );
+    expect(groupById).toEqual({
+      'budget-food-jun': BudgetGroup.Want,
+      'budget-car-jun': BudgetGroup.Need,
+      'budget-gifts-jun': undefined,
+    });
+    expect(Object.keys(groupById)).toContain('budget-gifts-jun');
+    expect(result.current.state.copyRows.every((row) => Object.hasOwn(row, 'group'))).toBe(true);
+  });
+
+  it("falls back to the target month's resolved group when the target month has no income (MA-343)", async () => {
+    setupStores('2026-07', null, { car: BudgetGroup.Need }, undefined, {
+      copyPreviewSourceGroupByCategoryId: {},
     });
     const { result } = await renderHook(() => useBudget());
 
@@ -434,11 +455,8 @@ describe('useBudget month actions', () => {
     );
     expect(groupById).toEqual({
       'budget-food-jun': BudgetGroup.Need,
-      'budget-car-jun': BudgetGroup.Want,
-      'budget-gifts-jun': undefined,
+      'budget-car-jun': BudgetGroup.Need,
     });
-    expect(Object.keys(groupById)).toContain('budget-gifts-jun');
-    expect(result.current.state.copyRows.every((row) => Object.hasOwn(row, 'group'))).toBe(true);
   });
 
   it('changes source month by clearing selection and requesting only the new preview', async () => {

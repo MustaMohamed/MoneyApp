@@ -388,13 +388,15 @@ export function buildBudgetCopyRows({
   categories,
   sourceMonth,
   targetMonth,
-  groupByCategoryId,
+  sourceGroupByCategoryId,
+  targetGroupByCategoryId,
 }: {
   rows: Budget[];
   categories: Category[];
   sourceMonth: string;
   targetMonth: string;
-  groupByCategoryId: BudgetMonthGroupMap;
+  sourceGroupByCategoryId: BudgetMonthGroupMap;
+  targetGroupByCategoryId: BudgetMonthGroupMap;
 }): BudgetCopyRowVM[] {
   const out: BudgetCopyRowVM[] = [];
 
@@ -421,7 +423,7 @@ export function buildBudgetCopyRows({
         color: category.color,
         amount: sourceRow.limit_amount,
         status: hasExplicitTargetLimit ? 'will-replace' : 'new',
-        group: groupByCategoryId[category.id],
+        group: sourceGroupByCategoryId[category.id] ?? targetGroupByCategoryId[category.id],
       });
     }
   }
