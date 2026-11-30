@@ -2,15 +2,16 @@ import {
   STATUS_BADGE_XS_LABEL_FONT_SIZE,
   STATUS_BADGE_XS_PADDING_VERTICAL,
 } from '@/components/ui/status_badge';
-import { resolveRowStacking } from '@/components/ui/text_scale.geometry';
+import { resolveRowStacking, scaledLineHeight } from '@/components/ui/text_scale.geometry';
 import { Size, Spacing, Type, lineHeightFor } from '@/constants/theme';
 import { resolveBudgetCopyPreviewRowGeometry } from '@/modules/budget/screens/budget/components/budget_copy_sheet.helpers';
 
-// C3 `.bg-row.sm`: padding, the name and caption lines at the OS scale, the caption margin; stacked, the xs tag and its gap join under the name.
+// C3 `.bg-row.sm`: padding, the line boxes of the app-scaled name and caption, the caption margin; stacked, the xs tag and its gap join under the name.
 function copyRowHeight(fontScale: number): number {
   const lines =
     2 * Spacing.xs +
-    fontScale * (lineHeightFor(Type.bodyStrong) + lineHeightFor(Type.micro)) +
+    scaledLineHeight(Type.bodyStrong, fontScale) +
+    scaledLineHeight(Type.micro, fontScale) +
     Spacing.xxxs;
   if (resolveRowStacking(fontScale) !== 'stacked') return lines;
   return (

@@ -19,6 +19,7 @@ import {
   BUDGET_COPY_ROW_SEPARATOR_WIDTH,
   BUDGET_COPY_ROW_STACKED_TAG_GAP,
   resolveBudgetCopyRowPresentation,
+  resolveBudgetCopyRowTextSizes,
 } from './budget_copy_sheet.helpers';
 
 interface BudgetCopyRowProps {
@@ -46,6 +47,7 @@ export function BudgetCopyRow({
 }: BudgetCopyRowProps) {
   const presentation = resolveBudgetCopyRowPresentation(row);
   const titleLines = useWordSafeLines(row.name, lines, fontScale);
+  const textSizes = resolveBudgetCopyRowTextSizes(fontScale);
   return (
     <PressableFeedback
       accessibilityRole="checkbox"
@@ -73,7 +75,11 @@ export function BudgetCopyRow({
       <View style={styles.center}>
         <View style={stacked ? styles.nameLineStacked : [styles.nameLine, styles.nameLineRow]}>
           <Text
-            style={styles.title}
+            allowFontScaling={false}
+            style={[
+              styles.title,
+              { fontSize: textSizes.title, lineHeight: lineHeightFor(textSizes.title) },
+            ]}
             numberOfLines={titleLines.numberOfLines}
             onTextLayout={titleLines.onTextLayout}
             onLayout={titleLines.onLayout}
@@ -87,7 +93,14 @@ export function BudgetCopyRow({
             size="xs"
           />
         </View>
-        <Text style={styles.meta} numberOfLines={lines}>
+        <Text
+          allowFontScaling={false}
+          style={[
+            styles.meta,
+            { fontSize: textSizes.meta, lineHeight: lineHeightFor(textSizes.meta) },
+          ]}
+          numberOfLines={lines}
+        >
           {presentation.caption}
         </Text>
       </View>
@@ -138,14 +151,10 @@ const styles = StyleSheet.create({
   title: {
     flexShrink: 1,
     fontFamily: FontFamily.interMedium,
-    fontSize: BUDGET_COPY_PREVIEW_ROW_TITLE_FONT_SIZE,
-    lineHeight: lineHeightFor(BUDGET_COPY_PREVIEW_ROW_TITLE_FONT_SIZE),
     color: Colors.dark.text1,
   },
   meta: {
     fontFamily: FontFamily.interRegular,
-    fontSize: BUDGET_COPY_PREVIEW_ROW_META_FONT_SIZE,
-    lineHeight: lineHeightFor(BUDGET_COPY_PREVIEW_ROW_META_FONT_SIZE),
     color: Colors.dark.text2,
     marginTop: BUDGET_COPY_PREVIEW_ROW_META_MARGIN_TOP,
   },

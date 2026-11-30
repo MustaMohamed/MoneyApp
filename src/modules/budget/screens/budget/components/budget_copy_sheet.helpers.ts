@@ -3,7 +3,11 @@ import {
   STATUS_BADGE_XS_LABEL_FONT_SIZE,
   STATUS_BADGE_XS_PADDING_VERTICAL,
 } from '@/components/ui/status_badge';
-import { resolveRowStacking } from '@/components/ui/text_scale.geometry';
+import {
+  resolveRowStacking,
+  scaledFontSize,
+  scaledLineHeight,
+} from '@/components/ui/text_scale.geometry';
 import { Currency } from '@/constants/enums';
 import { Strings } from '@/constants/strings';
 import {
@@ -92,13 +96,20 @@ export function resolveBudgetCopyRowPresentation(row: BudgetCopyRowVM): BudgetCo
   };
 }
 
+/** The name and caption sizes for `allowFontScaling={false}`, so a capped line's `…` stays whole above scale 1 (ADR 2026-09-27-transactions-search-tally §7). */
+export function resolveBudgetCopyRowTextSizes(fontScale: number): { title: number; meta: number } {
+  return {
+    title: scaledFontSize(BUDGET_COPY_PREVIEW_ROW_TITLE_FONT_SIZE, fontScale),
+    meta: scaledFontSize(BUDGET_COPY_PREVIEW_ROW_META_FONT_SIZE, fontScale),
+  };
+}
+
 /** A loaded row whose name and caption each fit one line; stacked, the xs tag and its gap sit under the name. */
 export function resolveBudgetCopyPreviewRowGeometry(fontScale: number): { minHeight: number } {
   const lines =
     2 * BUDGET_COPY_PREVIEW_ROW_PADDING_Y +
-    fontScale *
-      (lineHeightFor(BUDGET_COPY_PREVIEW_ROW_TITLE_FONT_SIZE) +
-        lineHeightFor(BUDGET_COPY_PREVIEW_ROW_META_FONT_SIZE)) +
+    scaledLineHeight(BUDGET_COPY_PREVIEW_ROW_TITLE_FONT_SIZE, fontScale) +
+    scaledLineHeight(BUDGET_COPY_PREVIEW_ROW_META_FONT_SIZE, fontScale) +
     BUDGET_COPY_PREVIEW_ROW_META_MARGIN_TOP;
   const tag =
     resolveRowStacking(fontScale) === 'stacked'
