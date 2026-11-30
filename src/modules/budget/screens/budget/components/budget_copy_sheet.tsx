@@ -1,6 +1,6 @@
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import { BottomSheetScrollView } from '@gorhom/bottom-sheet';
-import { Checkbox, PressableFeedback, SkeletonGroup } from 'heroui-native';
+import { PressableFeedback, SkeletonGroup } from 'heroui-native';
 import React from 'react';
 import { StyleSheet, View, useWindowDimensions } from 'react-native';
 
@@ -11,11 +11,9 @@ import { LoadErrorAlert } from '@/components/ui/load_error_alert';
 import { MonthFilter } from '@/components/ui/month_filter';
 import { Sheet } from '@/components/ui/sheet';
 import { SHEET_FOOTER_CLEARANCE } from '@/components/ui/sheet.helpers';
-import { StatusBadge } from '@/components/ui/status_badge';
 import { StatusTrack } from '@/components/ui/status_track';
 import { Text } from '@/components/ui/text';
 import {
-  resolveLoneWordLines,
   resolveRowStacking,
   resolveUncappedLinesAboveOne,
 } from '@/components/ui/text_scale.geometry';
@@ -24,7 +22,6 @@ import {
   Colors,
   FontFamily,
   HIT_SLOP_UNCLIPPED_STYLE,
-  Radius,
   Size,
   Spacing,
   Type,
@@ -35,14 +32,8 @@ import { formatShortMonthYear } from '@/utils/format_date';
 import { ms } from '@/utils/responsive';
 import { fullMonthName } from '@/utils/year_month';
 
+import { BudgetCopyRow, budgetCopyRowSeparatorStyle } from './budget_copy_row';
 import {
-  BUDGET_COPY_PREVIEW_ROW_META_FONT_SIZE,
-  BUDGET_COPY_PREVIEW_ROW_META_MARGIN_TOP,
-  BUDGET_COPY_PREVIEW_ROW_PADDING_Y,
-  BUDGET_COPY_PREVIEW_ROW_TITLE_FONT_SIZE,
-  BUDGET_COPY_ROW_PADDING_X,
-  BUDGET_COPY_ROW_SEPARATOR_WIDTH,
-  BUDGET_COPY_ROW_STACKED_TAG_GAP,
   BUDGET_COPY_SELECTION_CARD_GAP,
   BUDGET_COPY_SELECTION_HIT_SLOP,
   BUDGET_COPY_SELECTION_LINK_FONT_SIZE,
@@ -51,7 +42,6 @@ import {
   BUDGET_COPY_SOURCE_LABEL_GAP,
   BUDGET_COPY_SOURCE_SELECTION_GAP,
   resolveBudgetCopyPreviewRowGeometry,
-  resolveBudgetCopyRowPresentation,
 } from './budget_copy_sheet.helpers';
 
 interface BudgetCopySheetProps {
@@ -96,6 +86,7 @@ export function BudgetCopySheet({
   onApply,
 }: BudgetCopySheetProps) {
   const selectedCount = selectedBudgetIds.length;
+  const selectedIds = new Set(selectedBudgetIds);
   const canApply = rows.length > 0 && selectedCount > 0 && !previewLoading && !previewError;
   const { fontScale } = useWindowDimensions();
   const previewRow = resolveBudgetCopyPreviewRowGeometry(fontScale);
@@ -185,7 +176,7 @@ export function BudgetCopySheet({
               {SKELETON_ROWS.map((row) => (
                 <SkeletonGroup.Item
                   key={row}
-                  style={[previewRow, row > 0 && styles.rowSeparator]}
+                  style={[previewRow, row > 0 && budgetCopyRowSeparatorStyle]}
                 />
               ))}
             </ListCard>
@@ -227,64 +218,20 @@ export function BudgetCopySheet({
             </View>
 
             <ListCard>
-              {rows.map((row, index) => {
-                const selected = selectedBudgetIds.includes(row.id);
-                const presentation = resolveBudgetCopyRowPresentation(row);
-                return (
-                  <PressableFeedback
-                    key={row.id}
-                    accessibilityRole="checkbox"
-                    accessibilityState={{ checked: selected, disabled: copyBusy }}
-                    accessibilityLabel={Strings.budgetCopyToggleA11y(row.name)}
-                    isDisabled={copyBusy}
-                    onPress={() => onToggleBudget(row.id)}
-                    style={[styles.row, previewRow, index > 0 && styles.rowSeparator]}
-                  >
-                    <View pointerEvents="none">
-                      <Checkbox
-                        isSelected={selected}
-                        isDisabled={copyBusy}
-                        className="border-accent/70 bg-surface size-5 border"
-                      />
-                    </View>
-                    <View style={[styles.tile, { backgroundColor: presentation.tileFill }]}>
-                      <MaterialCommunityIcons
-                        accessible={false}
-                        name={presentation.glyphName}
-                        size={Size.iconXs}
-                        color={presentation.glyphColor}
-                      />
-                    </View>
-                    <View style={styles.rowCenter}>
-                      <View
-                        style={
-                          stacked ? styles.nameLineStacked : [styles.nameLine, styles.nameLineRow]
-                        }
-                      >
-                        <Text
-                          style={styles.rowTitle}
-                          numberOfLines={resolveLoneWordLines(row.name, lines, fontScale)}
-                        >
-                          {row.name}
-                        </Text>
-                        <StatusBadge
-                          label={presentation.tag.label}
-                          fill={presentation.tag.fill}
-                          foreground={presentation.tag.foreground}
-                          size="xs"
-                        />
-                      </View>
-                      <Text style={styles.rowMeta} numberOfLines={lines}>
-                        {presentation.caption}
-                      </Text>
-                    </View>
-                    <View style={styles.amount}>
-                      <Text style={styles.rowAmount}>{presentation.amountText}</Text>
-                      <Text style={styles.rowAmountCode}>{presentation.amountCode}</Text>
-                    </View>
-                  </PressableFeedback>
-                );
-              })}
+              {rows.map((row, index) => (
+                <BudgetCopyRow
+                  key={row.id}
+                  row={row}
+                  selected={selectedIds.has(row.id)}
+                  separated={index > 0}
+                  minHeight={previewRow.minHeight}
+                  stacked={stacked}
+                  lines={lines}
+                  fontScale={fontScale}
+                  copyBusy={copyBusy}
+                  onToggleBudget={onToggleBudget}
+                />
+              ))}
             </ListCard>
           </>
         ) : !previewError ? (
@@ -353,71 +300,6 @@ const styles = StyleSheet.create({
     fontFamily: FontFamily.interSemi,
     fontSize: BUDGET_COPY_SELECTION_LINK_FONT_SIZE,
     lineHeight: lineHeightFor(BUDGET_COPY_SELECTION_LINK_FONT_SIZE),
-    color: Colors.dark.text2,
-  },
-  row: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: Spacing.sm,
-    paddingHorizontal: BUDGET_COPY_ROW_PADDING_X,
-    paddingVertical: BUDGET_COPY_PREVIEW_ROW_PADDING_Y,
-  },
-  rowSeparator: {
-    borderTopWidth: BUDGET_COPY_ROW_SEPARATOR_WIDTH,
-    borderTopColor: Colors.dark.border,
-  },
-  tile: {
-    width: Size.spendingPlanLimitTile,
-    height: Size.spendingPlanLimitTile,
-    borderRadius: Radius.sm,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  rowCenter: {
-    flex: 1,
-    minWidth: 0,
-  },
-  nameLine: {
-    minHeight: lineHeightFor(BUDGET_COPY_PREVIEW_ROW_TITLE_FONT_SIZE),
-  },
-  nameLineRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: Spacing.xxs,
-  },
-  nameLineStacked: {
-    alignItems: 'flex-start',
-    gap: BUDGET_COPY_ROW_STACKED_TAG_GAP,
-  },
-  rowTitle: {
-    flexShrink: 1,
-    fontFamily: FontFamily.interMedium,
-    fontSize: BUDGET_COPY_PREVIEW_ROW_TITLE_FONT_SIZE,
-    lineHeight: lineHeightFor(BUDGET_COPY_PREVIEW_ROW_TITLE_FONT_SIZE),
-    color: Colors.dark.text1,
-  },
-  rowMeta: {
-    fontFamily: FontFamily.interRegular,
-    fontSize: BUDGET_COPY_PREVIEW_ROW_META_FONT_SIZE,
-    lineHeight: lineHeightFor(BUDGET_COPY_PREVIEW_ROW_META_FONT_SIZE),
-    color: Colors.dark.text2,
-    marginTop: BUDGET_COPY_PREVIEW_ROW_META_MARGIN_TOP,
-  },
-  amount: {
-    flexDirection: 'row',
-    alignItems: 'baseline',
-    gap: Spacing.xxs,
-  },
-  rowAmount: {
-    fontFamily: FontFamily.soraRegular,
-    fontSize: BUDGET_COPY_PREVIEW_ROW_TITLE_FONT_SIZE,
-    lineHeight: lineHeightFor(BUDGET_COPY_PREVIEW_ROW_TITLE_FONT_SIZE),
-    color: Colors.dark.text1,
-  },
-  rowAmountCode: {
-    fontFamily: FontFamily.interRegular,
-    fontSize: BUDGET_COPY_PREVIEW_ROW_META_FONT_SIZE,
-    lineHeight: lineHeightFor(BUDGET_COPY_PREVIEW_ROW_META_FONT_SIZE),
     color: Colors.dark.text2,
   },
   empty: {
