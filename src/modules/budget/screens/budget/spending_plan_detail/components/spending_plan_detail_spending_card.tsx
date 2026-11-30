@@ -3,6 +3,7 @@ import { View, useWindowDimensions } from 'react-native';
 
 import { DetailRowsCard } from '@/components/ui/detail_rows_card';
 import { SectionHeader } from '@/components/ui/section_header';
+import { sectionHeaderGroupedLinkHitSlop } from '@/components/ui/section_header.geometry';
 import { Text } from '@/components/ui/text';
 import { Strings } from '@/constants/strings';
 import { lineHeightFor, Type } from '@/constants/theme';
@@ -11,8 +12,6 @@ import {
   type PlanSpendingCardVM,
 } from '@/modules/budget/screens/budget/spending_plan_detail/spending_plan_detail.helpers';
 import { TransactionRowBody } from '@/modules/transactions/components/transaction_row';
-
-import { resolvePlanSpendingToggleHitSlop } from './spending_plan_detail_spending_card.geometry';
 
 interface Props {
   card: PlanSpendingCardVM;
@@ -40,7 +39,7 @@ export function SpendingPlanDetailSpendingCard({
                 label: card.toggle.label,
                 accessibilityLabel: card.toggle.accessibilityLabel,
                 onPress: onToggle,
-                hitSlop: resolvePlanSpendingToggleHitSlop(fontScale),
+                hitSlop: sectionHeaderGroupedLinkHitSlop(fontScale, 'rows'),
               }
             : undefined
         }

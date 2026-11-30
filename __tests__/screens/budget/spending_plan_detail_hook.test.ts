@@ -458,16 +458,22 @@ describe('useSpendingPlanDetail Spending card See all and Show less (MA-336)', (
 
     expect(rowIdsOf(result.current)).toEqual(['tx_1', 'tx_2', 'tx_3']);
     expect(result.current.state.spendingCard?.count).toBe(5);
-    expect(result.current.state.spendingCard?.toggle?.kind).toBe('seeAll');
+    expect(result.current.state.spendingCard?.toggle?.label).toBe(
+      Strings.budgetPlansDetailSpendingSeeAll,
+    );
 
     await act(async () => result.current.toggleSpending());
     expect(rowIdsOf(result.current)).toEqual(['tx_1', 'tx_2', 'tx_3', 'tx_4', 'tx_5']);
     expect(result.current.state.spendingCard?.count).toBe(5);
-    expect(result.current.state.spendingCard?.toggle?.kind).toBe('showLess');
+    expect(result.current.state.spendingCard?.toggle?.label).toBe(
+      Strings.budgetPlansDetailSpendingShowLess,
+    );
 
     await act(async () => result.current.toggleSpending());
     expect(rowIdsOf(result.current)).toEqual(['tx_1', 'tx_2', 'tx_3']);
-    expect(result.current.state.spendingCard?.toggle?.kind).toBe('seeAll');
+    expect(result.current.state.spendingCard?.toggle?.label).toBe(
+      Strings.budgetPlansDetailSpendingSeeAll,
+    );
     expect(mockRouterPush).not.toHaveBeenCalled();
   });
 
@@ -481,7 +487,9 @@ describe('useSpendingPlanDetail Spending card See all and Show less (MA-336)', (
 
     await waitFor(() => expect(mockGetDetails).toHaveBeenCalledTimes(2));
     expect(rowIdsOf(result.current)).toEqual(['tx_1', 'tx_2', 'tx_3', 'tx_4', 'tx_5']);
-    expect(result.current.state.spendingCard?.toggle?.kind).toBe('showLess');
+    expect(result.current.state.spendingCard?.toggle?.label).toBe(
+      Strings.budgetPlansDetailSpendingShowLess,
+    );
   });
 });
 

@@ -1,5 +1,10 @@
 import { scaledTextStyle } from '@/components/ui/text_scale.geometry';
-import { Type, lineHeightFor } from '@/constants/theme';
+import {
+  type TouchFloorHitSlop,
+  Type,
+  lineHeightFor,
+  touchFloorHitSlopWithin,
+} from '@/constants/theme';
 
 import { DETAIL_ROWS_CARD_MARGIN_TOP } from './detail_rows_card.geometry';
 
@@ -22,4 +27,15 @@ export function sectionHeaderGroupedLinkHeight(fontScale: number): number {
 export function sectionHeaderLinkRoomBelow(body: 'rows' | 'error'): number {
   const gap = SECTION_HEADER_MARGIN_BOTTOM + DETAIL_ROWS_CARD_MARGIN_TOP;
   return body === 'rows' ? gap / 2 : gap;
+}
+
+/** Above, the header's top margin: wherever the link lands, on the title's line or under it, at least that much lies between it and the card above. */
+export function sectionHeaderGroupedLinkHitSlop(
+  fontScale: number,
+  body: 'rows' | 'error',
+): TouchFloorHitSlop {
+  return touchFloorHitSlopWithin(sectionHeaderGroupedLinkHeight(fontScale), {
+    top: SECTION_HEADER_MARGIN_TOP,
+    bottom: sectionHeaderLinkRoomBelow(body),
+  });
 }

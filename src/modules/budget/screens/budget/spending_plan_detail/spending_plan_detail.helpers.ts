@@ -75,7 +75,7 @@ export interface PlanSpendingCardVM {
   /** Present only when `rows` is empty. */
   emptyNote?: string;
   /** Present only when the plan counts more than `PLAN_SPENDING_COLLAPSED_ROWS` transactions. */
-  toggle?: { kind: 'seeAll' | 'showLess'; label: string; accessibilityLabel: string };
+  toggle?: { label: string; accessibilityLabel: string };
 }
 
 export const PLAN_SPENDING_COLLAPSED_ROWS = 3;
@@ -93,14 +93,12 @@ function planSpendingToggle(count: number, expanded: boolean): PlanSpendingCardV
   if (count <= PLAN_SPENDING_COLLAPSED_ROWS) return undefined;
   return expanded
     ? {
-        kind: 'showLess',
         label: Strings.budgetPlansDetailSpendingShowLess,
         accessibilityLabel: Strings.budgetPlansDetailSpendingShowLessA11y(
           PLAN_SPENDING_COLLAPSED_ROWS,
         ),
       }
     : {
-        kind: 'seeAll',
         label: Strings.budgetPlansDetailSpendingSeeAll,
         accessibilityLabel: Strings.budgetPlansDetailSpendingSeeAllA11y(count),
       };

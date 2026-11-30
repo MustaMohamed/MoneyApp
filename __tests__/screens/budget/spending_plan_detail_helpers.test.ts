@@ -458,7 +458,6 @@ describe('buildPlanSpendingCard', () => {
       expect(result.count).toBe(5);
       expect(result.totalLabel).toBe(card(expenses(5), planInput(), true).totalLabel);
       expect(result.totalLabel.startsWith('3,900')).toBe(true);
-      expect(result.toggle?.kind).toBe('seeAll');
       expect(result.toggle?.label).toBe(Strings.budgetPlansDetailSpendingSeeAll);
       expect(result.toggle?.accessibilityLabel).toBe(
         Strings.budgetPlansDetailSpendingSeeAllA11y(5),
@@ -471,7 +470,6 @@ describe('buildPlanSpendingCard', () => {
       expect(result.rows.map((row) => row.id)).toEqual(['tx_1', 'tx_2', 'tx_3', 'tx_4', 'tx_5']);
       expect(result.count).toBe(5);
       expect(result.totalLabel.startsWith('3,900')).toBe(true);
-      expect(result.toggle?.kind).toBe('showLess');
       expect(result.toggle?.label).toBe(Strings.budgetPlansDetailSpendingShowLess);
       expect(result.toggle?.accessibilityLabel).toBe(
         Strings.budgetPlansDetailSpendingShowLessA11y(PLAN_SPENDING_COLLAPSED_ROWS),
@@ -483,7 +481,7 @@ describe('buildPlanSpendingCard', () => {
 
       expect(result.rows).toHaveLength(PLAN_SPENDING_COLLAPSED_ROWS);
       expect(result.count).toBe(PLAN_SPENDING_COLLAPSED_ROWS + 1);
-      expect(result.toggle?.kind).toBe('seeAll');
+      expect(result.toggle?.label).toBe(Strings.budgetPlansDetailSpendingSeeAll);
       expect(result.toggle?.accessibilityLabel).toBe(
         Strings.budgetPlansDetailSpendingSeeAllA11y(PLAN_SPENDING_COLLAPSED_ROWS + 1),
       );

@@ -4,6 +4,7 @@ import { useWindowDimensions } from 'react-native';
 import { DetailRowsCard } from '@/components/ui/detail_rows_card';
 import { LoadErrorAlert } from '@/components/ui/load_error_alert';
 import { SectionHeader } from '@/components/ui/section_header';
+import { sectionHeaderGroupedLinkHitSlop } from '@/components/ui/section_header.geometry';
 import { Text } from '@/components/ui/text';
 import { Strings } from '@/constants/strings';
 import { Type, lineHeightFor } from '@/constants/theme';
@@ -15,10 +16,7 @@ import {
 import { TransactionRowBody } from '@/modules/transactions/components/transaction_row';
 import { TransactionRowsSkeleton } from '@/modules/transactions/components/transaction_rows_skeleton';
 
-import {
-  CATEGORY_SPENDING_SKELETON_ROWS,
-  resolveCategorySpendingSeeAllHitSlop,
-} from './category_spending_card.geometry';
+import { CATEGORY_SPENDING_SKELETON_ROWS } from './category_spending_card.geometry';
 
 interface Props {
   card: CategorySpendingCardVM;
@@ -47,7 +45,7 @@ export function CategorySpendingCard({
             ? {
                 label: Strings.budgetCategoryDetailSpendingSeeAll,
                 onPress: onSeeAll,
-                hitSlop: resolveCategorySpendingSeeAllHitSlop(
+                hitSlop: sectionHeaderGroupedLinkHitSlop(
                   fontScale,
                   card.body === 'error' ? 'error' : 'rows',
                 ),
