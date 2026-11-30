@@ -1,6 +1,7 @@
 import Database from 'better-sqlite3';
 import type { SQLiteDatabase } from 'expo-sqlite';
 
+import { BudgetGroup } from '@/constants/enums';
 import { MIGRATIONS } from '@/database/migrations';
 import { BudgetRepository } from '@/modules/budget/repositories/budget.repository';
 import { exclusiveWriteOnRealDb, getSQLiteParams } from '@/test_helpers/sqlite';
@@ -132,5 +133,37 @@ describe('BudgetRepository atomic copy', () => {
         )
         .get(),
     ).toEqual({ count: 0 });
+  });
+});
+
+describe('BudgetRepository copy preview groups', () => {
+  it('previews the source month groups that the copy then writes over the target month', async () => {
+    realDb
+      .prepare(
+        `INSERT INTO budgets
+           (id, category_id, name, limit_amount, effective_from, created_at, updated_at)
+         VALUES ('source-dining', 'cat_dining_out', 'Dining Out', 800, '2026-07', ?, ?)`,
+      )
+      .run(NOW, NOW);
+    realDb
+      .prepare(
+        `INSERT INTO budget_month_category_groups
+           (year_month, category_id, budget_group, created_at, updated_at)
+         VALUES ('2026-08', 'cat_food', 'want', ?, ?),
+                ('2026-08', 'cat_dining_out', 'savings', ?, ?)`,
+      )
+      .run(NOW, NOW, NOW, NOW);
+    const repository = new BudgetRepository();
+
+    const preview = await repository.getCopyPreview('2026-07', '2026-08');
+
+    expect(preview.sourceGroupByCategoryId).toEqual({ cat_food: BudgetGroup.Need });
+
+    await repository.copyBudgetsToMonth('2026-07', '2026-08', ['source-food', 'source-dining']);
+
+    await expect(repository.getCategoryGroups('2026-08')).resolves.toEqual({
+      cat_food: BudgetGroup.Need,
+      cat_dining_out: BudgetGroup.Savings,
+    });
   });
 });

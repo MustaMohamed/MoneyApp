@@ -28,7 +28,7 @@ function makeRepo(
   return {
     copyBudgetsToMonth: jest.fn().mockResolvedValue(undefined),
     copyLimitsToMonth: jest.fn().mockResolvedValue(undefined),
-    getCopyPreview: jest.fn().mockResolvedValue([]),
+    getCopyPreview: jest.fn().mockResolvedValue({ rows: [], sourceGroupByCategoryId: {} }),
     getMonthSnapshot: jest.fn(async (yearMonth) => monthSnapshot(yearMonth)),
     removeBudget: jest.fn().mockResolvedValue(undefined),
     removeSpendingPlan: jest.fn().mockResolvedValue(undefined),

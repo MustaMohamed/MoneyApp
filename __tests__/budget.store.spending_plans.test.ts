@@ -39,7 +39,7 @@ jest.mock('@/modules/budget/repositories/budget.repository', () => ({
   budgetRepository: {
     copyBudgetsToMonth: jest.fn().mockResolvedValue(undefined),
     copyLimitsToMonth: jest.fn().mockResolvedValue(undefined),
-    getCopyPreview: jest.fn().mockResolvedValue([]),
+    getCopyPreview: jest.fn().mockResolvedValue({ rows: [], sourceGroupByCategoryId: {} }),
     getMonthSnapshot: jest.fn(),
     removeBudget: jest.fn().mockResolvedValue(undefined),
     removeSpendingPlan: jest.fn().mockResolvedValue(undefined),
