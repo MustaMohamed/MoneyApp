@@ -1,6 +1,6 @@
 import { act, renderHook, waitFor } from '@testing-library/react-native';
 
-import { Currency } from '@/constants/enums';
+import { BudgetGroup, CategoryType, Currency } from '@/constants/enums';
 import { Strings } from '@/constants/strings';
 import type { Account } from '@/modules/accounts/entities/account.entity';
 import { useCategoryDetail } from '@/modules/budget/screens/budget/category_detail/category_detail.hook';
@@ -8,12 +8,17 @@ import {
   categorySpendingKey,
   useCategorySpendingStore,
 } from '@/modules/budget/screens/budget/category_detail/category_detail.store';
+import {
+  BUDGET_CATEGORY_DETAIL_SHEET_OWNER,
+  useSetBudgetSheetState,
+} from '@/modules/budget/screens/budget/components/set_budget_sheet.state';
 import { stackedTransactionDetailRoute } from '@/modules/navigation/domain/stacked_route';
 import type { Transaction } from '@/modules/transactions/entities/transaction.entity';
 import { deferred } from '@/test_helpers/deferred';
 import { attachMockSelectorStore } from '@/test_helpers/mock_zustand_selectors';
 import { makeTestBudget, makeTestCategory, makeTestTransaction } from '@/test_helpers/transaction';
 import { formatCurrencyAmount } from '@/utils/format_amount';
+import { closeAllRows, getActiveRowId, openRow } from '@/utils/swipeable_row_registry';
 import { fullMonthName } from '@/utils/year_month';
 
 const MONTH = '2026-11';
@@ -38,6 +43,11 @@ const mockAccountsRead: {
 };
 let mockRouteParams: { id: string; month: string | undefined } = { id: 'cat_food', month: MONTH };
 let mockMutationVersion = 0;
+const mockOpenAddWithContext = jest.fn();
+const mockOpenEdit = jest.fn();
+let mockTargetBudgetId: string | undefined;
+let mockExtraCategories: ReturnType<typeof makeTestCategory>[] = [];
+let mockBudgetOverrides: Record<string, unknown> = {};
 
 jest.mock('zustand/react/shallow', () => ({ useShallow: (sel: unknown) => sel }));
 jest.mock('expo-router', () => ({
@@ -135,6 +145,9 @@ let consoleError: jest.SpyInstance;
 beforeEach(() => {
   mockRouteParams = { id: 'cat_food', month: MONTH };
   mockMutationVersion = 0;
+  mockTargetBudgetId = undefined;
+  mockExtraCategories = [];
+  mockBudgetOverrides = {};
   mockAccountsRead.lookupFailedIds = {};
   jest.useFakeTimers().setSystemTime(new Date(2026, 10, 20, 12));
   consoleError = jest.spyOn(console, 'error').mockImplementation(() => undefined);
@@ -143,7 +156,7 @@ beforeEach(() => {
   mockLoadAccountLookup.mockReset().mockResolvedValue(undefined);
   mockLoadBudget.mockReset().mockResolvedValue(undefined);
   attachMockSelectorStore(useCategoryStore, () => ({
-    categories: [food],
+    categories: [food, ...mockExtraCategories],
     hasLoaded: true,
     loadError: false,
     loadCategories: jest.fn().mockResolvedValue(undefined),
@@ -162,11 +175,14 @@ beforeEach(() => {
     budgetGroupByCategoryId: {},
     load: mockLoadBudget,
     removeBudget: jest.fn(),
+    ...mockBudgetOverrides,
   }));
   attachMockSelectorStore(useBudgetState, () => ({
     selectedMonth: MONTH,
+    targetBudgetId: mockTargetBudgetId,
     openAdd: jest.fn(),
-    openEdit: jest.fn(),
+    openAddWithContext: mockOpenAddWithContext,
+    openEdit: mockOpenEdit,
   }));
   attachMockSelectorStore(useTransactionStore, () => ({ mutationVersion: mockMutationVersion }));
   attachMockSelectorStore(useAccountStore, () => ({ loadAccountLookup: mockLoadAccountLookup }));
@@ -177,6 +193,8 @@ afterEach(() => {
   jest.useRealTimers();
   jest.clearAllMocks();
   useCategorySpendingStore.getState().reset();
+  useSetBudgetSheetState.getState().reset();
+  closeAllRows();
 });
 
 describe('useCategoryDetail spending card (MA-338)', () => {
@@ -411,4 +429,97 @@ describe('useCategoryDetail spending card count and See all (MA-337)', () => {
       expect(result.current.state.spendingCard?.rows).toEqual([]);
     },
   );
+});
+
+describe('useCategoryDetail opens add and edit on its own sheet (MA-344)', () => {
+  const home = makeTestCategory({ id: 'cat_home', name: 'Home', budget_group: BudgetGroup.Need });
+  const salary = makeTestCategory({
+    id: 'cat_salary',
+    name: 'Salary',
+    type: CategoryType.Income,
+    budget_group: null,
+  });
+  const rent = makeTestBudget({
+    id: 'b_rent',
+    category_id: 'cat_home',
+    name: 'Rent',
+    effective_from: MONTH,
+  });
+
+  it('addBudget stamps the detail owner and opens add on this category with no group', async () => {
+    const { result } = await renderHook(() => useCategoryDetail());
+
+    await act(async () => result.current.addBudget());
+
+    expect(typeof BUDGET_CATEGORY_DETAIL_SHEET_OWNER).toBe('string');
+    expect(useSetBudgetSheetState.getState().openOwner).toBe(BUDGET_CATEGORY_DETAIL_SHEET_OWNER);
+    expect(mockOpenAddWithContext).toHaveBeenCalledTimes(1);
+    const [categoryId, group] = mockOpenAddWithContext.mock.calls[0];
+    expect(categoryId).toBe('cat_food');
+    expect(group).toBeUndefined();
+  });
+
+  it('editBudget stamps the detail owner and opens edit on that budget', async () => {
+    const { result } = await renderHook(() => useCategoryDetail());
+
+    await act(async () => result.current.editBudget('b_groceries'));
+
+    expect(typeof BUDGET_CATEGORY_DETAIL_SHEET_OWNER).toBe('string');
+    expect(useSetBudgetSheetState.getState().openOwner).toBe(BUDGET_CATEGORY_DETAIL_SHEET_OWNER);
+    expect(mockOpenEdit).toHaveBeenCalledTimes(1);
+    expect(mockOpenEdit).toHaveBeenCalledWith('b_groceries');
+  });
+
+  it("the edit target is this category's budget the tab state names, and undefined for another category's", async () => {
+    mockExtraCategories = [home];
+    mockBudgetOverrides = {
+      rows: [groceries, rent],
+      budgetGroupByCategoryId: { cat_food: BudgetGroup.Savings },
+    };
+    mockTargetBudgetId = 'b_groceries';
+    const own = await renderHook(() => useCategoryDetail());
+
+    expect(own.result.current.state.budgetSheet.editingRow).toMatchObject({
+      id: 'b_groceries',
+      name: 'Groceries',
+      categoryId: 'cat_food',
+      categoryName: 'Food',
+      categoryGroup: BudgetGroup.Savings,
+    });
+    await own.unmount();
+
+    mockTargetBudgetId = 'b_rent';
+    const other = await renderHook(() => useCategoryDetail());
+
+    expect(other.result.current.state.budgetSheet).toBeDefined();
+    expect(other.result.current.state.budgetSheet.editingRow).toBeUndefined();
+  });
+
+  it("the sheet's categories are the expense categories, with the month's groups", async () => {
+    mockExtraCategories = [home, salary];
+    mockBudgetOverrides = { budgetGroupByCategoryId: { cat_food: BudgetGroup.Savings } };
+    const { result } = await renderHook(() => useCategoryDetail());
+
+    const { budgetableCategories, shownGroupByCategoryId } = result.current.state.budgetSheet;
+    expect(budgetableCategories.map((category) => category.id)).toEqual(['cat_food', 'cat_home']);
+    expect(shownGroupByCategoryId).toEqual({
+      cat_food: BudgetGroup.Savings,
+      cat_home: BudgetGroup.Need,
+    });
+  });
+
+  it('the cleanup the focus callback returns closes an open budget row', async () => {
+    await renderHook(() => useCategoryDetail());
+    let cleanup: unknown;
+    await act(async () => {
+      cleanup = mockFocusEffect.mock.calls.at(-1)?.[0]();
+    });
+    openRow('b_groceries');
+    expect(getActiveRowId()).toBe('b_groceries');
+
+    expect(typeof cleanup).toBe('function');
+    await act(async () => (cleanup as () => void)());
+
+    expect(getActiveRowId()).toBeNull();
+  });
 });

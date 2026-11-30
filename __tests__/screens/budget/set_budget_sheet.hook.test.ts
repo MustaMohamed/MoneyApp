@@ -11,14 +11,19 @@ import {
   useSetBudgetSheetSave,
 } from '@/modules/budget/screens/budget/components/set_budget_sheet.hook';
 import {
+  BUDGET_CATEGORY_DETAIL_SHEET_OWNER,
   BUDGET_TAB_SHEET_OWNER,
+  openSetBudgetAddWithContext,
+  openSetBudgetEdit,
   useSetBudgetSheetState,
 } from '@/modules/budget/screens/budget/components/set_budget_sheet.state';
 import { useBudgetStore } from '@/modules/budget/store/budget.store';
 import { makeTestBudgetEditTarget, makeTestBudgetableCategory } from '@/test_helpers/budget';
 import { deferred } from '@/test_helpers/deferred';
 import { makeTestBudget } from '@/test_helpers/transaction';
+import { formatMonthYear } from '@/utils/format_date';
 import { MoneyTextMappingError, parseRequiredMoneyText } from '@/utils/money_text';
+import { fullMonthName } from '@/utils/year_month';
 
 // `useBottomSheetAwareHandlers` needs a mounted sheet context `renderHook` does not provide.
 jest.mock('@/components/ui/sheet', () => ({
@@ -1043,5 +1048,200 @@ describe('the sheet derives its chips and status line from the month snapshot (M
         Strings.budgetStatusSpentSoFar('900', '2,000', 'December'),
       );
     });
+  });
+});
+
+describe('a sheet given a month reads and saves that month (MA-344)', () => {
+  const TAB_MONTH = '2026-10';
+  const DETAIL_MONTH = '2026-11';
+  const food = makeTestBudgetableCategory({ id: 'cat_food', name: 'Food' });
+  const health = makeTestBudgetableCategory({ id: 'cat_health', name: 'Health' });
+  const shownGroupByCategoryId = { cat_food: BudgetGroup.Savings, cat_health: BudgetGroup.Want };
+  const foodSpend = { '2026-10': 640, '2026-09': 900, '2026-08': 590 };
+  const editingGroceries = makeTestBudgetEditTarget({
+    id: 'b_groceries',
+    categoryId: 'cat_food',
+    categoryName: 'Food',
+    name: 'Groceries',
+    planned: 2000,
+    limit: 2000,
+    spent: 900,
+  });
+
+  function loadDetailMonth(setBudget: jest.Mock = jest.fn().mockResolvedValue(undefined)) {
+    useBudgetStore.setState({
+      setBudget,
+      loaded: true,
+      loadedMonth: DETAIL_MONTH,
+      rows: [
+        makeTestBudget({
+          id: 'b_groceries',
+          category_id: 'cat_food',
+          name: 'Groceries',
+          effective_from: DETAIL_MONTH,
+        }),
+      ],
+      spendByMonth: { cat_food: foodSpend },
+    });
+    useBudgetState.getState().setSelectedMonth(TAB_MONTH);
+  }
+
+  async function mountDetailAdd(setBudget?: jest.Mock) {
+    loadDetailMonth(setBudget);
+    useSetBudgetSheetState.getState().reset();
+    openSetBudgetAddWithContext(BUDGET_CATEGORY_DETAIL_SHEET_OWNER, 'cat_food');
+    const tab = await renderHook(() =>
+      useSetBudgetSheet({
+        owner: BUDGET_TAB_SHEET_OWNER,
+        budgetableCategories: [food, health],
+        shownGroupByCategoryId,
+      }),
+    );
+    const detail = await renderHook(() =>
+      useSetBudgetSheet({
+        owner: BUDGET_CATEGORY_DETAIL_SHEET_OWNER,
+        month: DETAIL_MONTH,
+        budgetableCategories: [food, health],
+        shownGroupByCategoryId,
+      }),
+    );
+    await waitFor(() => expect(useSetBudgetSheetState.getState().sessionKey).toBeDefined());
+    return { result: detail.result, tab: tab.result };
+  }
+
+  async function typeNameAndLimit(
+    result: { current: ReturnType<typeof useSetBudgetSheet> },
+    name: string,
+    limit: string,
+  ) {
+    await act(async () => {
+      await result.current.control
+        .register('nameText')
+        .onChange({ target: { name: 'nameText', value: name }, type: 'change' });
+      result.current.setLimitText(limit);
+    });
+  }
+
+  afterEach(async () => {
+    await act(async () => {
+      useBudgetStore.setState({
+        loaded: false,
+        loadedMonth: undefined,
+        rows: [],
+        spendByMonth: {},
+      });
+    });
+  });
+
+  it("opens on the detail's category with its month group, and a picked category sets that category's group", async () => {
+    const { result, tab } = await mountDetailAdd();
+
+    expect(typeof BUDGET_CATEGORY_DETAIL_SHEET_OWNER).toBe('string');
+    expect(result.current.state.sheetVisible).toBe(true);
+    expect(tab.current.state.sheetVisible).toBe(false);
+    expect(result.current.state.selectedCategoryId).toBe('cat_food');
+    expect(result.current.state.groupValue).toBe(shownGroupByCategoryId.cat_food);
+
+    await act(async () => result.current.selectCategory(health));
+
+    expect(result.current.state.selectedCategoryId).toBe('cat_health');
+    expect(result.current.state.groupValue).toBe(shownGroupByCategoryId.cat_health);
+  });
+
+  it("names the detail's month on the month line and reads its chips and its budget count", async () => {
+    const { result } = await mountDetailAdd();
+
+    expect(result.current.state.monthLine).toBe(
+      Strings.budgetMonthlyLimitLine(formatMonthYear(DETAIL_MONTH)),
+    );
+    expect(result.current.state.monthLine).not.toBe(
+      Strings.budgetMonthlyLimitLine(formatMonthYear(TAB_MONTH)),
+    );
+    expect(result.current.state.suggestions).toEqual([
+      { kind: 'spentLastMonth', amount: 640 },
+      { kind: 'threeMonthAverage', amount: 710 },
+    ]);
+    expect(result.current.state.footerStatus).toBe(
+      Strings.budgetStatusBudgetCount('Food', 1, fullMonthName(DETAIL_MONTH)),
+    );
+  });
+
+  it("a valid submit saves into the detail's month and closes the sheet", async () => {
+    const setBudget = jest.fn().mockResolvedValue(undefined);
+    const { result } = await mountDetailAdd(setBudget);
+    await typeNameAndLimit(result, 'Snacks', '500');
+
+    await act(async () => result.current.submit());
+
+    expect(setBudget).toHaveBeenCalledTimes(1);
+    expect(setBudget).toHaveBeenCalledWith(
+      expect.objectContaining({
+        categoryId: 'cat_food',
+        name: 'Snacks',
+        limit: 500,
+        yearMonth: DETAIL_MONTH,
+        categoryGroup: shownGroupByCategoryId.cat_food,
+      }),
+    );
+    expect(useBudgetState.getState().sheetVisible).toBe(false);
+    expect(result.current.state.sheetVisible).toBe(false);
+  });
+
+  it("a rejected save keeps the sheet open on the detail's month with the save error and owes no toast", async () => {
+    const { result } = await mountDetailAdd(jest.fn().mockRejectedValue(new Error('write failed')));
+    await typeNameAndLimit(result, 'Snacks', '500');
+
+    await act(async () => result.current.submit());
+
+    expect(useBudgetState.getState().sheetVisible).toBe(true);
+    expect(result.current.state.sheetVisible).toBe(true);
+    expect(result.current.state.footerMessage).toBe(Strings.budgetSaveError);
+    expect(useSetBudgetSheetState.getState().closeOutcome).toBeUndefined();
+    expect(result.current.state.monthLine).toBe(
+      Strings.budgetMonthlyLimitLine(formatMonthYear(DETAIL_MONTH)),
+    );
+    await act(async () => result.current.handleCloseComplete());
+    expect(mockToast.show).not.toHaveBeenCalled();
+  });
+
+  it("a save refused for a taken name names the detail's month, not the tab's, and the sheet stays open", async () => {
+    const { result } = await mountDetailAdd(
+      jest.fn().mockRejectedValue(new BudgetNameTakenError('Groceries')),
+    );
+    await typeNameAndLimit(result, 'Groceries', '500');
+
+    await act(async () => result.current.submit());
+
+    expect(result.current.state.nameFault).toBe(
+      Strings.budgetNameTaken('Food', 'Groceries', fullMonthName(DETAIL_MONTH)),
+    );
+    expect(result.current.state.nameFault).not.toBe(
+      Strings.budgetNameTaken('Food', 'Groceries', fullMonthName(TAB_MONTH)),
+    );
+    expect(useBudgetState.getState().sheetVisible).toBe(true);
+    expect(result.current.state.sheetVisible).toBe(true);
+  });
+
+  it("an edit opened with the detail's month shows no chips and reads the budget's spending for that month", async () => {
+    loadDetailMonth();
+    openSetBudgetEdit(BUDGET_CATEGORY_DETAIL_SHEET_OWNER, editingGroceries.id);
+    const { result } = await renderHook(() =>
+      useSetBudgetSheet({
+        owner: BUDGET_CATEGORY_DETAIL_SHEET_OWNER,
+        month: DETAIL_MONTH,
+        budgetableCategories: [food, health],
+        editingRow: editingGroceries,
+        shownGroupByCategoryId,
+      }),
+    );
+    await waitFor(() => expect(useSetBudgetSheetState.getState().sessionKey).toBeDefined());
+    const monthName = fullMonthName(DETAIL_MONTH);
+
+    expect(result.current.state.sheetVisible).toBe(true);
+    expect(result.current.state.suggestions).toBeUndefined();
+    expect([
+      Strings.budgetStatusSpentSoFar('900', '2,000', monthName),
+      Strings.budgetStatusSpent('900', '2,000', monthName),
+    ]).toContain(result.current.state.footerStatus);
   });
 });
