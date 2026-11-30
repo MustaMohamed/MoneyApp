@@ -25,6 +25,7 @@ import type { BudgetCopyRowVM } from '@/modules/budget/screens/budget/budget.hel
 import { formatAmount } from '@/utils/format_amount';
 import { toIconName } from '@/utils/icon_name_guard';
 import { ms } from '@/utils/responsive';
+import { fullMonthName } from '@/utils/year_month';
 
 import {
   BUDGET_COPY_PREVIEW_ROW_BORDER_WIDTH,
@@ -48,6 +49,7 @@ interface BudgetCopySheetProps {
   copyError: boolean;
   onSourceMonthChange: (month: string) => void;
   onOpenChange: (open: boolean) => void;
+  onCloseComplete: () => void;
   onToggleBudget: (budgetId: string) => void;
   onSelectAll: () => void;
   onClearSelection: () => void;
@@ -71,6 +73,7 @@ export function BudgetCopySheet({
   copyError,
   onSourceMonthChange,
   onOpenChange,
+  onCloseComplete,
   onToggleBudget,
   onSelectAll,
   onClearSelection,
@@ -89,6 +92,7 @@ export function BudgetCopySheet({
       onOpenChange={(open) => {
         if (!copyBusy || open) onOpenChange(open);
       }}
+      onCloseComplete={onCloseComplete}
       title={Strings.budgetCopyTitle}
       size="md"
       scrollable
@@ -237,7 +241,9 @@ export function BudgetCopySheet({
           <View style={styles.empty}>
             <MaterialCommunityIcons name="content-copy" size={ms(32)} color={Colors.dark.text3} />
             <Text style={styles.emptyTitle}>{Strings.budgetCopyEmptyTitle}</Text>
-            <Text style={styles.emptyBody}>{Strings.budgetCopyEmptyBody}</Text>
+            <Text style={styles.emptyBody}>
+              {Strings.budgetCopyEmptyBody(fullMonthName(sourceMonth))}
+            </Text>
           </View>
         ) : null}
       </BottomSheetScrollView>

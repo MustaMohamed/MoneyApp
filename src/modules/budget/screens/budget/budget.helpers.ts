@@ -1,13 +1,14 @@
-import { CategoryType } from '@/constants/enums';
+import { type BudgetGroup, CategoryType } from '@/constants/enums';
 import { Strings } from '@/constants/strings';
 import { Colors } from '@/constants/theme';
-import type { Budget } from '@/modules/budget/entities/budget.entity';
+import type { Budget, BudgetMonthGroupMap } from '@/modules/budget/entities/budget.entity';
 import type {
   BudgetCategoriesSummaryVM,
   BudgetHealth,
   CategoryBudgetRowVM,
   NamedBudgetVM,
 } from '@/modules/budget/screens/budget/budget_categories.types';
+import { sameBudgetName } from '@/modules/budget/utils/budget_name';
 import { BUDGET_WARNING_PERCENT, budgetBandColor } from '@/modules/budget/utils/budget_summary';
 import type { Category } from '@/modules/categories/entities/category.entity';
 import { formatAmount } from '@/utils/format_amount';
@@ -66,6 +67,7 @@ export interface BudgetCopyRowVM {
   color: string;
   amount: number;
   status: BudgetCopyStatus;
+  group: BudgetGroup | undefined;
 }
 
 export type BudgetPresentation = 'coldLoading' | 'coldError' | 'content' | 'contentWithError';
@@ -386,11 +388,13 @@ export function buildBudgetCopyRows({
   categories,
   sourceMonth,
   targetMonth,
+  groupByCategoryId,
 }: {
   rows: Budget[];
   categories: Category[];
   sourceMonth: string;
   targetMonth: string;
+  groupByCategoryId: BudgetMonthGroupMap;
 }): BudgetCopyRowVM[] {
   const out: BudgetCopyRowVM[] = [];
 
@@ -405,7 +409,7 @@ export function buildBudgetCopyRows({
         (row) =>
           row.category_id === category.id &&
           row.effective_from === targetMonth &&
-          row.name.toLowerCase() === sourceRow.name.toLowerCase(),
+          sameBudgetName(row.name, sourceRow.name),
       );
 
       out.push({
@@ -417,6 +421,7 @@ export function buildBudgetCopyRows({
         color: category.color,
         amount: sourceRow.limit_amount,
         status: hasExplicitTargetLimit ? 'will-replace' : 'new',
+        group: groupByCategoryId[category.id],
       });
     }
   }

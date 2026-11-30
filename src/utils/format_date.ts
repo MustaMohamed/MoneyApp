@@ -68,6 +68,11 @@ export function formatMonthYear(dateStr: string): string {
   return `${MONTHS_LONG[month - 1]} ${y}`;
 }
 
+export function formatShortMonthYear(yearMonth: string): string {
+  const [y, month] = yearMonth.split('-').map(Number);
+  return `${MONTHS_SHORT[month - 1]} ${y}`;
+}
+
 export function toLocalDateString(d: Date): string {
   const y = d.getFullYear();
   const m = String(d.getMonth() + 1).padStart(2, '0');

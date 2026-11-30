@@ -46,6 +46,7 @@ type BudgetState = BudgetStateShape & {
   resetSelectedMonthToCurrent: () => void;
   openCopy: (budgetIds?: string[]) => void;
   closeCopy: () => void;
+  resetCopy: () => void;
   setCopySelectedBudgetIds: (budgetIds: string[]) => void;
   toggleCopyBudgetId: (budgetId: string) => void;
   clearCopySelection: () => void;
@@ -151,14 +152,18 @@ export const useBudgetState = createMoneyAppSelectors(
         copyBusy: false,
         copyError: false,
       }),
-    closeCopy: () =>
-      set((state) => ({
-        copySheetVisible: false,
-        copySelectedBudgetIds: [],
-        copySourceMonth: previousYearMonth(state.selectedMonth),
-        copyBusy: false,
-        copyError: false,
-      })),
+    closeCopy: () => set({ copySheetVisible: false }),
+    resetCopy: () =>
+      set((state) =>
+        state.copySheetVisible
+          ? state
+          : {
+              copySelectedBudgetIds: [],
+              copySourceMonth: previousYearMonth(state.selectedMonth),
+              copyBusy: false,
+              copyError: false,
+            },
+      ),
     setCopySelectedBudgetIds: (budgetIds) => set({ copySelectedBudgetIds: budgetIds }),
     toggleCopyBudgetId: (budgetId) =>
       set((state) => {

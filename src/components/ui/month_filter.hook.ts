@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo } from 'react';
 import type { Insets, LayoutChangeEvent } from 'react-native';
 
 import { Strings } from '@/constants/strings';
-import { formatMonthYear } from '@/utils/format_date';
+import { formatMonthYear, formatShortMonthYear } from '@/utils/format_date';
 import {
   MONTHS_SHORT,
   monthNumberFromYearMonth,
@@ -24,6 +24,7 @@ export interface MonthFilterProps {
   showStepButtons?: boolean;
   /** Opt-in touch area past the top and bottom edges of the pill and both step buttons. */
   rowHitSlop?: MonthRowHitSlop;
+  labelFormat?: 'long' | 'short';
 }
 
 interface PickerMonth {
@@ -41,8 +42,13 @@ const unselectedMonthClassName = 'bg-default/60 items-center rounded-xl py-2.5';
 const selectedLabelClassName = 'font-inter-bold text-accent-foreground text-[12px]';
 const unselectedLabelClassName = 'font-inter-semibold text-foreground text-[12px]';
 
-export function useMonthFilter({ selectedMonth, onSelectedMonthChange }: MonthFilterProps) {
-  const selectedLabel = formatMonthYear(selectedMonth);
+export function useMonthFilter({
+  selectedMonth,
+  onSelectedMonthChange,
+  labelFormat = 'long',
+}: MonthFilterProps) {
+  const selectedLabel =
+    labelFormat === 'short' ? formatShortMonthYear(selectedMonth) : formatMonthYear(selectedMonth);
   const selectedYear = yearFromYearMonth(selectedMonth);
   const selectedMonthNumber = monthNumberFromYearMonth(selectedMonth);
   const {

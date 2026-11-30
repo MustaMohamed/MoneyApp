@@ -45,6 +45,7 @@ export default function BudgetScreen() {
     setSelectedMonth,
     openCopy,
     closeCopy,
+    resetCopy,
     toggleCopyBudgetId,
     selectAllCopyBudgets,
     clearCopySelection,
@@ -255,6 +256,7 @@ export default function BudgetScreen() {
         onOpenChange={(open) => {
           if (!open && !state.copyBusy) closeCopy();
         }}
+        onCloseComplete={resetCopy}
         onToggleBudget={toggleCopyBudgetId}
         onSelectAll={selectAllCopyBudgets}
         onClearSelection={clearCopySelection}
