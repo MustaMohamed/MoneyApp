@@ -3,7 +3,9 @@ import { useCallback, useEffect, useId, useMemo } from 'react';
 import { useShallow } from 'zustand/react/shallow';
 
 import type { DetailHeroModel } from '@/components/ui/detail_hero';
+import { useToast } from '@/components/ui/toast';
 import { CategoryType } from '@/constants/enums';
+import { Strings } from '@/constants/strings';
 import { useAccountStore } from '@/modules/accounts/store/account.store';
 import {
   getTransactionAccountIds,
@@ -41,6 +43,7 @@ import {
   categorySpendingKey,
   useCategorySpendingStore,
 } from '@/modules/budget/screens/budget/category_detail/category_detail.store';
+import { buildRemoveBudgetTarget } from '@/modules/budget/screens/budget/category_detail/remove_budget_dialog.helpers';
 import {
   BUDGET_CATEGORY_DETAIL_SHEET_OWNER,
   openSetBudgetAddWithContext,
@@ -61,6 +64,7 @@ const EMPTY_BUDGET_GROUP_MAP: BudgetMonthGroupMap = {};
 
 export function useCategoryDetail() {
   const router = useRouter();
+  const { toast } = useToast();
   const navigation = useNavigation();
   const { id, month: routeMonth } = useLocalSearchParams<{ id: string; month?: string }>();
   const storedMonth = useCategoryDetailState.useState.month();
@@ -110,6 +114,10 @@ export function useCategoryDetail() {
   const spendingStatus = useCategorySpendingStore.useState.status();
   const spendingRows = useCategorySpendingStore.useState.transactions();
   const spendingCount = useCategorySpendingStore.useState.count();
+  const removeOpen = useCategoryDetailState.useState.removeOpen();
+  const removeTarget = useCategoryDetailState.useState.removeTarget();
+  const removeBusy = useCategoryDetailState.useState.removeBusy();
+  const removeFailed = useCategoryDetailState.useState.removeFailed();
   const accountRead = useAccountsById();
   const loadAccountLookup = useAccountStore.getState().loadAccountLookup;
 
@@ -129,7 +137,13 @@ export function useCategoryDetail() {
       return () => closeAllRows();
     }, [focusMonth, id, loadCategories, load, mutationVersion, setMonth]),
   );
-  useEffect(() => () => useCategorySpendingStore.getState().reset(), []);
+  useEffect(
+    () => () => {
+      useCategorySpendingStore.getState().reset();
+      useCategoryDetailState.getState().reset();
+    },
+    [],
+  );
 
   const category = useMemo(() => categories.find((c) => c.id === id), [categories, id]);
   const hasLoaded = categoriesLoaded && budgetLoaded && loadedMonth === month;
@@ -267,6 +281,38 @@ export function useCategoryDetail() {
     transactions,
   ]);
 
+  const removeDialog = useMemo(
+    () => ({
+      isOpen: removeOpen,
+      budgetName: removeTarget?.budgetName ?? '',
+      body: removeTarget?.body,
+      busy: removeBusy,
+      errorMessage: removeFailed ? Strings.budgetDeleteError : undefined,
+    }),
+    [removeBusy, removeFailed, removeOpen, removeTarget],
+  );
+
+  const confirmRemoveBudget = async (): Promise<void> => {
+    const slot = useCategoryDetailState.getState();
+    const target = slot.removeTarget;
+    if (!slot.removeOpen || slot.removeBusy || target === undefined) return;
+    const { beginRemove, failRemove, succeedRemove } = slot;
+    beginRemove();
+    try {
+      await useBudgetStore.getState().removeBudget(target.budgetId, month);
+    } catch (error) {
+      console.error('Failed to remove budget', error);
+      failRemove();
+      return;
+    }
+    // A reset or another write took the slot: the write stands, but this screen neither navigates nor toasts.
+    const now = useCategoryDetailState.getState();
+    if (!now.removeBusy || now.removeTarget !== target) return;
+    succeedRemove();
+    if (target.lastInMonth) router.dismissTo('/budget');
+    toast.show({ label: Strings.budgetRemovedToast, variant: 'success' });
+  };
+
   return {
     state: {
       sheetOwner,
@@ -275,6 +321,7 @@ export function useCategoryDetail() {
       history,
       hero,
       month,
+      removeDialog,
       spendingCard,
       viewState,
     },
@@ -283,6 +330,19 @@ export function useCategoryDetail() {
         ? () => openSetBudgetAddWithContext(sheetOwner, id)
         : undefined,
     editBudget: (budgetId: string) => openSetBudgetEdit(sheetOwner, budgetId),
+    openRemoveBudget: (budgetId: string) => {
+      if (!hasLoaded || category === undefined) return;
+      const target = buildRemoveBudgetTarget({
+        category,
+        budgets: budgetRows,
+        spendByBudgetId,
+        month,
+        budgetId,
+      });
+      if (target !== undefined) useCategoryDetailState.getState().openRemove(target);
+    },
+    cancelRemoveBudget: () => useCategoryDetailState.getState().cancelRemove(),
+    confirmRemoveBudget,
     goBack: () => router.back(),
     openTransaction: (transactionId: string) =>
       router.push(stackedTransactionDetailRoute(transactionId)),

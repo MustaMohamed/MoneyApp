@@ -20,6 +20,7 @@ import { CategoryBudgetsCard } from '@/modules/budget/screens/budget/category_de
 import { CategoryDetailSkeleton } from '@/modules/budget/screens/budget/category_detail/components/category_detail_skeleton';
 import { CategorySpendingCard } from '@/modules/budget/screens/budget/category_detail/components/category_spending_card';
 import { MonthlyResultChart } from '@/modules/budget/screens/budget/category_detail/components/monthly_result_chart';
+import { BudgetDeleteConfirmSheet } from '@/modules/budget/screens/budget/components/budget_delete_confirm_sheet';
 import { SetBudgetSheet } from '@/modules/budget/screens/budget/components/set_budget_sheet';
 import { ms } from '@/utils/responsive';
 
@@ -27,8 +28,11 @@ export default function CategoryBudgetDetailScreen() {
   const {
     state,
     addBudget,
+    cancelRemoveBudget,
+    confirmRemoveBudget,
     editBudget,
     goBack,
+    openRemoveBudget,
     openTransaction,
     retry,
     retrySpending,
@@ -67,6 +71,7 @@ export default function CategoryBudgetDetailScreen() {
                 card={state.budgetsCard}
                 onAddBudget={addBudget}
                 onEditBudget={editBudget}
+                onRemoveBudget={openRemoveBudget}
               />
             )}
             {state.spendingCard && (
@@ -91,6 +96,17 @@ export default function CategoryBudgetDetailScreen() {
       )}
 
       <SetBudgetSheet owner={state.sheetOwner} month={state.month} {...state.budgetSheet} />
+      <BudgetDeleteConfirmSheet
+        isOpen={state.removeDialog.isOpen}
+        categoryName={state.removeDialog.budgetName}
+        busy={state.removeDialog.busy}
+        errorMessage={state.removeDialog.errorMessage}
+        onCancel={cancelRemoveBudget}
+        onConfirm={() => {
+          void confirmRemoveBudget();
+        }}
+        body={state.removeDialog.body}
+      />
     </Screen>
   );
 }

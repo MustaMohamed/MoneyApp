@@ -3,6 +3,7 @@ import * as SQLite from 'expo-sqlite';
 
 import { MIGRATIONS } from '@/database/migrations';
 import {
+  deleteBudgetRow,
   getBudgetRows,
   getBudgetRowsForMonths,
   setBudgetRow,
@@ -247,4 +248,25 @@ describe('budgets query file', () => {
       expect(await getBudgetRows(db)).toEqual([]);
     },
   );
+
+  it("deleteBudgetRow removes one of a category month's two budgets and unlinks only its transactions (MA-345)", async () => {
+    const base = {
+      category_id: 'cat_food',
+      effective_from: '2026-05',
+      created_at: NOW,
+      updated_at: NOW,
+    };
+    await setBudgetRow(db, { ...base, id: 'b_groceries', name: 'Groceries', limit_amount: 2000 });
+    await setBudgetRow(db, { ...base, id: 'b_dining', name: 'Dining', limit_amount: 1000 });
+    insertAssignedTransaction('tx-groceries', 'b_groceries');
+    insertAssignedTransaction('tx-dining', 'b_dining');
+
+    await deleteBudgetRow(db, 'b_groceries');
+
+    expect((await getBudgetRows(db)).map((row) => row.id)).toEqual(['b_dining']);
+    expect(realDb.prepare('SELECT id, budget_id FROM transactions ORDER BY id').all()).toEqual([
+      { id: 'tx-dining', budget_id: 'b_dining' },
+      { id: 'tx-groceries', budget_id: null },
+    ]);
+  });
 });

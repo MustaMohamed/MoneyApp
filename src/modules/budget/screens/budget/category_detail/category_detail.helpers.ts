@@ -316,6 +316,7 @@ export function buildCategoryBudgetEditTarget({
 export function buildCategoryBudgetRowActions(
   budgetId: string,
   onEdit: (budgetId: string) => void,
+  onRemove: (budgetId: string) => void,
 ): SwipeAction[] {
   return [
     {
@@ -324,6 +325,13 @@ export function buildCategoryBudgetRowActions(
       icon: 'pencil-outline',
       variant: 'neutral',
       onPress: () => onEdit(budgetId),
+    },
+    {
+      key: 'remove',
+      label: Strings.swipeRemove,
+      icon: 'trash-can-outline',
+      variant: 'destructive',
+      onPress: () => onRemove(budgetId),
     },
   ];
 }

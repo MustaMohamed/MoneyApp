@@ -1101,24 +1101,39 @@ describe('buildCategoryBudgetEditTarget (MA-344)', () => {
   });
 });
 
-describe('buildCategoryBudgetRowActions (MA-344)', () => {
-  it('draws one neutral Edit action that hands the budget id to onEdit once', () => {
+describe('buildCategoryBudgetRowActions (MA-344, MA-345)', () => {
+  it('draws the neutral Edit then the destructive Remove, each handing the budget id once to its own handler', () => {
     const onEdit = jest.fn();
+    const onRemove = jest.fn();
 
-    const actions = buildCategoryBudgetRowActions('b_groceries', onEdit);
+    const actions = buildCategoryBudgetRowActions('b_groceries', onEdit, onRemove);
 
-    expect(actions).toHaveLength(1);
+    expect(actions).toHaveLength(2);
     expect(actions[0]).toMatchObject({
       key: 'edit',
       label: Strings.swipeEdit,
       icon: 'pencil-outline',
       variant: 'neutral',
     });
+    expect(actions[1]).toMatchObject({
+      key: 'remove',
+      label: Strings.swipeRemove,
+      icon: 'trash-can-outline',
+      variant: 'destructive',
+    });
     expect(onEdit).not.toHaveBeenCalled();
+    expect(onRemove).not.toHaveBeenCalled();
 
     actions[0].onPress();
 
     expect(onEdit).toHaveBeenCalledTimes(1);
     expect(onEdit).toHaveBeenCalledWith('b_groceries');
+    expect(onRemove).not.toHaveBeenCalled();
+
+    actions[1].onPress();
+
+    expect(onRemove).toHaveBeenCalledTimes(1);
+    expect(onRemove).toHaveBeenCalledWith('b_groceries');
+    expect(onEdit).toHaveBeenCalledTimes(1);
   });
 });

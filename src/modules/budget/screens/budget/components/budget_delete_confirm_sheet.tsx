@@ -1,6 +1,6 @@
 import React from 'react';
 
-import { ConfirmSheet } from '@/components/ui/confirm_sheet';
+import { ConfirmDialog } from '@/components/ui/confirm_dialog';
 import { Strings } from '@/constants/strings';
 
 interface Props {
@@ -10,6 +10,7 @@ interface Props {
   errorMessage?: string;
   onCancel: () => void;
   onConfirm: () => void;
+  body?: string;
 }
 
 export function BudgetDeleteConfirmSheet({
@@ -19,22 +20,22 @@ export function BudgetDeleteConfirmSheet({
   errorMessage,
   onCancel,
   onConfirm,
-}: Props) {
+  body,
+}: Props): React.ReactElement {
   return (
-    <ConfirmSheet
-      isOpen={isOpen}
-      onOpenChange={(open) => {
-        if (!open) onCancel();
-      }}
+    <ConfirmDialog
+      visible={isOpen}
       busy={busy}
-      errorMessage={errorMessage}
       destructive
-      title={Strings.budgetDeleteConfirmTitle}
-      body={Strings.budgetDeleteConfirmBody(categoryName)}
+      trashIcon
+      title={Strings.budgetRemoveConfirmTitle(categoryName)}
+      body={body ?? Strings.budgetDeleteConfirmBody(categoryName)}
       confirmLabel={Strings.budgetDeleteConfirmConfirm}
+      confirmLoadingLabel={Strings.budgetRemoveConfirmBusy}
       cancelLabel={Strings.budgetDeleteConfirmCancel}
-      onCancel={onCancel}
       onConfirm={onConfirm}
+      onCancel={onCancel}
+      errorMessage={errorMessage}
     />
   );
 }
