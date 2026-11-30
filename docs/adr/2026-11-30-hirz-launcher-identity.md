@@ -35,4 +35,4 @@ The PNGs are rendered once with `@resvg/resvg-js@2.6.2` installed into a scratch
 
 ## 5. No themed icon
 
-There is no `android.adaptiveIcon.monochromeImage`. A phone that themes launcher icons shows the H in grey.
+There is no `android.adaptiveIcon.monochromeImage`. Before Android 16 QPR 2 a phone with themed icons shows the full-colour H; from 16 QPR 2 the system tints it from the wallpaper.
