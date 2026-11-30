@@ -1,5 +1,3 @@
-import { StyleSheet } from 'react-native';
-
 import { resolveMonthPillGeometry } from '@/components/ui/month_filter.geometry';
 import {
   STATUS_BADGE_XS_LABEL_FONT_SIZE,
@@ -34,7 +32,6 @@ export const BUDGET_COPY_PREVIEW_ROW_META_FONT_SIZE = Type.micro;
 export const BUDGET_COPY_PREVIEW_ROW_META_MARGIN_TOP = Spacing.xxxs;
 export const BUDGET_COPY_ROW_SEPARATOR_WIDTH = Size.hairline;
 export const BUDGET_COPY_ROW_STACKED_TAG_GAP = Spacing.xxs;
-export const BUDGET_COPY_PREVIEW_ROW_BORDER_WIDTH = StyleSheet.hairlineWidth;
 
 // The source block's vertical rhythm; the two hit slops below take their room from it.
 export const BUDGET_COPY_SOURCE_LABEL_GAP = Spacing.xs;
@@ -67,7 +64,7 @@ export interface BudgetCopyRowPresentation {
   tag: { label: string; fill: string; foreground: string };
   tileFill: string;
   glyphColor: string;
-  glyphName: string;
+  glyphName: ReturnType<typeof toIconName>;
   amountCode: string;
 }
 
@@ -103,16 +100,4 @@ export function resolveBudgetCopyPreviewRowGeometry(fontScale: number): { minHei
         BUDGET_COPY_ROW_STACKED_TAG_GAP
       : 0;
   return { minHeight: Math.max(Size.budgetCopyPreviewRowHeight, lines + tag) };
-}
-
-export interface BudgetCopySourceRowLayout {
-  row: { flexDirection: 'row' | 'column'; alignItems: 'center' | 'stretch' };
-  filter: { flex: 1 } | undefined;
-}
-
-/** Above scale 1 the target month drops under the pill, which then carries no `flex`: in a column it would size the pill from the column. */
-export function resolveBudgetCopySourceRowLayout(fontScale: number): BudgetCopySourceRowLayout {
-  return fontScale <= 1
-    ? { row: { flexDirection: 'row', alignItems: 'center' }, filter: { flex: 1 } }
-    : { row: { flexDirection: 'column', alignItems: 'stretch' }, filter: undefined };
 }

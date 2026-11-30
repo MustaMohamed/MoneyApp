@@ -1,46 +1,64 @@
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import { BottomSheetScrollView } from '@gorhom/bottom-sheet';
-import { Alert, Checkbox, PressableFeedback, SkeletonGroup } from 'heroui-native';
+import { Checkbox, PressableFeedback, SkeletonGroup } from 'heroui-native';
 import React from 'react';
 import { StyleSheet, View, useWindowDimensions } from 'react-native';
 
 import { Button } from '@/components/ui/button';
+import { FORM_SHEET_STATUS_GAP } from '@/components/ui/form_sheet.geometry';
+import { ListCard } from '@/components/ui/list_card';
 import { LoadErrorAlert } from '@/components/ui/load_error_alert';
 import { MonthFilter } from '@/components/ui/month_filter';
 import { Sheet } from '@/components/ui/sheet';
 import { SHEET_FOOTER_CLEARANCE } from '@/components/ui/sheet.helpers';
+import { StatusBadge } from '@/components/ui/status_badge';
+import { StatusTrack } from '@/components/ui/status_track';
 import { Text } from '@/components/ui/text';
+import {
+  resolveLoneWordLines,
+  resolveRowStacking,
+  resolveUncappedLinesAboveOne,
+} from '@/components/ui/text_scale.geometry';
 import { Strings } from '@/constants/strings';
 import {
   Colors,
   FontFamily,
+  HIT_SLOP_UNCLIPPED_STYLE,
   Radius,
   Size,
   Spacing,
   Type,
   lineHeightFor,
-  withAlpha,
 } from '@/constants/theme';
 import type { BudgetCopyRowVM } from '@/modules/budget/screens/budget/budget.helpers';
 import { formatAmount } from '@/utils/format_amount';
-import { toIconName } from '@/utils/icon_name_guard';
+import { formatShortMonthYear } from '@/utils/format_date';
 import { ms } from '@/utils/responsive';
 import { fullMonthName } from '@/utils/year_month';
 
 import {
-  BUDGET_COPY_PREVIEW_ROW_BORDER_WIDTH,
   BUDGET_COPY_PREVIEW_ROW_META_FONT_SIZE,
   BUDGET_COPY_PREVIEW_ROW_META_MARGIN_TOP,
   BUDGET_COPY_PREVIEW_ROW_PADDING_Y,
   BUDGET_COPY_PREVIEW_ROW_TITLE_FONT_SIZE,
+  BUDGET_COPY_ROW_PADDING_X,
+  BUDGET_COPY_ROW_SEPARATOR_WIDTH,
+  BUDGET_COPY_ROW_STACKED_TAG_GAP,
+  BUDGET_COPY_SELECTION_CARD_GAP,
+  BUDGET_COPY_SELECTION_HIT_SLOP,
+  BUDGET_COPY_SELECTION_LINK_FONT_SIZE,
+  BUDGET_COPY_SELECTION_LINK_PADDING_Y,
+  BUDGET_COPY_SOURCE_HIT_SLOP,
+  BUDGET_COPY_SOURCE_LABEL_GAP,
+  BUDGET_COPY_SOURCE_SELECTION_GAP,
   resolveBudgetCopyPreviewRowGeometry,
-  resolveBudgetCopySourceRowLayout,
+  resolveBudgetCopyRowPresentation,
 } from './budget_copy_sheet.helpers';
 
 interface BudgetCopySheetProps {
   isOpen: boolean;
   sourceMonth: string;
-  targetMonthLabel: string;
+  targetMonth: string;
   rows: BudgetCopyRowVM[];
   selectedBudgetIds: string[];
   previewLoading: boolean;
@@ -57,14 +75,12 @@ interface BudgetCopySheetProps {
   onApply: () => void;
 }
 
-function statusLabel(status: BudgetCopyRowVM['status']): string {
-  return status === 'new' ? Strings.budgetCopyStatusNew : Strings.budgetCopyStatusWillReplace;
-}
+const SKELETON_ROWS = [0, 1, 2];
 
 export function BudgetCopySheet({
   isOpen,
   sourceMonth,
-  targetMonthLabel,
+  targetMonth,
   rows,
   selectedBudgetIds,
   previewLoading,
@@ -84,7 +100,8 @@ export function BudgetCopySheet({
   const canApply = rows.length > 0 && selectedCount > 0 && !previewLoading && !previewError;
   const { fontScale } = useWindowDimensions();
   const previewRow = resolveBudgetCopyPreviewRowGeometry(fontScale);
-  const sourceRow = resolveBudgetCopySourceRowLayout(fontScale);
+  const stacked = resolveRowStacking(fontScale) === 'stacked';
+  const lines = resolveUncappedLinesAboveOne(1, fontScale);
 
   return (
     <Sheet
@@ -98,25 +115,35 @@ export function BudgetCopySheet({
       scrollable
       isDismissable={!copyBusy}
       footer={
-        <View style={styles.footer}>
-          <Button
-            variant="secondary"
-            className="flex-1"
-            label={Strings.budgetCopyCancel}
-            accessibilityLabel={Strings.budgetCopyCancel}
-            isDisabled={copyBusy}
-            onPress={() => onOpenChange(false)}
-          />
-          <Button
-            className="flex-1"
-            label={Strings.budgetCopyApply}
-            accessibilityLabel={Strings.budgetCopyApply}
-            isLoading={copyBusy}
-            isDisabled={!canApply || copyBusy}
-            onPress={() => {
-              if (canApply && !copyBusy) onApply();
-            }}
-          />
+        <View>
+          {copyError ? (
+            <>
+              <StatusTrack testID="budget-copy-status" message={Strings.budgetCopyError} />
+              <View style={{ height: FORM_SHEET_STATUS_GAP }} />
+            </>
+          ) : null}
+          <View style={styles.footer}>
+            <Button
+              variant="secondary"
+              className="flex-1"
+              label={Strings.budgetCopyCancel}
+              accessibilityLabel={Strings.budgetCopyCancel}
+              isDisabled={copyBusy}
+              onPress={() => onOpenChange(false)}
+            />
+            <Button
+              variant="primary"
+              flat
+              className="flex-1"
+              label={Strings.budgetCopyApply}
+              accessibilityLabel={Strings.budgetCopyApply}
+              isLoading={copyBusy}
+              isDisabled={!canApply || copyBusy}
+              onPress={() => {
+                if (canApply && !copyBusy) onApply();
+              }}
+            />
+          </View>
         </View>
       }
     >
@@ -124,31 +151,25 @@ export function BudgetCopySheet({
         showsVerticalScrollIndicator={false}
         contentContainerStyle={styles.bodyContent}
       >
-        <View style={styles.sourceBlock}>
+        <View
+          style={[styles.sourceBlock, copyBusy && styles.disabledControl]}
+          pointerEvents={copyBusy ? 'none' : 'auto'}
+          accessibilityState={{ disabled: copyBusy }}
+        >
           <Text style={styles.sourceLabel}>{Strings.budgetCopySourceLabel}</Text>
-          <View
-            style={[styles.sourceRow, sourceRow.row, copyBusy && styles.disabledControl]}
-            pointerEvents={copyBusy ? 'none' : 'auto'}
-            accessibilityState={{ disabled: copyBusy }}
-          >
-            <View style={sourceRow.filter}>
-              <MonthFilter
-                selectedMonth={sourceMonth}
-                onSelectedMonthChange={(month) => {
-                  if (!copyBusy) onSourceMonthChange(month);
-                }}
-                showStepButtons={false}
-              />
-            </View>
-            <View style={styles.sourceTarget}>
-              <Text style={styles.routeArrow}>→</Text>
-              <Text style={styles.targetMonth}>{targetMonthLabel}</Text>
-            </View>
-          </View>
+          <MonthFilter
+            selectedMonth={sourceMonth}
+            onSelectedMonthChange={(month) => {
+              if (!copyBusy) onSourceMonthChange(month);
+            }}
+            showStepButtons={false}
+            labelFormat="short"
+            rowHitSlop={BUDGET_COPY_SOURCE_HIT_SLOP}
+          />
         </View>
 
-        <View style={styles.statusTrack}>
-          {previewError ? (
+        {previewError ? (
+          <View style={styles.statusTrack}>
             <LoadErrorAlert
               mode="bare"
               title={Strings.budgetCopyPreviewError}
@@ -156,51 +177,60 @@ export function BudgetCopySheet({
               retryDisabled={copyBusy}
               onRetry={onRetryPreview}
             />
-          ) : copyError ? (
-            <Alert status="danger" className="w-full">
-              <Alert.Indicator />
-              <Alert.Content>
-                <Alert.Title>{Strings.budgetCopyError}</Alert.Title>
-              </Alert.Content>
-            </Alert>
-          ) : null}
-        </View>
+          </View>
+        ) : null}
 
         {previewLoading ? (
           <SkeletonGroup isLoading isSkeletonOnly>
-            <View style={styles.list}>
-              {[0, 1, 2].map((row) => (
-                <SkeletonGroup.Item key={row} style={[styles.skeletonRow, previewRow]} />
+            <ListCard>
+              {SKELETON_ROWS.map((row) => (
+                <SkeletonGroup.Item
+                  key={row}
+                  style={[previewRow, row > 0 && styles.rowSeparator]}
+                />
               ))}
-            </View>
+            </ListCard>
           </SkeletonGroup>
         ) : rows.length > 0 && !previewError ? (
           <>
-            <View style={styles.actionsRow}>
-              <PressableFeedback
-                accessibilityRole="button"
-                accessibilityLabel={Strings.budgetCopySelectAll}
-                isDisabled={copyBusy}
-                onPress={onSelectAll}
-                style={styles.textAction}
-              >
-                <Text style={styles.textActionLabel}>{Strings.budgetCopySelectAll}</Text>
-              </PressableFeedback>
-              <PressableFeedback
-                accessibilityRole="button"
-                accessibilityLabel={Strings.budgetCopyClear}
-                isDisabled={copyBusy}
-                onPress={onClearSelection}
-                style={styles.textAction}
-              >
-                <Text style={styles.textActionLabel}>{Strings.budgetCopyClear}</Text>
-              </PressableFeedback>
-              <Text style={styles.selectedLabel}>{`${selectedCount}/${rows.length}`}</Text>
+            <View style={[styles.selectionRow, { flexWrap: stacked ? 'wrap' : 'nowrap' }]}>
+              <Text style={styles.selectionText} numberOfLines={lines}>
+                {Strings.budgetCopySelection(
+                  selectedCount,
+                  rows.length,
+                  formatShortMonthYear(sourceMonth),
+                  formatShortMonthYear(targetMonth),
+                )}
+              </Text>
+              <View style={styles.selectionActions}>
+                <PressableFeedback
+                  accessibilityRole="button"
+                  accessibilityLabel={Strings.budgetCopySelectAll}
+                  isDisabled={copyBusy}
+                  onPress={onSelectAll}
+                  hitSlop={BUDGET_COPY_SELECTION_HIT_SLOP}
+                  style={[styles.selectionLink, HIT_SLOP_UNCLIPPED_STYLE]}
+                >
+                  <Text style={styles.selectionLinkLabel}>{Strings.budgetCopySelectAll}</Text>
+                </PressableFeedback>
+                <Text style={styles.selectionSeparator}>{Strings.budgetCopyActionSeparator}</Text>
+                <PressableFeedback
+                  accessibilityRole="button"
+                  accessibilityLabel={Strings.budgetCopyClear}
+                  isDisabled={copyBusy}
+                  onPress={onClearSelection}
+                  hitSlop={BUDGET_COPY_SELECTION_HIT_SLOP}
+                  style={[styles.selectionLink, HIT_SLOP_UNCLIPPED_STYLE]}
+                >
+                  <Text style={styles.selectionLinkLabel}>{Strings.budgetCopyClear}</Text>
+                </PressableFeedback>
+              </View>
             </View>
 
-            <View style={styles.list}>
-              {rows.map((row) => {
+            <ListCard>
+              {rows.map((row, index) => {
                 const selected = selectedBudgetIds.includes(row.id);
+                const presentation = resolveBudgetCopyRowPresentation(row);
                 return (
                   <PressableFeedback
                     key={row.id}
@@ -209,7 +239,7 @@ export function BudgetCopySheet({
                     accessibilityLabel={Strings.budgetCopyToggleA11y(row.name)}
                     isDisabled={copyBusy}
                     onPress={() => onToggleBudget(row.id)}
-                    style={[styles.row, previewRow]}
+                    style={[styles.row, previewRow, index > 0 && styles.rowSeparator]}
                   >
                     <View pointerEvents="none">
                       <Checkbox
@@ -218,24 +248,45 @@ export function BudgetCopySheet({
                         className="border-accent/70 bg-surface size-5 border"
                       />
                     </View>
-                    <View style={[styles.iconBox, { backgroundColor: withAlpha(row.color, '22') }]}>
+                    <View style={[styles.tile, { backgroundColor: presentation.tileFill }]}>
                       <MaterialCommunityIcons
-                        name={toIconName(row.icon, 'tag-outline')}
-                        size={ms(15)}
-                        color={row.color}
+                        accessible={false}
+                        name={presentation.glyphName}
+                        size={Size.iconXs}
+                        color={presentation.glyphColor}
                       />
                     </View>
                     <View style={styles.rowCenter}>
-                      <Text style={styles.rowTitle}>{row.name}</Text>
-                      <Text style={styles.rowMeta}>
-                        {`${row.categoryName} / ${statusLabel(row.status)}`}
+                      <View
+                        style={
+                          stacked ? styles.nameLineStacked : [styles.nameLine, styles.nameLineRow]
+                        }
+                      >
+                        <Text
+                          style={styles.rowTitle}
+                          numberOfLines={resolveLoneWordLines(row.name, lines, fontScale)}
+                        >
+                          {row.name}
+                        </Text>
+                        <StatusBadge
+                          label={presentation.tag.label}
+                          fill={presentation.tag.fill}
+                          foreground={presentation.tag.foreground}
+                          size="xs"
+                        />
+                      </View>
+                      <Text style={styles.rowMeta} numberOfLines={lines}>
+                        {presentation.caption}
                       </Text>
                     </View>
-                    <Text style={styles.rowAmount}>{formatAmount(row.amount)}</Text>
+                    <View style={styles.amount}>
+                      <Text style={styles.rowAmount}>{formatAmount(row.amount)}</Text>
+                      <Text style={styles.rowAmountCode}>{presentation.amountCode}</Text>
+                    </View>
                   </PressableFeedback>
                 );
               })}
-            </View>
+            </ListCard>
           </>
         ) : !previewError ? (
           <View style={styles.empty}>
@@ -258,91 +309,90 @@ const styles = StyleSheet.create({
     paddingBottom: SHEET_FOOTER_CLEARANCE,
   },
   sourceBlock: {
-    marginBottom: Spacing.sm,
+    marginBottom: BUDGET_COPY_SOURCE_SELECTION_GAP,
   },
   sourceLabel: {
     fontFamily: FontFamily.interSemi,
     fontSize: Type.micro,
     lineHeight: lineHeightFor(Type.micro),
-    color: Colors.dark.gold,
-    marginBottom: Spacing.xs,
-  },
-  sourceRow: {
-    gap: Spacing.xs,
-  },
-  sourceTarget: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: Spacing.xs,
-    flexShrink: 1,
-  },
-  routeArrow: {
-    fontFamily: FontFamily.interSemi,
-    fontSize: Type.body,
-    lineHeight: lineHeightFor(Type.body),
     color: Colors.dark.text2,
-  },
-  targetMonth: {
-    flexShrink: 1,
-    fontFamily: FontFamily.soraSemi,
-    fontSize: Type.caption,
-    lineHeight: lineHeightFor(Type.caption),
-    color: Colors.dark.text1,
-  },
-  actionsRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    marginBottom: Spacing.xs,
-  },
-  textAction: {
-    paddingVertical: Spacing.xs,
-  },
-  textActionLabel: {
-    fontFamily: FontFamily.interSemi,
-    fontSize: Type.micro,
-    lineHeight: lineHeightFor(Type.micro),
-    color: Colors.dark.gold,
-  },
-  selectedLabel: {
-    fontFamily: FontFamily.interMedium,
-    fontSize: Type.micro,
-    lineHeight: lineHeightFor(Type.micro),
-    color: Colors.dark.text2,
-  },
-  list: {
-    gap: Spacing.xs,
+    marginBottom: BUDGET_COPY_SOURCE_LABEL_GAP,
   },
   statusTrack: {
     minHeight: Size.statusRailMinHeight,
     justifyContent: 'center',
   },
-  skeletonRow: {
-    borderRadius: Radius.md,
+  selectionRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    columnGap: Spacing.sm,
+    marginBottom: BUDGET_COPY_SELECTION_CARD_GAP,
+  },
+  selectionText: {
+    flexShrink: 1,
+    fontFamily: FontFamily.interSemi,
+    fontSize: Type.micro,
+    lineHeight: lineHeightFor(Type.micro),
+    color: Colors.dark.text2,
+  },
+  selectionActions: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginLeft: 'auto',
+  },
+  selectionLink: {
+    paddingVertical: BUDGET_COPY_SELECTION_LINK_PADDING_Y,
+  },
+  selectionLinkLabel: {
+    fontFamily: FontFamily.interSemi,
+    fontSize: BUDGET_COPY_SELECTION_LINK_FONT_SIZE,
+    lineHeight: lineHeightFor(BUDGET_COPY_SELECTION_LINK_FONT_SIZE),
+    color: Colors.dark.gold,
+  },
+  selectionSeparator: {
+    fontFamily: FontFamily.interSemi,
+    fontSize: BUDGET_COPY_SELECTION_LINK_FONT_SIZE,
+    lineHeight: lineHeightFor(BUDGET_COPY_SELECTION_LINK_FONT_SIZE),
+    color: Colors.dark.text2,
   },
   row: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: Spacing.xs,
-    borderRadius: Radius.md,
-    backgroundColor: Colors.dark.surfaceEl,
-    borderWidth: BUDGET_COPY_PREVIEW_ROW_BORDER_WIDTH,
-    borderColor: Colors.dark.border,
-    paddingHorizontal: Spacing.sm,
+    gap: Spacing.sm,
+    paddingHorizontal: BUDGET_COPY_ROW_PADDING_X,
     paddingVertical: BUDGET_COPY_PREVIEW_ROW_PADDING_Y,
   },
-  iconBox: {
-    width: ms(30),
-    height: ms(30),
+  rowSeparator: {
+    borderTopWidth: BUDGET_COPY_ROW_SEPARATOR_WIDTH,
+    borderTopColor: Colors.dark.border,
+  },
+  tile: {
+    width: Size.spendingPlanLimitTile,
+    height: Size.spendingPlanLimitTile,
     borderRadius: Radius.sm,
     alignItems: 'center',
     justifyContent: 'center',
   },
   rowCenter: {
     flex: 1,
+    minWidth: 0,
+  },
+  nameLine: {
+    minHeight: lineHeightFor(BUDGET_COPY_PREVIEW_ROW_TITLE_FONT_SIZE),
+  },
+  nameLineRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Spacing.xxs,
+  },
+  nameLineStacked: {
+    alignItems: 'flex-start',
+    gap: BUDGET_COPY_ROW_STACKED_TAG_GAP,
   },
   rowTitle: {
-    fontFamily: FontFamily.interSemi,
+    flexShrink: 1,
+    fontFamily: FontFamily.interMedium,
     fontSize: BUDGET_COPY_PREVIEW_ROW_TITLE_FONT_SIZE,
     lineHeight: lineHeightFor(BUDGET_COPY_PREVIEW_ROW_TITLE_FONT_SIZE),
     color: Colors.dark.text1,
@@ -354,11 +404,22 @@ const styles = StyleSheet.create({
     color: Colors.dark.text2,
     marginTop: BUDGET_COPY_PREVIEW_ROW_META_MARGIN_TOP,
   },
+  amount: {
+    flexDirection: 'row',
+    alignItems: 'baseline',
+    gap: Spacing.xxs,
+  },
   rowAmount: {
-    fontFamily: FontFamily.soraBold,
-    fontSize: Type.subhead,
-    lineHeight: lineHeightFor(Type.subhead),
+    fontFamily: FontFamily.soraRegular,
+    fontSize: BUDGET_COPY_PREVIEW_ROW_TITLE_FONT_SIZE,
+    lineHeight: lineHeightFor(BUDGET_COPY_PREVIEW_ROW_TITLE_FONT_SIZE),
     color: Colors.dark.text1,
+  },
+  rowAmountCode: {
+    fontFamily: FontFamily.interRegular,
+    fontSize: BUDGET_COPY_PREVIEW_ROW_META_FONT_SIZE,
+    lineHeight: lineHeightFor(BUDGET_COPY_PREVIEW_ROW_META_FONT_SIZE),
+    color: Colors.dark.text2,
   },
   empty: {
     minHeight: ms(180),

@@ -25,7 +25,6 @@ import { SpendingPlanDeleteConfirmSheet } from '@/modules/budget/screens/budget/
 import { SpendingPlansLens } from '@/modules/budget/screens/budget/components/spending_plans_lens';
 import { SummaryCard } from '@/modules/budget/screens/budget/components/summary_card';
 import { SpendingPlanSheet } from '@/modules/budget/screens/budget/spending_plan_sheet';
-import { formatMonthYear } from '@/utils/format_date';
 import { useConfirmAction } from '@/utils/use_confirm_action.hook';
 
 const LENS_SEGMENTS = [
@@ -245,7 +244,7 @@ export default function BudgetScreen() {
       <BudgetCopySheet
         isOpen={state.copySheetVisible}
         sourceMonth={state.copySourceMonth}
-        targetMonthLabel={formatMonthYear(state.month)}
+        targetMonth={state.month}
         rows={state.copyRows}
         selectedBudgetIds={state.copySelectedBudgetIds}
         previewLoading={state.copyPreviewLoading}
