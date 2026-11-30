@@ -6,7 +6,7 @@ import { Size } from '@/constants/theme';
 import { BrandTokens } from '@/constants/theme_tokens';
 
 import { resolveLogoMarkA11y } from './logo_mark.a11y';
-import { LOGO_MARK_PATHS, LOGO_MARK_VIEWBOX, resolveLogoMarkWidth } from './logo_paths';
+import { LOGO_MARK_PATHS, LOGO_MARK_VIEWBOX, resolveLogoMarkWidth, toViewBox } from './logo_paths';
 
 export interface LogoMarkProps {
   /** Height in dp; the width follows the H's viewBox. Default `Size.logoMark`. */
@@ -16,7 +16,7 @@ export interface LogoMarkProps {
   style?: StyleProp<ViewStyle>;
 }
 
-/** The H's four shapes from `hirz-mark.svg`, in its own grid; `LogoFull` draws the same group. */
+/** The H's four shapes from `~/.ship/MoneyApp/canvas-brand/hirz-mark.svg`, in its own grid; `LogoFull` draws the same group. */
 export function LogoMarkShapes() {
   return (
     <G>
@@ -33,7 +33,7 @@ export function LogoMarkShapes() {
   );
 }
 
-const MARK_VIEWBOX = `${LOGO_MARK_VIEWBOX.minX} ${LOGO_MARK_VIEWBOX.minY} ${LOGO_MARK_VIEWBOX.width} ${LOGO_MARK_VIEWBOX.height}`;
+const MARK_VIEWBOX = toViewBox(LOGO_MARK_VIEWBOX);
 
 export function LogoMark({ size = Size.logoMark, accessibilityLabel, style }: LogoMarkProps) {
   const a11y = resolveLogoMarkA11y(accessibilityLabel);

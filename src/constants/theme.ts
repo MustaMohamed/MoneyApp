@@ -205,7 +205,7 @@ export const Size = {
   backBtn: ms(40),
   /** Default height of the drawn H, the mockup § B header size. */
   logoMark: ms(30),
-  // Em sizes of the full logo and About's tile, from `build_hirz_inplace.py`; never `msFont()`.
+  // Em sizes of the full logo and About's tile, from `~/.ship/MoneyApp/canvas-brand/build_hirz_inplace.py`; never `msFont()`.
   logoFullCompact: ms(19),
   logoFull: ms(22),
   aboutLogoTile: ms(80),

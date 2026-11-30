@@ -7,7 +7,7 @@ import { BrandTokens } from '@/constants/theme_tokens';
 
 import { LogoMarkShapes } from './logo_mark';
 import { resolveLogoMarkA11y, type LogoA11yRole } from './logo_mark.a11y';
-import { LOGO_FULL_VIEWBOX, LOGO_LETTERS, resolveLogoFullBox } from './logo_paths';
+import { LOGO_FULL_VIEWBOX, LOGO_LETTERS, resolveLogoFullBox, toViewBox } from './logo_paths';
 
 export interface LogoFullProps {
   /** Em size in dp; never font-scaled. */
@@ -16,7 +16,7 @@ export interface LogoFullProps {
   style?: StyleProp<ViewStyle>;
 }
 
-const FULL_VIEWBOX = `${LOGO_FULL_VIEWBOX.minX} ${LOGO_FULL_VIEWBOX.minY} ${LOGO_FULL_VIEWBOX.width} ${LOGO_FULL_VIEWBOX.height}`;
+const FULL_VIEWBOX = toViewBox(LOGO_FULL_VIEWBOX);
 
 /** The H and the traced i·r·z as one drawing, so it never waits on Sora loading. */
 export function LogoFull({ size, role, style }: LogoFullProps) {

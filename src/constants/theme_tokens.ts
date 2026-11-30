@@ -22,6 +22,7 @@ export const GoldTokens = {
 export const BrandTokens = {
   cream: '#F0EBE3',
   gold: '#E0B968',
+  // A brand constant fixed in both themes; never follows the app's midnight.
   tile: '#1B2B4B',
 } as const;
 
