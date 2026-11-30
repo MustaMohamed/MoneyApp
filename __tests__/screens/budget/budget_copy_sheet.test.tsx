@@ -4,6 +4,7 @@ import { Dimensions } from 'react-native';
 import type { PressableProps, StyleProp, ViewStyle } from 'react-native';
 
 import { resolveRowStacking } from '@/components/ui/text_scale.geometry';
+import { BudgetGroup } from '@/constants/enums';
 import { Strings } from '@/constants/strings';
 import type { BudgetCopyRowVM } from '@/modules/budget/screens/budget/budget.helpers';
 import { BudgetCopySheet } from '@/modules/budget/screens/budget/components/budget_copy_sheet';
@@ -114,6 +115,7 @@ const rows: BudgetCopyRowVM[] = [
     color: '#caa445',
     amount: 3500,
     status: 'will-replace',
+    group: BudgetGroup.Need,
   },
   {
     id: 'budget-car',
@@ -124,6 +126,7 @@ const rows: BudgetCopyRowVM[] = [
     color: '#55aaff',
     amount: 1200,
     status: 'new',
+    group: undefined,
   },
 ];
 
@@ -136,6 +139,7 @@ describe('BudgetCopySheet', () => {
 
     const { getByText, getByLabelText } = await render(
       <BudgetCopySheet
+        onCloseComplete={jest.fn()}
         isOpen
         sourceMonth="2026-06"
         targetMonthLabel="July 2026"
@@ -181,6 +185,7 @@ describe('BudgetCopySheet', () => {
     const onSourceMonthChange = jest.fn();
     const { getByLabelText, queryByLabelText } = await render(
       <BudgetCopySheet
+        onCloseComplete={jest.fn()}
         isOpen
         sourceMonth="2026-06"
         targetMonthLabel="July 2026"
@@ -213,6 +218,7 @@ describe('BudgetCopySheet', () => {
     const onApply = jest.fn();
     const { getByText } = await render(
       <BudgetCopySheet
+        onCloseComplete={jest.fn()}
         isOpen
         sourceMonth="2026-06"
         targetMonthLabel="July 2026"
@@ -239,6 +245,7 @@ describe('BudgetCopySheet', () => {
   it('shows an empty message when the selected source month has no budgets', async () => {
     const { getByText, queryByText } = await render(
       <BudgetCopySheet
+        onCloseComplete={jest.fn()}
         isOpen
         sourceMonth="2026-06"
         targetMonthLabel="July 2026"
@@ -268,6 +275,7 @@ describe('BudgetCopySheet', () => {
     const { minHeight } = resolveBudgetCopyPreviewRowGeometry(fontScale);
     const sheet = (previewLoading: boolean) => (
       <BudgetCopySheet
+        onCloseComplete={jest.fn()}
         isOpen
         sourceMonth="2026-06"
         targetMonthLabel="July 2026"
@@ -304,6 +312,7 @@ describe('BudgetCopySheet', () => {
     const onRetryPreview = jest.fn();
     const sheet = (copyBusy: boolean) => (
       <BudgetCopySheet
+        onCloseComplete={jest.fn()}
         isOpen
         sourceMonth="2026-06"
         targetMonthLabel="July 2026"

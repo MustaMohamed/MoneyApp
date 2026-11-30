@@ -1,6 +1,7 @@
 import {
   formatDateTileParts,
   formatShortDate,
+  formatShortMonthYear,
   formatMonthYear,
   formatShortWeekdayDate,
   formatWeekdayDate,
@@ -66,6 +67,18 @@ describe('formatMonthYear', () => {
   });
   it('formats December', () => {
     expect(formatMonthYear('2025-12-31')).toBe('December 2025');
+  });
+});
+
+describe('formatShortMonthYear', () => {
+  it('formats a typical month short', () => {
+    expect(formatShortMonthYear('2026-11')).toBe('Nov 2026');
+  });
+  it('formats January', () => {
+    expect(formatShortMonthYear('2026-01')).toBe('Jan 2026');
+  });
+  it('formats December', () => {
+    expect(formatShortMonthYear('2025-12')).toBe('Dec 2025');
   });
 });
 

@@ -29,8 +29,6 @@ const UNREDESIGNED_OLD_VOICE_KEYS = [
   'dashboardRefreshError',
   'dashboardLoadRetry',
   'budgetLoadError',
-  'budgetCopyPreviewError',
-  'budgetCopyError',
   'budgetDeleteError',
   'incomeSheetSaveError',
   'categoriesSaveError',
