@@ -71,7 +71,7 @@ MA-329's half of the header is already on `main`: since MA-337 (`0cdeb388`) `Sec
 - not probed: `budget_category_detail.md` · spending card header sharing the title's line, mid font
 - not probed: `spending_plan_detail.md` · lookup failure left by another screen and Spending card, long category name
 - `spending_plan_detail.md` · lookup failure left by another screen and Spending card, long category name: their seeds may place the row they read past the third; without step 7's `See all` tap the row is hidden and the walk reads nothing.
-- `spending_plan_detail.md` · Spending card, large font: at 2.0 a wide total can push `See all` under it on its own line (`section_header.tsx:111-124`); the top slop then sits against the total, not the card above, so the box is read from `mqa bounds`, not assumed.
+- `spending_plan_detail.md` · Spending card, large font: at 2.0 a wide total can push `See all` under it on its own line (`section_header.tsx:111-124`); the top slop then sits against the total, not the card above, so the box is read from `mqa bounds`.
 - `useShallow` over the UI entry already re-renders on any field change; the new field adds no subscription, but a missed memo dep in step 4 would freeze the card on its first `expanded`.
 
 ## Self-assessment
