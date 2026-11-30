@@ -14,6 +14,7 @@ import {
   type TouchFloorHitSlop,
   Type,
   lineHeightFor,
+  touchFloorHitSlop,
   touchFloorHitSlopWithin,
 } from '@/constants/theme';
 import { CoreTokens } from '@/constants/theme_tokens';
@@ -33,23 +34,26 @@ export const BUDGET_COPY_PREVIEW_ROW_META_MARGIN_TOP = Spacing.xxxs;
 export const BUDGET_COPY_ROW_SEPARATOR_WIDTH = Size.hairline;
 export const BUDGET_COPY_ROW_STACKED_TAG_GAP = Spacing.xxs;
 
-// The source block's vertical rhythm; the two hit slops below take their room from it.
 export const BUDGET_COPY_SOURCE_LABEL_GAP = Spacing.xs;
-export const BUDGET_COPY_SOURCE_SELECTION_GAP = Spacing.sm;
-export const BUDGET_COPY_SELECTION_CARD_GAP = Spacing.xs;
 export const BUDGET_COPY_SELECTION_LINK_PADDING_Y = Spacing.xs;
 export const BUDGET_COPY_SELECTION_LINK_FONT_SIZE = Type.micro;
+export const BUDGET_COPY_SELECTION_LINK_HEIGHT =
+  2 * BUDGET_COPY_SELECTION_LINK_PADDING_Y + lineHeightFor(BUDGET_COPY_SELECTION_LINK_FONT_SIZE);
+
+// C3's gaps around the selection line grow when a link's floor slop needs more room; the pill above takes half the upper gap.
+const SELECTION_LINK_FLOOR_SLOP = touchFloorHitSlop(BUDGET_COPY_SELECTION_LINK_HEIGHT).top;
+export const BUDGET_COPY_SOURCE_SELECTION_GAP = Math.max(Spacing.sm, 2 * SELECTION_LINK_FLOOR_SLOP);
+export const BUDGET_COPY_SELECTION_CARD_GAP = Math.max(Spacing.xs, SELECTION_LINK_FLOOR_SLOP);
 
 export const BUDGET_COPY_SOURCE_HIT_SLOP: TouchFloorHitSlop = touchFloorHitSlopWithin(
   resolveMonthPillGeometry(1).height,
   { top: BUDGET_COPY_SOURCE_LABEL_GAP, bottom: BUDGET_COPY_SOURCE_SELECTION_GAP / 2 },
 );
 
-// Each side's whole room: a link needs more slop than the room holds, so the room binds.
-export const BUDGET_COPY_SELECTION_HIT_SLOP: TouchFloorHitSlop = {
-  top: BUDGET_COPY_SOURCE_SELECTION_GAP / 2,
-  bottom: BUDGET_COPY_SELECTION_CARD_GAP,
-};
+export const BUDGET_COPY_SELECTION_HIT_SLOP: TouchFloorHitSlop = touchFloorHitSlopWithin(
+  BUDGET_COPY_SELECTION_LINK_HEIGHT,
+  { top: BUDGET_COPY_SOURCE_SELECTION_GAP / 2, bottom: BUDGET_COPY_SELECTION_CARD_GAP },
+);
 
 // C3 `.stag.plain`, at the commitments Upcoming tag's fill share; one tone for New and Will replace.
 const BUDGET_COPY_TAG_COLORS = resolveBadgeColors({

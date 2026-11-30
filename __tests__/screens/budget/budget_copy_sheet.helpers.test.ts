@@ -1,21 +1,26 @@
 import { resolveMonthPillGeometry } from '@/components/ui/month_filter.geometry';
 import { BudgetGroup } from '@/constants/enums';
 import { Strings } from '@/constants/strings';
-import { TouchSize } from '@/constants/theme';
+import { TouchSize, lineHeightFor } from '@/constants/theme';
 import {
   contrastRatio,
   NON_TEXT_MIN_CONTRAST_RATIO,
 } from '@/modules/accounts/constants/account_palette';
 import type { BudgetCopyRowVM } from '@/modules/budget/screens/budget/budget.helpers';
 import {
+  BUDGET_COPY_SELECTION_CARD_GAP,
   BUDGET_COPY_SELECTION_HIT_SLOP,
+  BUDGET_COPY_SELECTION_LINK_FONT_SIZE,
+  BUDGET_COPY_SELECTION_LINK_PADDING_Y,
   BUDGET_COPY_SOURCE_HIT_SLOP,
+  BUDGET_COPY_SOURCE_SELECTION_GAP,
   resolveBudgetCopyRowPresentation,
 } from '@/modules/budget/screens/budget/components/budget_copy_sheet.helpers';
 import { resolveBudgetGroupRowValue } from '@/modules/budget/screens/budget/components/set_budget_sheet.helpers';
 
-// Select all and Clear measured 31.2 dp tall before slop (plan step 5, probe 1).
-const SELECTION_LINK_MEASURED_HEIGHT = 31.2;
+// A link's box at this scale: its padding and its label's line box, the terms the device measured as 31.2 dp at 411 dp.
+const SELECTION_LINK_HEIGHT =
+  2 * BUDGET_COPY_SELECTION_LINK_PADDING_Y + lineHeightFor(BUDGET_COPY_SELECTION_LINK_FONT_SIZE);
 
 function copyRow(overrides: Partial<BudgetCopyRowVM> = {}): BudgetCopyRowVM {
   return {
@@ -113,9 +118,46 @@ describe('copy sheet touch slop', () => {
 
   it('lifts Select all and Clear to the touch floor', () => {
     expect(
-      SELECTION_LINK_MEASURED_HEIGHT +
+      SELECTION_LINK_HEIGHT +
         BUDGET_COPY_SELECTION_HIT_SLOP.top +
         BUDGET_COPY_SELECTION_HIT_SLOP.bottom,
     ).toBeGreaterThanOrEqual(TouchSize.min);
+  });
+
+  it.each([320, 360, 411, 480])(
+    'lifts Select all and Clear to the floor at a %i dp window',
+    (width) => {
+      jest.isolateModules(() => {
+        const rn = jest.requireActual<typeof import('react-native')>('react-native');
+        jest
+          .spyOn(rn.Dimensions, 'get')
+          .mockReturnValue({ width, height: 800, scale: 2.625, fontScale: 1 });
+        const theme = jest.requireActual<typeof import('@/constants/theme')>('@/constants/theme');
+        const helpers = jest.requireActual<
+          typeof import('@/modules/budget/screens/budget/components/budget_copy_sheet.helpers')
+        >('@/modules/budget/screens/budget/components/budget_copy_sheet.helpers');
+        const linkHeight =
+          2 * helpers.BUDGET_COPY_SELECTION_LINK_PADDING_Y +
+          theme.lineHeightFor(helpers.BUDGET_COPY_SELECTION_LINK_FONT_SIZE);
+
+        expect(
+          linkHeight +
+            helpers.BUDGET_COPY_SELECTION_HIT_SLOP.top +
+            helpers.BUDGET_COPY_SELECTION_HIT_SLOP.bottom,
+        ).toBeGreaterThanOrEqual(theme.TouchSize.min);
+        expect(helpers.BUDGET_COPY_SELECTION_HIT_SLOP.top).toBeLessThanOrEqual(
+          helpers.BUDGET_COPY_SOURCE_SELECTION_GAP / 2,
+        );
+      });
+    },
+  );
+
+  it('holds the links slop inside the gaps around the selection line', () => {
+    expect(BUDGET_COPY_SELECTION_HIT_SLOP.top).toBeLessThanOrEqual(
+      BUDGET_COPY_SOURCE_SELECTION_GAP / 2,
+    );
+    expect(BUDGET_COPY_SELECTION_HIT_SLOP.bottom).toBeLessThanOrEqual(
+      BUDGET_COPY_SELECTION_CARD_GAP,
+    );
   });
 });
