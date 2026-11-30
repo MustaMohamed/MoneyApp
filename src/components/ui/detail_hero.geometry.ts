@@ -138,3 +138,31 @@ export function resolveDetailHeroBarShare(share: number): number {
   if (!Number.isFinite(share)) return 0;
   return Math.min(Math.max(share, 0), 1);
 }
+
+export interface DetailHeroBarTickStyle {
+  position: 'absolute';
+  left: `${number}%`;
+  transform: [{ translateX: number }];
+  top: number;
+  width: number;
+  height: number;
+  borderRadius: number;
+}
+
+/** The bar's tick at `share` of a rail `railHeight` tall, clamped to the track. */
+export function resolveDetailHeroBarTickStyle(
+  share: number,
+  railHeight: number,
+): DetailHeroBarTickStyle {
+  const drawn = resolveDetailHeroBarShare(share);
+  return {
+    position: 'absolute',
+    left: `${drawn * 100}%`,
+    // Slides back by its share of its own width, so it stays on the track at 0 and 1.
+    transform: [{ translateX: -DETAIL_HERO_BAR_TICK_WIDTH * drawn }],
+    top: -DETAIL_HERO_BAR_TICK_OVERHANG,
+    width: DETAIL_HERO_BAR_TICK_WIDTH,
+    height: railHeight + 2 * DETAIL_HERO_BAR_TICK_OVERHANG,
+    borderRadius: DETAIL_HERO_BAR_TICK_RADIUS,
+  };
+}

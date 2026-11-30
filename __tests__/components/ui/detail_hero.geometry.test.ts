@@ -1,8 +1,13 @@
 import {
+  DETAIL_HERO_BAR_HEIGHT,
+  DETAIL_HERO_BAR_TICK_OVERHANG,
+  DETAIL_HERO_BAR_TICK_RADIUS,
+  DETAIL_HERO_BAR_TICK_WIDTH,
   DETAIL_HERO_FIGURE_VALUE_GAP,
   DETAIL_HERO_FIGURES_GAP,
   DETAIL_HERO_INFO_STACK_GAP,
   resolveDetailHeroBarShare,
+  resolveDetailHeroBarTickStyle,
   resolveDetailHeroGeometry,
 } from '@/components/ui/detail_hero.geometry';
 import {
@@ -24,6 +29,27 @@ describe('resolveDetailHeroBarShare', () => {
   ])('draws a share of %s at %s', (share, drawn) => {
     expect(resolveDetailHeroBarShare(share)).toBe(drawn);
   });
+});
+
+describe('resolveDetailHeroBarTickStyle', () => {
+  it.each([
+    [0, '0%'],
+    [0.47, '47%'],
+    [1, '100%'],
+  ])(
+    'draws the bar tick at a share of %s at left %s, slid back by that share of its width',
+    (share, left) => {
+      expect(resolveDetailHeroBarTickStyle(share, DETAIL_HERO_BAR_HEIGHT)).toStrictEqual({
+        position: 'absolute',
+        left,
+        transform: [{ translateX: -DETAIL_HERO_BAR_TICK_WIDTH * share }],
+        top: -DETAIL_HERO_BAR_TICK_OVERHANG,
+        width: DETAIL_HERO_BAR_TICK_WIDTH,
+        height: DETAIL_HERO_BAR_HEIGHT + 2 * DETAIL_HERO_BAR_TICK_OVERHANG,
+        borderRadius: DETAIL_HERO_BAR_TICK_RADIUS,
+      });
+    },
+  );
 });
 
 describe('resolveDetailHeroGeometry slots (MA-325)', () => {
