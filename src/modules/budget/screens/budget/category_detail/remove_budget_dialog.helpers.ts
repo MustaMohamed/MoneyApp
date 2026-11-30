@@ -6,7 +6,7 @@ import {
   resolveLimitForMonth,
 } from '@/modules/budget/screens/budget/budget.helpers';
 import type { Category } from '@/modules/categories/entities/category.entity';
-import { formatAmount, formatCurrencyAmount } from '@/utils/format_amount';
+import { formatCurrencyAmount, formatCurrencyParts } from '@/utils/format_amount';
 import { snapToZero } from '@/utils/money';
 import { fullMonthName } from '@/utils/year_month';
 
@@ -52,7 +52,7 @@ export function buildRemoveBudgetTarget({
       : Strings.budgetRemoveBodyLimitDrops(
           possessiveOf(category.name),
           monthName,
-          formatAmount(before),
+          formatCurrencyParts(before, Currency.EGP).value,
           formatCurrencyAmount(after, Currency.EGP),
         ),
   ];

@@ -33,7 +33,7 @@ function initialState(): CategoryDetailStateShape {
   };
 }
 
-// One Remove slot, not keyed: no category detail stacks on another.
+// One Remove slot, not keyed (MA-329 Decisions): the busy dialog blocks Back and the overlay, so no other detail acts on it mid-write.
 export const useCategoryDetailState = createMoneyAppSelectors(
   create<CategoryDetailState>((set, get) => ({
     ...initialState(),

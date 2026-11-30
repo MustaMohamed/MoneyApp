@@ -305,8 +305,9 @@ export function useCategoryDetail() {
       failRemove();
       return;
     }
-    // The unmount reset cleared busy: the write stands, but with the screen gone it neither navigates nor toasts.
-    if (!useCategoryDetailState.getState().removeBusy) return;
+    // A reset or another write took the slot: the write stands, but this screen neither navigates nor toasts.
+    const now = useCategoryDetailState.getState();
+    if (!now.removeBusy || now.removeTarget !== target) return;
     succeedRemove();
     if (target.lastInMonth) router.dismissTo('/budget');
     toast.show({ label: Strings.budgetRemovedToast, variant: 'success' });
