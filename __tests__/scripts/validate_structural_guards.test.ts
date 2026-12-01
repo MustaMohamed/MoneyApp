@@ -429,6 +429,18 @@ const BANNED: BannedSeed[] = [
     text: `<Button variant="secondary" flat tone={'danger'} />`,
     token: "tone={'danger'}",
   },
+  {
+    guard: 'a relative categories summary helpers import in the budget helpers',
+    target: `${BUDGET}/budget.helpers.ts`,
+    text: "import { x } from './budget_categories_summary.helpers';",
+    token: 'budget_categories_summary.helpers',
+  },
+  {
+    guard: 'an aliased spending plans summary helpers import in the budget helpers',
+    target: `${BUDGET}/budget.helpers.ts`,
+    text: "import { y } from '@/modules/budget/screens/budget/spending_plans_summary.helpers';",
+    token: 'spending_plans_summary.helpers',
+  },
 ];
 
 function withoutTag(rel: string, tag: string, where: string): RequiredSeed {

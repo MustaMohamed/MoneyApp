@@ -449,6 +449,11 @@ const baseState: BudgetScreenState = {
   month: '2026-07',
   hasBudgets: false,
   emptyMonthPreview: undefined,
+  stateChips: [],
+  searchQuery: '',
+  shownRows: [],
+  sectionHeader: { title: '', meta: undefined },
+  activeFilterCount: 0,
   hasSpendingPlans: false,
   budgetableCategories: [],
   budgetSheetGroupByCategoryId: {},
@@ -603,6 +608,10 @@ function mockUseBudget(state: Partial<BudgetScreenState> = {}) {
     pressCategoryRow: jest.fn(),
     refresh: jest.fn(),
     goToCategory: jest.fn(),
+    toggleStateChip: jest.fn(),
+    setSearchQuery: jest.fn(),
+    resetFilters: jest.fn(),
+    openFilter: jest.fn(),
   };
   mockedUseBudget.mockReturnValue(value);
   return value;

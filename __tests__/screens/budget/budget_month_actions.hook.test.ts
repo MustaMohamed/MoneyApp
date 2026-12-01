@@ -4,6 +4,7 @@ import { BudgetGroup, CategoryType } from '@/constants/enums';
 import { Strings } from '@/constants/strings';
 import type { Budget } from '@/modules/budget/entities/budget.entity';
 import { useIncomeSheetState } from '@/modules/budget/screens/budget/components/income_sheet.state';
+import { useBudgetFilterStore } from '@/modules/budget/screens/budget/filter/filter.store';
 import {
   BUDGET_TAB_SHEET_OWNER,
   useSetBudgetSheetState,
@@ -15,8 +16,6 @@ const mockToast = { show: jest.fn() };
 jest.mock('@/components/ui/toast', () => ({
   useToast: () => ({ toast: mockToast, isToastVisible: false }),
 }));
-
-jest.mock('zustand/react/shallow', () => ({ useShallow: (sel: any) => sel }));
 
 const mockPush = jest.fn();
 jest.mock('expo-router', () => ({
@@ -121,6 +120,7 @@ function setupStores(
     rows?: Budget[];
     copyPreviewSourceGroupByCategoryId?: Record<string, BudgetGroup>;
     expandedCategoryId?: string;
+    spendByMonth?: Record<string, Record<string, number>>;
   } = {},
 ) {
   loadBudgetMock = jest.fn().mockResolvedValue(undefined);
@@ -149,7 +149,7 @@ function setupStores(
   }));
   attachMockSelectorStore(useBudgetStore as jest.Mock, () => ({
     rows: options.rows ?? budgetRows,
-    spendByMonth: { food: { '2026-07': 1200 } },
+    spendByMonth: options.spendByMonth ?? { food: { '2026-07': 1200 } },
     spendByBudgetId: { 'budget-food-jul': 900, 'budget-trip-food-jul': 300 },
     spendingPlans: [],
     spendingPlanSpendById: {},
@@ -206,6 +206,7 @@ function setupStores(
 beforeEach(() => {
   useIncomeSheetState.getState().reset();
   useSetBudgetSheetState.getState().reset();
+  useBudgetFilterStore.getState().resetFilters();
   mockToast.show.mockClear();
   mockPush.mockClear();
   setupStores();
@@ -649,5 +650,83 @@ describe('useBudget empty-month preview (MA-301)', () => {
 
     expect(Object.keys(result.current.state)).toContain('emptyMonthPreview');
     expect(result.current.state.emptyMonthPreview).toBeUndefined();
+  });
+});
+
+describe('useBudget state chips and search (MA-302)', () => {
+  // July holds Food (5,000, spent 1,200: on track) and Car (1,200, spent 1,300: over).
+  const JULY_OPTIONS = {
+    rows: [...budgetRows, budget('budget-car-jul', 'car', 'Fuel', 1200, '2026-07')],
+    spendByMonth: { food: { '2026-07': 1200 }, car: { '2026-07': 1300 } },
+  };
+  const idsOf = (rows: { categoryId: string }[]) => rows.map((row) => row.categoryId);
+
+  beforeEach(() => {
+    jest.useFakeTimers({ now: new Date('2026-07-14T12:00:00') });
+    setupStores('2026-07', 10000, undefined, undefined, JULY_OPTIONS);
+  });
+
+  afterEach(() => {
+    jest.useRealTimers();
+  });
+
+  it('narrows shownRows by the Over chip and a search while the summary keeps the whole month', async () => {
+    const { result } = await renderHook(() => useBudget());
+    const wholeMonth = result.current.state.categoriesSummary;
+    expect(idsOf(result.current.state.shownRows)).toEqual(['food', 'car']);
+
+    await act(() => result.current.toggleStateChip('over'));
+    expect(idsOf(result.current.state.shownRows)).toEqual(['car']);
+    expect(result.current.state.sectionHeader.title).toBe(
+      Strings.budgetFilteredCategoryCountLabel(1, 2),
+    );
+
+    await act(() => result.current.setSearchQuery('trip'));
+    await act(async () => {
+      jest.advanceTimersByTime(300);
+    });
+    expect(result.current.state.searchQuery).toBe('trip');
+    expect(result.current.state.shownRows).toEqual([]);
+
+    await act(() => result.current.toggleStateChip(undefined));
+    expect(idsOf(result.current.state.shownRows)).toEqual(['food']);
+    expect(idsOf(result.current.state.rows)).toEqual(['food', 'car']);
+    expect(result.current.state.categoriesSummary).toEqual(wholeMonth);
+  });
+
+  it('turns All on when a move to a past month drops the lit Watch chip, and keeps the search', async () => {
+    const { result, rerender } = await renderHook(() => useBudget());
+    await act(() => result.current.toggleStateChip('watch'));
+    await act(() => result.current.setSearchQuery('fuel'));
+    expect(result.current.state.stateChips.find((chip) => chip.selected)?.id).toBe('watch');
+
+    setSelectedMonthMock.mockImplementation((month: string) =>
+      setupStores(month, 10000, undefined, undefined, JULY_OPTIONS),
+    );
+    await act(() => result.current.setSelectedMonth('2026-06'));
+    await rerender(undefined);
+
+    expect(result.current.state.stateChips.map((chip) => [chip.id, chip.selected])).toEqual([
+      [undefined, true],
+      ['over', false],
+      ['withinLimit', false],
+    ]);
+    expect(useBudgetFilterStore.getState().stateChip).toBeUndefined();
+    expect(useBudgetFilterStore.getState().searchQuery).toBe('fuel');
+    expect(result.current.state.searchQuery).toBe('fuel');
+  });
+
+  it('resetFilters turns All on and empties the search', async () => {
+    const { result } = await renderHook(() => useBudget());
+    await act(() => result.current.toggleStateChip('over'));
+    await act(() => result.current.setSearchQuery('fuel'));
+
+    await act(() => result.current.resetFilters());
+
+    expect(useBudgetFilterStore.getState().stateChip).toBeUndefined();
+    expect(useBudgetFilterStore.getState().searchQuery).toBe('');
+    expect(result.current.state.stateChips[0]?.selected).toBe(true);
+    expect(result.current.state.searchQuery).toBe('');
+    expect(idsOf(result.current.state.shownRows)).toEqual(['food', 'car']);
   });
 });
