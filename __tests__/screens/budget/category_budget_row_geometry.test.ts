@@ -6,7 +6,11 @@ import {
 } from '@/components/ui/section_header.geometry';
 import { scaledTextStyle } from '@/components/ui/text_scale.geometry';
 import { TouchSize, Type } from '@/constants/theme';
-import { resolveCategoryBudgetsAddHitSlop } from '@/modules/budget/screens/budget/category_detail/components/category_budget_row.geometry';
+import {
+  CATEGORY_BUDGET_NESTED_ROW_STYLE,
+  CATEGORY_BUDGET_ROW_STYLE,
+  resolveCategoryBudgetsAddHitSlop,
+} from '@/modules/budget/screens/budget/category_detail/components/category_budget_row.geometry';
 
 const ANDROID_FONT_SCALES = [0.85, 1, 1.15, 1.3, 1.5, 1.8, 2];
 const GAP_TO_CARD = SECTION_HEADER_MARGIN_BOTTOM + DETAIL_ROWS_CARD_MARGIN_TOP;
@@ -55,4 +59,17 @@ describe('resolveCategoryBudgetsAddHitSlop beside a budget count (MA-344)', () =
       );
     },
   );
+});
+
+describe('CATEGORY_BUDGET_NESTED_ROW_STYLE (MA-299)', () => {
+  it('keeps a nested ring row at the 44 dp touch floor and below a top-level row', () => {
+    const nested = CATEGORY_BUDGET_NESTED_ROW_STYLE.minHeight;
+    const topLevel = CATEGORY_BUDGET_ROW_STYLE.minHeight;
+    if (typeof nested !== 'number' || typeof topLevel !== 'number') {
+      throw new Error('expected numeric row min heights');
+    }
+
+    expect(nested).toBeGreaterThanOrEqual(TouchSize.min);
+    expect(nested).toBeLessThan(topLevel);
+  });
 });

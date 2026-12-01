@@ -536,13 +536,9 @@ export const Strings = {
   budgetCategoriesStatusOver: 'Over',
   budgetCategoriesStatusCount: (count: number, status: string) => `${count} ${status}`,
   budgetCategoriesSpentPlannedUsed: (spent: string, planned: string, percentage: number) =>
-    `${spent} / ${planned} spent · ${percentage}% used`,
-  budgetCategoriesShare: (percentage: number) => `${percentage}% of category`,
-  budgetCategoriesSpentPlanned: (spent: string, planned: string) => `${spent} / ${planned} spent`,
-  budgetCategoriesBalanceMeta: (status: string) => `EGP ${status}`,
+    `${spent} of ${planned} · ${percentage}%`,
   budgetCategoriesUnassignedSpending: 'Unassigned spending',
   budgetCategoriesUnassignedExplanation: 'Not linked to a named budget',
-  budgetCategoriesUnassignedAmount: (amount: string) => `${amount} EGP`,
   budgetViewCategoryDetails: (name: string) => `${name} details`,
   budgetViewCategoryDetailsA11y: (name: string) => `View ${name} details`,
   budgetCategoriesBudgetA11y: (
@@ -554,7 +550,6 @@ export const Strings = {
     balanceStatus: string,
   ) =>
     `${name}, ${spent} of ${planned} spent, ${percentage}% used, ${balance} EGP ${balanceStatus}`,
-  budgetCategoriesBudgetMenuA11y: (name: string) => `Actions for ${name}`,
   budgetCategoriesCategoryA11y: (
     name: string,
     spent: string,
@@ -562,9 +557,9 @@ export const Strings = {
     percentage: number,
     balance: string,
     balanceStatus: string,
-    status: string,
+    status: string | undefined,
   ) =>
-    `${name}, ${spent} of ${planned} spent, ${percentage}% used, ${balance} EGP ${balanceStatus}, ${status}`,
+    `${name}, ${spent} of ${planned} spent, ${percentage}% used, ${balance} EGP ${balanceStatus}${status === undefined ? '' : `, ${status}`}`,
   transactionBudgetAssignmentMismatch:
     'The selected budget does not match this transaction category and month.',
   addTxBudgetLabel: 'Budget',

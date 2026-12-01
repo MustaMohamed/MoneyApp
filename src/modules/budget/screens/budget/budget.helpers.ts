@@ -3,22 +3,28 @@ import { CURRENCY_CONFIG } from '@/constants/currency';
 import { type BudgetGroup, CategoryType, Currency } from '@/constants/enums';
 import { Strings } from '@/constants/strings';
 import { Colors } from '@/constants/theme';
+import { AcctTokens } from '@/constants/theme_tokens';
 import type { Budget, BudgetMonthGroupMap } from '@/modules/budget/entities/budget.entity';
 import type {
   BudgetCategoriesSummaryVM,
   BudgetHealth,
   BudgetTabHeroVM,
+  CategoryBudgetRingRowVM,
   CategoryBudgetRowVM,
+  CategoryUnassignedRowVM,
   NamedBudgetVM,
 } from '@/modules/budget/screens/budget/budget_categories.types';
 import {
   BUDGET_HEALTH_ICONS,
+  BUDGET_LIMIT_TAGS,
+  type BudgetLimitTag,
   budgetHeroBar,
   budgetHeroFigure,
 } from '@/modules/budget/utils/budget_hero';
 import { sameBudgetName } from '@/modules/budget/utils/budget_name';
 import { BUDGET_WARNING_PERCENT, budgetBandColor } from '@/modules/budget/utils/budget_summary';
 import type { Category } from '@/modules/categories/entities/category.entity';
+import { resolveCategoryGlyph } from '@/modules/transactions/components/transaction_row.helpers';
 import { formatAmount, formatOwnedAmountParts } from '@/utils/format_amount';
 import {
   compareToPercent,
@@ -146,16 +152,62 @@ export function computeBudgetHealth(spent: number, planned: number): BudgetHealt
   return 'on-track';
 }
 
-function healthLabel(health: BudgetHealth): string {
-  if (health === 'over') return Strings.budgetCategoriesStatusOver;
-  if (health === 'watch') return Strings.budgetCategoriesStatusWatch;
-  return Strings.budgetCategoriesStatusOnTrack;
+export function resolveBudgetRowTag(
+  health: BudgetHealth,
+  lifecycle: MonthLifecycle,
+): BudgetLimitTag | undefined {
+  if (health === 'over') return BUDGET_LIMIT_TAGS.over;
+  if (health === 'watch' && lifecycle !== 'completed') return BUDGET_LIMIT_TAGS.watch;
+  return undefined;
 }
 
-function healthColor(health: BudgetHealth): string {
-  if (health === 'over') return Colors.dark.negative;
-  if (health === 'watch') return Colors.dark.budgetWatch;
-  return Colors.dark.positive;
+function amountWordFields(
+  over: boolean,
+): Pick<CategoryBudgetRingRowVM, 'amountCode' | 'amountWord' | 'amountWordColor'> {
+  return {
+    amountCode: CURRENCY_CONFIG[Currency.EGP].code,
+    amountWord: over
+      ? Strings.budgetCategoryDetailBudgetOver
+      : Strings.budgetCategoryDetailBudgetLeft,
+    amountWordColor: over ? Colors.dark.negative : Colors.dark.text2,
+  };
+}
+
+export function buildBudgetRingRow(
+  budget: NamedBudgetVM,
+  tag: BudgetLimitTag | undefined,
+): CategoryBudgetRingRowVM {
+  const over = computeBudgetHealth(budget.spent, budget.planned) === 'over';
+  return {
+    id: budget.id,
+    name: budget.name,
+    ringShare: budget.usedPct ?? 0,
+    ringColor: budget.ringColor,
+    usedLabel: budget.usedLabel,
+    caption: Strings.budgetCategoryDetailBudgetSpentOf(
+      formatAmount(budget.spent),
+      formatAmount(budget.planned),
+    ),
+    amountLabel: budget.balanceAmountLabel,
+    ...amountWordFields(over),
+    tag,
+    accessibilityLabel: budget.accessibilityLabel,
+  };
+}
+
+function buildUnassignedRow(category: Category, spend: number): CategoryUnassignedRowVM {
+  const amountLabel = formatAmount(spend);
+  return {
+    name: Strings.budgetCategoriesUnassignedSpending,
+    caption: Strings.budgetCategoriesUnassignedExplanation,
+    glyphName: resolveCategoryGlyph(category).glyphName,
+    glyphColor: AcctTokens.graphite.soft,
+    amountLabel,
+    amountCode: CURRENCY_CONFIG[Currency.EGP].code,
+    amountWord: Strings.budgetPlansSpentStatus,
+    amountWordColor: Colors.dark.text2,
+    accessibilityLabel: Strings.budgetCategoryDetailUnassignedA11y(amountLabel),
+  };
 }
 
 export interface CategoryLedgerInput {
@@ -164,6 +216,8 @@ export interface CategoryLedgerInput {
   spendByMonth: Record<string, Record<string, number>>;
   spendByBudgetId: Record<string, number>;
   yearMonth: string;
+  /** The local month, `YYYY-MM`. */
+  currentMonth: string;
 }
 
 export function buildCategoryBudgetRows({
@@ -172,8 +226,10 @@ export function buildCategoryBudgetRows({
   spendByMonth,
   spendByBudgetId,
   yearMonth,
+  currentMonth,
 }: CategoryLedgerInput): { rows: CategoryBudgetRowVM[]; unbudgetedSpend: number } {
   const rows: CategoryBudgetRowVM[] = [];
+  const lifecycle = resolveMonthLifecycle(yearMonth, currentMonth);
   let unbudgetedSpend = 0;
 
   for (const category of categories) {
@@ -212,10 +268,7 @@ export function buildCategoryBudgetRows({
         left: budgetLeft,
         usedPct: budgetUsedPct,
         usedLabel: `${budgetUsedPercentage}%`,
-        shareLabel: Strings.budgetCategoriesShare(wholePercent(budget.limit_amount, planned)),
-        spentPlannedLabel: Strings.budgetCategoriesSpentPlanned(spentLabel, plannedLabel),
         balanceAmountLabel: balanceLabel,
-        balanceMetaLabel: Strings.budgetCategoriesBalanceMeta(budgetBalance.label),
         ringColor: budgetBandColor(budgetSpent, budget.limit_amount),
         accessibilityLabel: Strings.budgetCategoriesBudgetA11y(
           budget.name,
@@ -225,7 +278,6 @@ export function buildCategoryBudgetRows({
           balanceLabel,
           budgetBalance.label,
         ),
-        menuAccessibilityLabel: Strings.budgetCategoriesBudgetMenuA11y(budget.name),
       };
     });
 
@@ -234,6 +286,7 @@ export function buildCategoryBudgetRows({
     const spentLabel = formatAmount(spent);
     const plannedLabel = formatAmount(planned);
     const balanceLabel = formatAmount(balance.magnitude);
+    const tag = resolveBudgetRowTag(status, lifecycle);
 
     rows.push({
       categoryId: category.id,
@@ -245,19 +298,16 @@ export function buildCategoryBudgetRows({
       left,
       usedPct,
       status,
-      statusLabel: healthLabel(status),
-      statusChipColor: status === 'over' ? 'danger' : 'default',
-      spentPlannedUsedLabel: Strings.budgetCategoriesSpentPlannedUsed(
-        spentLabel,
-        plannedLabel,
-        usedPercentage,
-      ),
+      caption: Strings.budgetCategoriesSpentPlannedUsed(spentLabel, plannedLabel, usedPercentage),
+      tag,
       balanceAmountLabel: balanceLabel,
-      balanceMetaLabel: Strings.budgetCategoriesBalanceMeta(balance.label),
-      ringColor: healthColor(status),
+      ...amountWordFields(status === 'over'),
+      ringColor: budgetBandColor(spent, planned),
       unassignedSpend,
-      unassignedSpendLabel: Strings.budgetCategoriesUnassignedAmount(formatAmount(unassignedSpend)),
       budgets: namedBudgets,
+      expands: namedBudgets.length >= 2,
+      ringRows: namedBudgets.map((budget) => buildBudgetRingRow(budget, undefined)),
+      unassigned: unassignedSpend > 0 ? buildUnassignedRow(category, unassignedSpend) : undefined,
       accessibilityLabel: Strings.budgetCategoriesCategoryA11y(
         category.name,
         spentLabel,
@@ -265,7 +315,7 @@ export function buildCategoryBudgetRows({
         usedPercentage,
         balanceLabel,
         balance.label,
-        healthLabel(status),
+        tag?.label,
       ),
     });
   }

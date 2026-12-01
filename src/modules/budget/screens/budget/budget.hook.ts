@@ -118,7 +118,6 @@ export function useBudget() {
   const load = useBudgetStore.getState().load;
   const loadCopyPreview = useBudgetStore.getState().loadCopyPreview;
   const copyBudgetsToMonth = useBudgetStore.getState().copyBudgetsToMonth;
-  const removeBudget = useBudgetStore.getState().removeBudget;
   const setSpendingPlan = useBudgetStore.getState().setSpendingPlan;
   const removeSpendingPlan = useBudgetStore.getState().removeSpendingPlan;
   const {
@@ -202,8 +201,9 @@ export function useBudget() {
         spendByMonth: activeSpendByMonth,
         spendByBudgetId: activeSpendByBudgetId,
         yearMonth: selectedMonth,
+        currentMonth: today.slice(0, 7),
       }),
-    [activeBudgetRows, activeSpendByBudgetId, activeSpendByMonth, categories, selectedMonth],
+    [activeBudgetRows, activeSpendByBudgetId, activeSpendByMonth, categories, selectedMonth, today],
   );
   const rows = categoryLedger.rows;
   const hasConfiguredIncome = hasBudgetRuleIncome(activeExpectedIncome);
@@ -347,12 +347,34 @@ export function useBudget() {
     }
   }, [copyRows, copySheetVisible, hasMatchingCopyPreview, setCopySelectedBudgetIds]);
 
-  const goToCategory = (categoryId: string) => {
-    router.push({
-      pathname: '/(app)/(tabs)/budget/[id]',
-      params: { id: categoryId, month: selectedMonth },
-    });
-  };
+  const goToCategory = useCallback(
+    (categoryId: string) => {
+      router.push({
+        pathname: '/(app)/(tabs)/budget/[id]',
+        params: { id: categoryId, month: selectedMonth },
+      });
+    },
+    [router, selectedMonth],
+  );
+
+  // A stored id whose category dropped to one budget reads closed.
+  const openCategoryId = rows.find((row) => row.categoryId === expandedCategoryId)?.expands
+    ? expandedCategoryId
+    : undefined;
+
+  const pressCategoryRow = useCallback(
+    (categoryId: string) => {
+      const row = rows.find((candidate) => candidate.categoryId === categoryId);
+      if (!row) return;
+      if (!row.expands) {
+        goToCategory(categoryId);
+        return;
+      }
+      const isOpen = useBudgetState.getState().expandedCategoryId === categoryId;
+      setExpandedCategoryId(isOpen ? undefined : categoryId);
+    },
+    [goToCategory, rows, setExpandedCategoryId],
+  );
 
   const setSelectedMonth = useCallback(
     (month: string) => {
@@ -424,13 +446,6 @@ export function useBudget() {
     setCopySelectedBudgetIds(copyRows.map((row) => row.id));
   }, [copyRows, setCopySelectedBudgetIds]);
 
-  const removeBudgetForMonth = useCallback(
-    async ({ id }: { id: string; name: string }) => {
-      await removeBudget(id, selectedMonth);
-    },
-    [removeBudget, selectedMonth],
-  );
-
   const removeSpendingPlanForMonth = useCallback(
     async ({ id }: { id: string; name: string }) => {
       await removeSpendingPlan(id, selectedMonth);
@@ -481,7 +496,9 @@ export function useBudget() {
               group,
         )?.id;
       setLensTab('categories');
-      setExpandedCategoryId(firstMatchingCategory?.categoryId);
+      setExpandedCategoryId(
+        firstMatchingCategory?.expands ? firstMatchingCategory.categoryId : undefined,
+      );
       if (!firstMatchingCategory) {
         openSetBudgetAddWithContext(BUDGET_TAB_SHEET_OWNER, contextualCategoryId, group);
       }
@@ -527,7 +544,7 @@ export function useBudget() {
         loadError: loadError || categoryLoadError,
       }),
       loadError: loadError || categoryLoadError,
-      expandedCategoryId,
+      expandedCategoryId: openCategoryId,
       expandedBudgetGroup,
       hasLoaded: Boolean(categoriesLoaded && hasMatchingBudgetSnapshot),
     },
@@ -553,11 +570,11 @@ export function useBudget() {
     setCopySourceMonth,
     retryCopyPreview,
     copySelectedBudgets,
-    removeBudgetForMonth,
     removeSpendingPlanForMonth,
     setSpendingPlan,
     removeSpendingPlan,
     refresh,
     goToCategory,
+    pressCategoryRow,
   };
 }

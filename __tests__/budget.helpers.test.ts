@@ -7,6 +7,7 @@ import {
   buildBudgetCategoriesSummary,
   buildBudgetCopyRows,
   buildBudgetHeroListModel,
+  buildBudgetRingRow,
   buildCategoryBudgetRows,
   computeBudgetHealth,
   computeCategoryHistory,
@@ -14,6 +15,7 @@ import {
   previousYearMonth,
   remainingLabel,
   resolveBudgetPresentation,
+  resolveBudgetRowTag,
   resolveLimitForMonth,
   type MonthResultVM,
   type UnbudgetedMonthResultVM,
@@ -22,6 +24,7 @@ import type {
   BudgetCategoriesSummaryVM,
   BudgetTabHeroVM,
 } from '@/modules/budget/screens/budget/budget_categories.types';
+import { BUDGET_LIMIT_TAGS } from '@/modules/budget/utils/budget_hero';
 import { BUDGET_WARNING_PERCENT, budgetBandColor } from '@/modules/budget/utils/budget_summary';
 import type { Category } from '@/modules/categories/entities/category.entity';
 import {
@@ -106,6 +109,7 @@ describe('budget categories ledger view models', () => {
       spendByMonth: { food: { '2026-07': 1900 } },
       spendByBudgetId: { meals: 1400, dining: 300 },
       yearMonth: '2026-07',
+      currentMonth: '2026-07',
     });
 
     expect(result.rows[0]).toEqual(
@@ -116,7 +120,6 @@ describe('budget categories ledger view models', () => {
         usedPct: 0.76,
         status: 'on-track',
         unassignedSpend: 200,
-        unassignedSpendLabel: '200 EGP',
       }),
     );
     expect(result.rows[0].budgets).toEqual([
@@ -124,13 +127,11 @@ describe('budget categories ledger view models', () => {
         planned: 2000,
         spent: 1400,
         left: 600,
-        shareLabel: Strings.budgetCategoriesShare(80),
       }),
       expect.objectContaining({
         planned: 500,
         spent: 300,
         left: 200,
-        shareLabel: Strings.budgetCategoriesShare(20),
       }),
     ]);
     for (const budget of result.rows[0].budgets) {
@@ -172,6 +173,7 @@ describe('budget categories ledger view models', () => {
       },
       spendByBudgetId: { meals: 1900 },
       yearMonth: '2026-07',
+      currentMonth: '2026-07',
     });
     const result = buildBudgetCategoriesSummary({
       rows: ledger.rows,
@@ -565,6 +567,7 @@ describe('colour steps and the 80% warning change exactly on their boundary (MA-
       spendByMonth: { food: { '2026-07': spend } },
       spendByBudgetId: { meals: spend },
       yearMonth: '2026-07',
+      currentMonth: '2026-07',
     });
     const { hero } = buildBudgetCategoriesSummary({
       rows,
@@ -600,6 +603,7 @@ describe('the Categories lens prints whole percents with a half rounded up (MA-1
       spendByMonth: { food: { '2026-07': spend } },
       spendByBudgetId,
       yearMonth: '2026-07',
+      currentMonth: '2026-07',
     });
     const summary = buildBudgetCategoriesSummary({
       rows,
@@ -619,7 +623,7 @@ describe('the Categories lens prints whole percents with a half rounded up (MA-1
     );
 
     expect(categoryRow).toMatchObject({
-      spentPlannedUsedLabel: Strings.budgetCategoriesSpentPlannedUsed('145', '1,000', 15),
+      caption: Strings.budgetCategoriesSpentPlannedUsed('145', '1,000', 15),
       accessibilityLabel: Strings.budgetCategoriesCategoryA11y(
         'Food & Dining',
         '145',
@@ -627,7 +631,7 @@ describe('the Categories lens prints whole percents with a half rounded up (MA-1
         15,
         '855',
         'left',
-        Strings.budgetCategoriesStatusOnTrack,
+        undefined,
       ),
       budgets: [
         {
@@ -654,21 +658,6 @@ describe('the Categories lens prints whole percents with a half rounded up (MA-1
 
     expect(summary.hero?.frame.rail.accessibilityLabel).toBe(
       Strings.budgetCategoriesSummaryUsed(15),
-    );
-  });
-
-  it('budgets of 145 and 855 in one category give the first 15% of category', () => {
-    const { row: categoryRow } = ledger(
-      [
-        row('food', 145, '2026-07', 'Dining out', 'dining'),
-        row('food', 855, '2026-07', 'Monthly meals', 'meals'),
-      ],
-      {},
-      0,
-    );
-
-    expect(categoryRow.budgets.find((budget) => budget.id === 'dining')?.shareLabel).toBe(
-      Strings.budgetCategoriesShare(15),
     );
   });
 });
@@ -712,6 +701,7 @@ describe('figures under half a cent and spends that tie their limit to the cent 
       spendByMonth: { food: { '2026-07': spend } },
       spendByBudgetId: { meals: spend },
       yearMonth: '2026-07',
+      currentMonth: '2026-07',
     });
     const summary = buildBudgetCategoriesSummary({
       rows,
@@ -724,19 +714,13 @@ describe('figures under half a cent and spends that tie their limit to the cent 
   };
 
   it('the category row, its named budget and the summary read left at the tie and over 0.01 past it', () => {
-    const leftMeta = Strings.budgetCategoriesBalanceMeta('left');
-    const overMeta = Strings.budgetCategoriesBalanceMeta('over');
-
     const over = ledger(0.31);
     expect(over.row).toMatchObject({
       status: 'over',
-      statusChipColor: 'danger',
-      balanceMetaLabel: overMeta,
+      amountWord: Strings.budgetCategoryDetailBudgetOver,
     });
-    expect(over.budget).toMatchObject({
-      balanceMetaLabel: overMeta,
-      ringColor: Colors.dark.budgetOver,
-    });
+    expect(over.budget).toMatchObject({ ringColor: Colors.dark.budgetOver });
+    expect(over.row.ringRows[0].amountWord).toBe(Strings.budgetCategoryDetailBudgetOver);
     expect(over.summary.hero?.frame).toMatchObject({
       currencyCode: Strings.budgetCategoryDetailHeroOverCode('EGP'),
       amountColor: Colors.dark.negative,
@@ -749,13 +733,10 @@ describe('figures under half a cent and spends that tie their limit to the cent 
     const tie = ledger(0.1 + 0.2);
     expect(tie.row).toMatchObject({
       status: 'watch',
-      statusChipColor: 'default',
-      balanceMetaLabel: leftMeta,
+      amountWord: Strings.budgetCategoryDetailBudgetLeft,
     });
-    expect(tie.budget).toMatchObject({
-      balanceMetaLabel: leftMeta,
-      ringColor: Colors.dark.budgetNear,
-    });
+    expect(tie.budget).toMatchObject({ ringColor: Colors.dark.budgetNear });
+    expect(tie.row.ringRows[0].amountWord).toBe(Strings.budgetCategoryDetailBudgetLeft);
     expect(tie.summary.hero?.frame).toMatchObject({
       currencyCode: 'EGP',
       amountColor: undefined,
@@ -774,6 +755,7 @@ describe('figures under half a cent and spends that tie their limit to the cent 
         spendByMonth: { food: { '2026-07': categorySpend } },
         spendByBudgetId: { meals: 0.3 },
         yearMonth: '2026-07',
+        currentMonth: '2026-07',
       }).rows[0]?.unassignedSpend;
 
     expect(unassigned(0.31)).toBeCloseTo(0.01);
@@ -789,6 +771,7 @@ describe('figures under half a cent and spends that tie their limit to the cent 
           spendByMonth: {},
           spendByBudgetId: {},
           yearMonth: '2026-07',
+          currentMonth: '2026-07',
         }).rows,
         expectedIncome: null,
         unbudgetedSpend,
@@ -856,6 +839,7 @@ describe('Income left keeps its sign and reads Income left, Over income or Set i
       spendByMonth: {},
       spendByBudgetId: {},
       yearMonth: '2026-11',
+      currentMonth: '2026-11',
     });
     return buildBudgetCategoriesSummary({
       rows,
@@ -954,6 +938,7 @@ describe('the budget tab hero (MA-346)', () => {
       spendByMonth,
       spendByBudgetId,
       yearMonth: month,
+      currentMonth: today.slice(0, 7),
     });
     return buildBudgetCategoriesSummary({
       rows: ledger.rows,
@@ -1250,5 +1235,169 @@ describe('the budget tab hero (MA-346)', () => {
       const keeps = buildBudgetHeroListModel(heroVM(false), onSetIncome);
       expect(keeps.columns[3]?.onPress).toBeUndefined();
     });
+  });
+});
+
+describe('resolveBudgetRowTag and buildBudgetRingRow (MA-299)', () => {
+  const LIFECYCLES = ['completed', 'provisional', 'planned'] as const;
+
+  it.each(LIFECYCLES)('an over budget reads the Over tag on a %s month', (lifecycle) => {
+    expect(resolveBudgetRowTag('over', lifecycle)).toBe(BUDGET_LIMIT_TAGS.over);
+  });
+
+  it('a watch budget reads the Watch tag on a provisional or planned month and none on a completed one', () => {
+    expect({
+      provisional: resolveBudgetRowTag('watch', 'provisional'),
+      planned: resolveBudgetRowTag('watch', 'planned'),
+      completed: resolveBudgetRowTag('watch', 'completed'),
+    }).toEqual({
+      provisional: BUDGET_LIMIT_TAGS.watch,
+      planned: BUDGET_LIMIT_TAGS.watch,
+      completed: undefined,
+    });
+  });
+
+  it.each(LIFECYCLES)('an on-track budget reads no tag on a %s month', (lifecycle) => {
+    expect(resolveBudgetRowTag('on-track', lifecycle)).toBeUndefined();
+  });
+
+  it('a ring row built with no tag carries none, even for an over budget', () => {
+    const [overBudget] = buildCategoryBudgetRows({
+      categories: [category('food', 'Food & Dining')],
+      budgets: [row('food', 1000, '2026-07', 'Monthly meals', 'meals')],
+      spendByMonth: { food: { '2026-07': 1070 } },
+      spendByBudgetId: { meals: 1070 },
+      yearMonth: '2026-07',
+      currentMonth: '2026-07',
+    }).rows[0].budgets;
+
+    expect(buildBudgetRingRow(overBudget, undefined).tag).toBeUndefined();
+  });
+});
+
+describe('the budget tab ring card rows (MA-299)', () => {
+  const LIMIT = 1000;
+
+  function ringCardRow(spend: number, currentMonth = '2026-07') {
+    return buildCategoryBudgetRows({
+      categories: [category('food', 'Food & Dining')],
+      budgets: [row('food', LIMIT, '2026-07', 'Monthly meals', 'meals')],
+      spendByMonth: { food: { '2026-07': spend } },
+      spendByBudgetId: { meals: spend },
+      yearMonth: '2026-07',
+      currentMonth,
+    }).rows[0];
+  }
+
+  it('on the device month a row at 107% reads Over, at 82% Watch and at 67% no tag', () => {
+    expect({
+      over: ringCardRow(1070).tag,
+      watch: ringCardRow(820).tag,
+      onTrack: ringCardRow(670).tag,
+    }).toEqual({
+      over: BUDGET_LIMIT_TAGS.over,
+      watch: BUDGET_LIMIT_TAGS.watch,
+      onTrack: undefined,
+    });
+  });
+
+  it('on a past month the 82% row reads no tag and the 107% row reads Over', () => {
+    expect({
+      watch: ringCardRow(820, '2026-08').tag,
+      over: ringCardRow(1070, '2026-08').tag,
+    }).toEqual({ watch: undefined, over: BUDGET_LIMIT_TAGS.over });
+  });
+
+  it('on a future month the 82% row reads Watch', () => {
+    expect(ringCardRow(820, '2026-06').tag).toBe(BUDGET_LIMIT_TAGS.watch);
+  });
+
+  it('the ring takes the budget band colour at 67%, 82%, exactly 100% and 107%', () => {
+    expect({
+      at67: ringCardRow(670).ringColor,
+      at82: ringCardRow(820).ringColor,
+      at100: ringCardRow(1000).ringColor,
+      at107: ringCardRow(1070).ringColor,
+    }).toEqual({
+      at67: budgetBandColor(670, LIMIT),
+      at82: budgetBandColor(820, LIMIT),
+      at100: budgetBandColor(1000, LIMIT),
+      at107: budgetBandColor(1070, LIMIT),
+    });
+  });
+
+  it('the label of a tagged row ends in its tag and an untagged row in no status', () => {
+    const tagged = ringCardRow(820).accessibilityLabel;
+    const untagged = ringCardRow(820, '2026-08').accessibilityLabel;
+
+    expect(tagged.startsWith(untagged)).toBe(true);
+    expect(tagged.endsWith(BUDGET_LIMIT_TAGS.watch.label)).toBe(true);
+    expect(untagged.endsWith(BUDGET_LIMIT_TAGS.watch.label)).toBe(false);
+    expect(untagged.endsWith(Strings.budgetCategoryDetailBudgetLeft)).toBe(true);
+  });
+
+  it('the row reads its caption, its EGP code and over in the negative colour at 107%, left in the secondary text colour at 67%', () => {
+    const over = ringCardRow(1070);
+    const left = ringCardRow(670);
+
+    expect(over).toMatchObject({
+      caption: Strings.budgetCategoriesSpentPlannedUsed(
+        formatAmount(1070),
+        formatAmount(LIMIT),
+        107,
+      ),
+      amountCode: CURRENCY_CONFIG[Currency.EGP].code,
+      amountWord: Strings.budgetCategoryDetailBudgetOver,
+      amountWordColor: Colors.dark.negative,
+    });
+    expect(left).toMatchObject({
+      caption: Strings.budgetCategoriesSpentPlannedUsed(formatAmount(670), formatAmount(LIMIT), 67),
+      amountCode: CURRENCY_CONFIG[Currency.EGP].code,
+      amountWord: Strings.budgetCategoryDetailBudgetLeft,
+      amountWordColor: Colors.dark.text2,
+    });
+  });
+
+  function twoBudgetRow(categorySpend: number) {
+    return buildCategoryBudgetRows({
+      categories: [category('food', 'Food & Dining')],
+      budgets: [
+        row('food', 2000, '2026-07', 'Monthly meals', 'meals'),
+        row('food', 500, '2026-07', 'Dining out', 'dining'),
+      ],
+      spendByMonth: { food: { '2026-07': categorySpend } },
+      spendByBudgetId: { meals: 900, dining: 600 },
+      yearMonth: '2026-07',
+      currentMonth: '2026-07',
+    }).rows[0];
+  }
+
+  it('a row expands at two budgets and not at one', () => {
+    expect({ one: ringCardRow(670).expands, two: twoBudgetRow(1500).expands }).toEqual({
+      one: false,
+      two: true,
+    });
+  });
+
+  it("each nested ring row reads its spent of limit caption and no tag, an over budget's included", () => {
+    const { ringRows } = twoBudgetRow(1500);
+
+    expect(ringRows.map(({ id, caption, tag }) => ({ id, caption, tag }))).toEqual([
+      {
+        id: 'meals',
+        caption: Strings.budgetCategoryDetailBudgetSpentOf(formatAmount(900), formatAmount(2000)),
+        tag: undefined,
+      },
+      {
+        id: 'dining',
+        caption: Strings.budgetCategoryDetailBudgetSpentOf(formatAmount(600), formatAmount(500)),
+        tag: undefined,
+      },
+    ]);
+  });
+
+  it('the unassigned row carries the spending linked to no budget, and is absent when the budgets hold it all', () => {
+    expect(twoBudgetRow(1700).unassigned?.amountLabel).toBe(formatAmount(200));
+    expect(twoBudgetRow(1500).unassigned).toBeUndefined();
   });
 });

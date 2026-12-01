@@ -10,9 +10,12 @@ import { BudgetLimitRowBody } from '@/modules/budget/components/budget_limit_row
 import type {
   CategoryBudgetRingRowVM,
   CategoryUnassignedRowVM,
-} from '@/modules/budget/screens/budget/category_detail/category_detail.helpers';
+} from '@/modules/budget/screens/budget/budget_categories.types';
 
-import { CATEGORY_BUDGET_ROW_STYLE } from './category_budget_row.geometry';
+import {
+  CATEGORY_BUDGET_NESTED_ROW_STYLE,
+  CATEGORY_BUDGET_ROW_STYLE,
+} from './category_budget_row.geometry';
 
 const RING_LABEL_MAX_WIDTH = budgetRingLabelMaxWidth(Size.budgetDetailRing, Size.budgetRingStroke);
 
@@ -26,9 +29,11 @@ const RING_LABEL_TEXT = {
 // Without a label the shell is no accessibility node, so a wrapping SwipeableRow is the row's one stop.
 function RowShell({
   accessibilityLabel,
+  nested,
   children,
 }: {
   accessibilityLabel: string | undefined;
+  nested: boolean;
   children: React.ReactNode;
 }) {
   const accessible = accessibilityLabel !== undefined;
@@ -37,7 +42,7 @@ function RowShell({
       accessible={accessible}
       accessibilityRole={accessible ? 'text' : undefined}
       accessibilityLabel={accessibilityLabel}
-      style={CATEGORY_BUDGET_ROW_STYLE}
+      style={nested ? CATEGORY_BUDGET_NESTED_ROW_STYLE : CATEGORY_BUDGET_ROW_STYLE}
     >
       {children}
     </View>
@@ -47,12 +52,17 @@ function RowShell({
 export function CategoryBudgetRingRow({
   row,
   inSwipeableRow = false,
+  nested = false,
 }: {
   row: CategoryBudgetRingRowVM;
   inSwipeableRow?: boolean;
+  nested?: boolean;
 }) {
   return (
-    <RowShell accessibilityLabel={inSwipeableRow ? undefined : row.accessibilityLabel}>
+    <RowShell
+      accessibilityLabel={inSwipeableRow ? undefined : row.accessibilityLabel}
+      nested={nested}
+    >
       <BudgetRing
         pct={row.ringShare}
         color={row.ringColor}
@@ -82,9 +92,15 @@ export function CategoryBudgetRingRow({
   );
 }
 
-export function CategoryUnassignedRow({ row }: { row: CategoryUnassignedRowVM }) {
+export function CategoryUnassignedRow({
+  row,
+  nested = false,
+}: {
+  row: CategoryUnassignedRowVM;
+  nested?: boolean;
+}) {
   return (
-    <RowShell accessibilityLabel={row.accessibilityLabel}>
+    <RowShell accessibilityLabel={row.accessibilityLabel} nested={nested}>
       <View
         className="items-center justify-center rounded-full"
         style={{

@@ -4,16 +4,17 @@ import React, { useCallback } from 'react';
 import { RefreshControl, View } from 'react-native';
 
 import { EmptyState } from '@/components/ui/empty_state';
+import { ListCard } from '@/components/ui/list_card';
 import { LoadErrorAlert } from '@/components/ui/load_error_alert';
 import { MonthFilter } from '@/components/ui/month_filter';
 import { Screen, ScreenScroll } from '@/components/ui/screen';
+import { SectionHeader } from '@/components/ui/section_header';
 import { closeAllRows } from '@/components/ui/swipeable_row';
 import { SegmentedTabs } from '@/components/ui/tabs';
 import { Strings } from '@/constants/strings';
 import { Colors, Size } from '@/constants/theme';
 import { useBudget } from '@/modules/budget/screens/budget/budget.hook';
 import { BudgetCopySheet } from '@/modules/budget/screens/budget/components/budget_copy_sheet';
-import { BudgetDeleteConfirmSheet } from '@/modules/budget/screens/budget/components/budget_delete_confirm_sheet';
 import { BudgetHero } from '@/modules/budget/screens/budget/components/budget_hero';
 import { BudgetScreenSkeleton } from '@/modules/budget/screens/budget/components/budget_screen_skeleton';
 import { BudgetToolRail } from '@/modules/budget/screens/budget/components/budget_tool_rail';
@@ -37,7 +38,6 @@ export default function BudgetScreen() {
   const {
     state,
     openAdd,
-    openEdit,
     openAddPlan,
     openPlanTool,
     setLensTab,
@@ -51,15 +51,14 @@ export default function BudgetScreen() {
     setCopySourceMonth,
     retryCopyPreview,
     copySelectedBudgets,
-    removeBudgetForMonth,
     removeSpendingPlanForMonth,
     openPlanDetails,
     openIncomeSheet,
-    setExpandedCategoryId,
     setExpandedBudgetGroup,
     manageRuleGroup,
     refresh,
     goToCategory,
+    pressCategoryRow,
   } = useBudget();
 
   const refreshControl = (
@@ -74,14 +73,6 @@ export default function BudgetScreen() {
     />
   );
 
-  const {
-    pendingPayload: pendingDelete,
-    busy: deleteBusy,
-    error: deleteError,
-    request: requestDelete,
-    confirm: confirmDelete,
-    cancel: cancelDelete,
-  } = useConfirmAction<{ id: string; name: string }>(removeBudgetForMonth);
   const {
     pendingPayload: pendingPlanDelete,
     busy: planDeleteBusy,
@@ -182,20 +173,22 @@ export default function BudgetScreen() {
 
           {state.hasBudgets ? (
             <>
-              <Typography className="font-inter-medium text-muted mx-4 mt-4 mb-1 text-[11px] uppercase">
-                {state.categoriesSummary.categoryCountLabel}
-              </Typography>
-              {state.rows.map((row) => (
-                <CategoryBudgetRow
-                  key={row.categoryId}
-                  row={row}
-                  isExpanded={state.expandedCategoryId === row.categoryId}
-                  onExpandedChange={setExpandedCategoryId}
-                  onViewDetails={goToCategory}
-                  onEdit={openEdit}
-                  onDelete={requestDelete}
-                />
-              ))}
+              <SectionHeader title={state.categoriesSummary.categoryCountLabel} />
+              <ListCard className="mx-4">
+                {state.rows.map((row, index) => (
+                  <View
+                    key={row.categoryId}
+                    className={index > 0 ? 'border-separator border-t' : undefined}
+                  >
+                    <CategoryBudgetRow
+                      row={row}
+                      isOpen={state.expandedCategoryId === row.categoryId}
+                      onPress={pressCategoryRow}
+                      onViewDetails={goToCategory}
+                    />
+                  </View>
+                ))}
+              </ListCard>
             </>
           ) : (
             <View className="min-h-80">
@@ -277,16 +270,6 @@ export default function BudgetScreen() {
         budgetableCategories={state.budgetableCategories}
         editingPlan={state.editingPlan}
         owner="budget"
-      />
-      <BudgetDeleteConfirmSheet
-        isOpen={pendingDelete !== null}
-        categoryName={pendingDelete?.name ?? ''}
-        busy={deleteBusy}
-        errorMessage={deleteError ? Strings.budgetDeleteError : undefined}
-        onCancel={cancelDelete}
-        onConfirm={() => {
-          void confirmDelete();
-        }}
       />
       <SpendingPlanDeleteConfirmSheet
         isOpen={pendingPlanDelete !== null}

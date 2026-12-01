@@ -18,8 +18,9 @@ jest.mock('@/components/ui/toast', () => ({
 
 jest.mock('zustand/react/shallow', () => ({ useShallow: (sel: any) => sel }));
 
+const mockPush = jest.fn();
 jest.mock('expo-router', () => ({
-  useRouter: () => ({ push: jest.fn(), back: jest.fn() }),
+  useRouter: () => ({ push: mockPush, back: jest.fn() }),
   useFocusEffect: jest.fn(),
 }));
 
@@ -92,7 +93,6 @@ let copySourceMonthState = '2026-06';
 let closeCopyMock: jest.Mock;
 let loadCopyPreviewMock: jest.Mock;
 let copyBudgetsToMonthMock: jest.Mock;
-let removeBudgetMock: jest.Mock;
 let setLensTabMock: jest.Mock;
 let setExpandedCategoryIdMock: jest.Mock;
 let setExpandedBudgetGroupMock: jest.Mock;
@@ -120,12 +120,12 @@ function setupStores(
     categories?: Category[];
     rows?: Budget[];
     copyPreviewSourceGroupByCategoryId?: Record<string, BudgetGroup>;
+    expandedCategoryId?: string;
   } = {},
 ) {
   loadBudgetMock = jest.fn().mockResolvedValue(undefined);
   loadCategoriesMock = jest.fn().mockResolvedValue(undefined);
   copyBudgetsToMonthMock = jest.fn().mockResolvedValue(undefined);
-  removeBudgetMock = jest.fn().mockResolvedValue(undefined);
   setSelectedMonthMock = jest.fn();
   setRefreshingMock = jest.fn();
   setCopySourceMonthMock = jest.fn();
@@ -168,7 +168,7 @@ function setupStores(
     load: loadBudgetMock,
     loadCopyPreview: loadCopyPreviewMock,
     copyBudgetsToMonth: copyBudgetsToMonthMock,
-    removeBudget: removeBudgetMock,
+    removeBudget: jest.fn(),
     setSpendingPlan: jest.fn(),
     removeSpendingPlan: jest.fn(),
   }));
@@ -182,7 +182,7 @@ function setupStores(
     copyError: options.copyError ?? false,
     targetBudgetId,
     refreshing: false,
-    expandedCategoryId: undefined,
+    expandedCategoryId: options.expandedCategoryId,
     expandedBudgetGroup: BudgetGroup.Need,
     openAdd: jest.fn(),
     openAddWithContext: openAddWithContextMock,
@@ -207,6 +207,7 @@ beforeEach(() => {
   useIncomeSheetState.getState().reset();
   useSetBudgetSheetState.getState().reset();
   mockToast.show.mockClear();
+  mockPush.mockClear();
   setupStores();
 });
 
@@ -529,14 +530,72 @@ describe('useBudget month actions', () => {
       expect.objectContaining({ label: Strings.budgetCopiedToast(1) }),
     );
   });
+});
 
-  it('removes a budget from the selected month', async () => {
+describe('useBudget category row press (MA-299)', () => {
+  const carFuelJul = budget('budget-car-jul', 'car', 'Fuel', 1200, '2026-07');
+  const carTripJul = budget('budget-trip-car-jul', 'car', 'Alexandria Trip Fuel', 400, '2026-07');
+
+  it('opens a two-budget row when no row is open', async () => {
     const { result } = await renderHook(() => useBudget());
 
-    await act(async () => {
-      await result.current.removeBudgetForMonth({ id: 'budget-food-jul', name: 'Monthly Food' });
-    });
+    await act(() => result.current.pressCategoryRow('food'));
 
-    expect(removeBudgetMock).toHaveBeenCalledWith('budget-food-jul', '2026-07');
+    expect(setExpandedCategoryIdMock).toHaveBeenCalledWith('food');
+  });
+
+  it('closes a two-budget row on a second press', async () => {
+    setupStores('2026-07', 10000, undefined, undefined, { expandedCategoryId: 'food' });
+    const { result } = await renderHook(() => useBudget());
+
+    await act(() => result.current.pressCategoryRow('food'));
+
+    expect(setExpandedCategoryIdMock).toHaveBeenCalledWith(undefined);
+  });
+
+  it('moves the open row to the pressed one when another two-budget row is open', async () => {
+    setupStores('2026-07', 10000, undefined, undefined, {
+      rows: [...budgetRows, carFuelJul, carTripJul],
+      expandedCategoryId: 'car',
+    });
+    const { result } = await renderHook(() => useBudget());
+
+    await act(() => result.current.pressCategoryRow('food'));
+
+    expect(setExpandedCategoryIdMock).toHaveBeenCalledWith('food');
+  });
+
+  it('opens category detail for the selected month from a one-budget row and opens no row', async () => {
+    setupStores('2026-07', 10000, undefined, undefined, { rows: [...budgetRows, carFuelJul] });
+    const { result } = await renderHook(() => useBudget());
+
+    await act(() => result.current.pressCategoryRow('car'));
+
+    expect(mockPush).toHaveBeenCalledWith({
+      pathname: '/(app)/(tabs)/budget/[id]',
+      params: { id: 'car', month: '2026-07' },
+    });
+    expect(setExpandedCategoryIdMock).not.toHaveBeenCalled();
+  });
+
+  it('reads no open row when the stored id names a one-budget row', async () => {
+    setupStores('2026-07', 10000, undefined, undefined, {
+      rows: [...budgetRows, carFuelJul],
+      expandedCategoryId: 'car',
+    });
+    const { result } = await renderHook(() => useBudget());
+
+    expect(result.current.state.expandedCategoryId).toBeUndefined();
+  });
+
+  it('switches to Categories with every row closed and no add sheet when the managed group starts with a one-budget row', async () => {
+    setupStores('2026-07', 10000, undefined, undefined, { rows: [...budgetRows, carFuelJul] });
+    const { result } = await renderHook(() => useBudget());
+
+    await act(() => result.current.manageRuleGroup(BudgetGroup.Want));
+
+    expect(setLensTabMock).toHaveBeenCalledWith('categories');
+    expect(setExpandedCategoryIdMock).toHaveBeenCalledWith(undefined);
+    expect(openAddWithContextMock).not.toHaveBeenCalled();
   });
 });

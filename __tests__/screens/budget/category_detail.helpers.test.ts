@@ -539,6 +539,7 @@ describe('buildCategoryBudgetsCard', () => {
       spendByMonth: input.spendByMonth,
       spendByBudgetId: input.spendByBudgetId,
       yearMonth: MONTH,
+      currentMonth: MONTH,
     });
 
     expect(rows[0].unassignedSpend).toBeGreaterThan(0);
@@ -1042,6 +1043,7 @@ describe('buildCategoryBudgetEditTarget (MA-344)', () => {
       spendByMonth,
       spendByBudgetId,
       month: MONTH,
+      currentMonth: MONTH,
       budgetId: 'b_groceries',
       group: BudgetGroup.Savings,
       ...overrides,
@@ -1072,6 +1074,7 @@ describe('buildCategoryBudgetEditTarget (MA-344)', () => {
       spendByMonth,
       spendByBudgetId,
       yearMonth: MONTH,
+      currentMonth: MONTH,
     }).rows[0].budgets.find((budget) => budget.id === 'b_snacks');
 
     expect(named).toBeDefined();
