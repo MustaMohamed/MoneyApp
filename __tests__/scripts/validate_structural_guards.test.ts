@@ -495,7 +495,7 @@ const REQUIRED: RequiredSeed[] = [
     seed: () => replaceEvery(DASHBOARD_INDEX, 'role="header"', 'role="image"'),
     words: 'no `<LogoFull role="header">`',
   },
-  withoutTag(BUDGET_INDEX, 'BudgetToolRail', 'the budget screen'),
+  withoutTag(BUDGET_INDEX, 'ListRail', 'the budget screen'),
   withoutImport(EMPTY_STATE, GEOMETRY, 'resolveStateScreenLayout', 'EmptyState'),
   withoutKind(EMPTY_STATE, 'empty', 'error'),
   withoutImport(ERROR_STATE, GEOMETRY, 'resolveStateScreenLayout', 'ErrorState'),

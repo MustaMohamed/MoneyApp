@@ -2,6 +2,7 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react-nativ
 import type { ReactElement, ReactNode } from 'react';
 
 import { BudgetGroup, CategoryType } from '@/constants/enums';
+import { Strings } from '@/constants/strings';
 import { Colors } from '@/constants/theme';
 import BudgetScreen from '@/modules/budget/screens/budget';
 import { useBudget } from '@/modules/budget/screens/budget/budget.hook';
@@ -45,7 +46,8 @@ jest.mock('expo-router', () => ({
   useFocusEffect: jest.fn(),
 }));
 jest.mock('heroui-native', () => {
-  const { Text, View } = jest.requireActual<typeof import('react-native')>('react-native');
+  const { Pressable, Text, View } =
+    jest.requireActual<typeof import('react-native')>('react-native');
   function Typography({ children }: { children?: ReactNode }) {
     return <Text>{children}</Text>;
   }
@@ -56,11 +58,26 @@ jest.mock('heroui-native', () => {
   Alert.Indicator = () => null;
   Alert.Content = ({ children }: { children?: ReactNode }) => <View>{children}</View>;
   Alert.Title = ({ children }: { children?: ReactNode }) => <Text>{children}</Text>;
+  const PressableFeedback = ({
+    accessibilityLabel,
+    onPress,
+    children,
+  }: {
+    accessibilityLabel?: string;
+    onPress?: () => void;
+    children?: ReactNode;
+  }) => (
+    <Pressable accessibilityLabel={accessibilityLabel} onPress={onPress}>
+      {children}
+    </Pressable>
+  );
   return {
     Alert,
+    PressableFeedback,
     Separator: () => <View testID="separator" />,
     Surface: ({ children }: { children?: ReactNode }) => <View>{children}</View>,
     Typography,
+    cn: (...classes: unknown[]) => classes.filter(Boolean).join(' '),
   };
 });
 jest.mock('@/components/ui/screen', () => ({
@@ -94,16 +111,21 @@ jest.mock('@/components/ui/tabs', () => ({
   SegmentedTabs: ({
     segments,
     value,
+    onValueChange,
   }: {
     segments: Array<{ label: string; value: string }>;
     value: string;
+    onValueChange: (value: string) => void;
   }) => {
-    const { Text, View } = jest.requireActual<typeof import('react-native')>('react-native');
+    const { Pressable, Text, View } =
+      jest.requireActual<typeof import('react-native')>('react-native');
     return (
       <View testID="budget-tabs">
         <Text>{`tab:${value}`}</Text>
         {segments.map((segment) => (
-          <Text key={segment.value}>{`segment:${segment.label}`}</Text>
+          <Pressable key={segment.value} onPress={() => onValueChange(segment.value)}>
+            <Text>{`segment:${segment.label}`}</Text>
+          </Pressable>
         ))}
       </View>
     );
@@ -116,6 +138,7 @@ jest.mock('@/components/ui/empty_state', () => ({
   },
 }));
 jest.mock('@/components/ui/swipeable_row', () => ({ closeAllRows: jest.fn() }));
+jest.mock('uniwind', () => ({ withUniwind: <T,>(component: T): T => component }));
 jest.mock('@/utils/use_confirm_action.hook', () => ({
   useConfirmAction: (action: (payload: { id: string; name: string }) => Promise<void>) => ({
     pendingPayload: mockPendingConfirmPayload,
@@ -149,52 +172,6 @@ jest.mock('@/modules/budget/screens/budget/components/budget_hero', () => ({
       <Pressable onPress={onSetIncome}>
         <Text>budget-hero</Text>
       </Pressable>
-    );
-  },
-}));
-jest.mock('@/modules/budget/screens/budget/components/budget_tool_rail', () => ({
-  BudgetToolRail: ({
-    variant = 'categories',
-    onCopy,
-    onAddCategory,
-    onPlan,
-    copyDisabled,
-    addCategoryDisabled,
-    planDisabled,
-  }: {
-    variant?: 'categories' | 'plans';
-    onCopy: () => void;
-    onAddCategory: () => void;
-    onPlan: () => void;
-    copyDisabled: boolean;
-    addCategoryDisabled: boolean;
-    planDisabled: boolean;
-  }) => {
-    const { Pressable, Text, View } =
-      jest.requireActual<typeof import('react-native')>('react-native');
-    return (
-      <View testID="budget-tool-rail">
-        <Text>{`rail:${variant}`}</Text>
-        {variant === 'categories' ? (
-          <>
-            <Text>{`copy-disabled:${String(copyDisabled)}`}</Text>
-            <Text>{`category-disabled:${String(addCategoryDisabled)}`}</Text>
-            <Pressable accessibilityLabel="copy budget" onPress={onCopy}>
-              <Text>copy</Text>
-            </Pressable>
-            <Pressable accessibilityLabel="add budget category" onPress={onAddCategory}>
-              <Text>category</Text>
-            </Pressable>
-          </>
-        ) : (
-          <>
-            <Text>{`plan-disabled:${String(planDisabled)}`}</Text>
-            <Pressable accessibilityLabel="plan budget" onPress={onPlan}>
-              <Text>plan</Text>
-            </Pressable>
-          </>
-        )}
-      </View>
     );
   },
 }));
@@ -284,14 +261,12 @@ jest.mock('@/modules/budget/screens/budget/components/spending_plans_lens', () =
   SpendingPlansLens: ({
     rows,
     summary,
-    summaryFooter,
     onOpenDetails,
     onCreate,
     onDelete,
   }: {
     rows: Array<{ id: string; name?: string }>;
     summary: { monthLabel: string };
-    summaryFooter?: ReactNode;
     onOpenDetails: (id: string) => void;
     onCreate: () => void;
     onDelete: (plan: { id: string; name: string }) => void;
@@ -300,7 +275,6 @@ jest.mock('@/modules/budget/screens/budget/components/spending_plans_lens', () =
       jest.requireActual<typeof import('react-native')>('react-native');
     return (
       <View testID="spending-plans-lens">
-        {summaryFooter}
         <Text>{`plans-lens:${rows.length}`}</Text>
         <Text>{`plans-month:${summary.monthLabel}`}</Text>
         <Pressable accessibilityLabel="create spending plan" onPress={onCreate}>
@@ -585,7 +559,6 @@ function mockUseBudget(state: Partial<BudgetScreenState> = {}) {
     openEdit: jest.fn(),
     openAddPlan: jest.fn(),
     openEditPlan: jest.fn(),
-    openPlanTool: jest.fn(),
     openPlanDetails: jest.fn(),
     openIncomeSheet: jest.fn(),
     openMonthlyIncome: jest.fn(),
@@ -657,25 +630,40 @@ describe('BudgetScreen', () => {
     expect(budget.manageRuleGroup).toHaveBeenCalledWith(BudgetGroup.Need);
   });
 
-  it('shows a retry action when the initial load fails', async () => {
+  it('draws the month row and a flat error state, with no Copy budgets action or rail, when the first load fails (S02)', async () => {
     const hook = mockUseBudget({ loadError: true });
 
-    const { getByText, queryByTestId } = await render(<BudgetScreen />);
+    const { getByTestId, getByText, queryByLabelText, queryByTestId } = await render(
+      <BudgetScreen />,
+    );
 
+    expect(hook.state.presentation).toBe('coldError');
     expect(queryByTestId('budget-screen-skeleton')).toBeNull();
-    expect(getByText('Could not load your budget.')).toBeTruthy();
-    await fireEvent.press(getByText('Try again'));
+    expect(getByText(Strings.budgetLoadError)).toBeTruthy();
+    expect(getByText(Strings.budgetLoadErrorDescription)).toBeTruthy();
+    expect(getByTestId('budget-month-filter')).toBeTruthy();
+    expect(queryByLabelText(Strings.budgetCopyBudgetsA11y)).toBeNull();
+    expect(queryByTestId('budget-rail')).toBeNull();
+    await fireEvent.press(getByText(Strings.budgetLoadRetry));
     expect(hook.refresh).toHaveBeenCalledTimes(1);
   });
 
-  it('shows a non-blocking retry alert when refreshing loaded data fails', async () => {
-    const hook = mockUseBudget({ hasLoaded: true, loadError: true });
+  it('keeps the content under the floating refresh alert when a refresh fails (S03)', async () => {
+    const hook = mockUseBudget({
+      hasLoaded: true,
+      loadError: true,
+      hasBudgets: true,
+      rows: [categoryRow('food', 'Food', 3000, 500, [namedBudget('budget-food', 'Food', 3000)])],
+    });
 
     const { getByText, getByTestId } = await render(<BudgetScreen />);
 
+    expect(hook.state.presentation).toBe('contentWithError');
     expect(getByTestId('refresh-error-alert')).toBeTruthy();
+    expect(getByText(Strings.budgetRefreshError)).toBeTruthy();
     expect(getByText('budget-hero')).toBeTruthy();
-    await fireEvent.press(getByText('Try again'));
+    expect(getByText('category:Food:1')).toBeTruthy();
+    await fireEvent.press(getByText(Strings.budgetLoadRetry));
     expect(hook.refresh).toHaveBeenCalledTimes(1);
   });
 
@@ -731,14 +719,11 @@ describe('BudgetScreen', () => {
       rows: [categoryRow('food', 'Food', 3000, 500, [namedBudget('budget-food', 'Food', 3000)])],
     });
 
-    const { getByText, queryByLabelText, queryByTestId } = await render(<BudgetScreen />);
+    const { getByText, queryByTestId } = await render(<BudgetScreen />);
 
     expect(queryByTestId('budget-screen-skeleton')).toBeNull();
     expect(getByText('budget-hero')).toBeTruthy();
-    expect(getByText('copy-disabled:false')).toBeTruthy();
-    expect(getByText('category-disabled:false')).toBeTruthy();
-    expect(queryByLabelText('plan budget')).toBeNull();
-    expect(getByText('segment:Categories')).toBeTruthy();
+    expect(getByText('segment:Budgets')).toBeTruthy();
     expect(getByText('segment:Plans')).toBeTruthy();
     expect(getByText('segment:50/30/20')).toBeTruthy();
     expect(getByText('category:Food:1')).toBeTruthy();
@@ -763,8 +748,8 @@ describe('BudgetScreen', () => {
     expect(refresh).toHaveBeenCalledTimes(1);
   });
 
-  it('renders multiple named budgets inside one category and keeps add budget enabled', async () => {
-    mockUseBudget({
+  it('renders multiple named budgets inside one category and opens copy from the header action', async () => {
+    const budget = mockUseBudget({
       hasLoaded: true,
       hasBudgets: true,
       budgetableCategories: [
@@ -789,79 +774,26 @@ describe('BudgetScreen', () => {
       ],
     });
 
-    const { getByText } = await render(<BudgetScreen />);
+    const { getByLabelText, getByText } = await render(<BudgetScreen />);
 
     expect(getByText('category:Food:2')).toBeTruthy();
     expect(getByText('budget:Monthly Food:5000')).toBeTruthy();
     expect(getByText('budget:Alexandria Trip Food:1500')).toBeTruthy();
-    expect(getByText('category-disabled:false')).toBeTruthy();
+    expect(budget.openCopy).not.toHaveBeenCalled();
+    await fireEvent.press(getByLabelText(Strings.budgetCopyBudgetsA11y));
+    expect(budget.openCopy).toHaveBeenCalledTimes(1);
   });
 
-  it('routes tool rail actions through the budget hook', async () => {
-    const openCopy = jest.fn();
-    const openAdd = jest.fn();
-    mockedUseBudget.mockReturnValue({
-      state: {
-        ...baseState,
-        hasLoaded: true,
-        presentation: 'content',
-        budgetableCategories: [
-          {
-            id: 'car',
-            name: 'Car',
-            type: CategoryType.Expense,
-            icon: 'car',
-            color: '#caa445',
-            is_default: 0,
-            sort_order: 0,
-            budget_group: null,
-            created_at: '',
-            updated_at: '',
-          },
-        ],
-        copyRows: [
-          {
-            id: 'budget-food-copy',
-            categoryId: 'food',
-            categoryName: 'Food',
-            name: 'Food',
-            icon: 'food',
-            color: '#caa445',
-            amount: 3000,
-            status: 'new',
-          },
-        ],
-      },
-      openAdd,
-      openEdit: jest.fn(),
-      setLensTab: jest.fn(),
-      setSelectedMonth: jest.fn(),
-      openCopy,
-      closeCopy: jest.fn(),
-      toggleCopyBudgetId: jest.fn(),
-      selectAllCopyBudgets: jest.fn(),
-      clearCopySelection: jest.fn(),
-      setCopySourceMonth: jest.fn(),
-      copySelectedBudgets: jest.fn(),
-      removeSpendingPlanForMonth: jest.fn(),
-      openAddPlan: jest.fn(),
-      openEditPlan: jest.fn(),
-      openPlanTool: jest.fn(),
-      openPlanDetails: jest.fn(),
-      setSpendingPlan: jest.fn(),
-      removeSpendingPlan: jest.fn(),
-      refresh: jest.fn(),
-      goToCategory: jest.fn(),
-    });
+  it('switches to Plans from the rail segment through the budget hook', async () => {
+    const budget = mockUseBudget({ hasLoaded: true });
 
-    const { getByLabelText, queryByLabelText } = await render(<BudgetScreen />);
+    const { getByTestId, getByText } = await render(<BudgetScreen />);
 
-    await fireEvent.press(getByLabelText('copy budget'));
-    await fireEvent.press(getByLabelText('add budget category'));
-
-    expect(openCopy).toHaveBeenCalledTimes(1);
-    expect(openAdd).toHaveBeenCalledTimes(1);
-    expect(queryByLabelText('plan budget')).toBeNull();
+    expect(getByTestId('budget-rail')).toBeTruthy();
+    expect(getByText('tab:categories')).toBeTruthy();
+    await fireEvent.press(getByText('segment:Plans'));
+    expect(budget.setLensTab).toHaveBeenCalledTimes(1);
+    expect(budget.setLensTab).toHaveBeenCalledWith('plans');
   });
 
   it('renders spending plans from the plans tab', async () => {
@@ -897,58 +829,32 @@ describe('BudgetScreen', () => {
       },
     });
 
-    const { getByText, queryByLabelText, queryByText, queryByTestId } = await render(
-      <BudgetScreen />,
-    );
+    const { getByText, queryByText, queryByTestId } = await render(<BudgetScreen />);
 
     expect(getByText('tab:plans')).toBeTruthy();
-    expect(getByText('rail:plans')).toBeTruthy();
     expect(getByText('plans-lens:1')).toBeTruthy();
     expect(getByText('plans-month:July 2026')).toBeTruthy();
-    expect(getByText('plan-disabled:false')).toBeTruthy();
-    expect(queryByLabelText('copy budget')).toBeNull();
-    expect(queryByLabelText('add budget category')).toBeNull();
     expect(queryByTestId('budget-screen-skeleton')).toBeNull();
     expect(queryByText('budget-hero')).toBeNull();
     expect(queryByText('Temporary budgets')).toBeNull();
   });
 
-  it('runs the plan tool action from the plans tab rail', async () => {
-    const openPlanTool = jest.fn();
-    mockedUseBudget.mockReturnValue({
-      state: {
-        ...baseState,
-        hasLoaded: true,
-        presentation: 'content',
-        lensTab: 'plans',
-      },
-      openAdd: jest.fn(),
-      openEdit: jest.fn(),
-      openAddPlan: jest.fn(),
-      openEditPlan: jest.fn(),
-      openPlanTool,
-      openPlanDetails: jest.fn(),
-      setLensTab: jest.fn(),
-      setSelectedMonth: jest.fn(),
-      openCopy: jest.fn(),
-      closeCopy: jest.fn(),
-      toggleCopyBudgetId: jest.fn(),
-      selectAllCopyBudgets: jest.fn(),
-      clearCopySelection: jest.fn(),
-      setCopySourceMonth: jest.fn(),
-      copySelectedBudgets: jest.fn(),
-      removeSpendingPlanForMonth: jest.fn(),
-      setSpendingPlan: jest.fn(),
-      removeSpendingPlan: jest.fn(),
-      refresh: jest.fn(),
-      goToCategory: jest.fn(),
-    });
+  it('draws the rail and the Copy budgets action, and no tool rail, on Budgets and on Plans', async () => {
+    mockUseBudget({ hasLoaded: true });
 
-    const { getByLabelText } = await render(<BudgetScreen />);
+    const { getByLabelText, getByTestId, queryByTestId, rerender } = await render(<BudgetScreen />);
 
-    await fireEvent.press(getByLabelText('plan budget'));
+    expect(getByTestId('budget-rail')).toBeTruthy();
+    expect(getByLabelText(Strings.budgetCopyBudgetsA11y)).toBeTruthy();
+    expect(queryByTestId('budget-tool-rail')).toBeNull();
 
-    expect(openPlanTool).toHaveBeenCalledTimes(1);
+    mockUseBudget({ hasLoaded: true, lensTab: 'plans' });
+    await rerender(<BudgetScreen />);
+
+    expect(getByTestId('spending-plans-lens')).toBeTruthy();
+    expect(getByTestId('budget-rail')).toBeTruthy();
+    expect(getByLabelText(Strings.budgetCopyBudgetsA11y)).toBeTruthy();
+    expect(queryByTestId('budget-tool-rail')).toBeNull();
   });
 
   it('opens plan details from the plans list', async () => {
@@ -965,7 +871,6 @@ describe('BudgetScreen', () => {
       openEdit: jest.fn(),
       openAddPlan: jest.fn(),
       openEditPlan: jest.fn(),
-      openPlanTool: jest.fn(),
       openPlanDetails,
       setLensTab: jest.fn(),
       setSelectedMonth: jest.fn(),
@@ -1004,7 +909,6 @@ describe('BudgetScreen', () => {
       openEdit: jest.fn(),
       openAddPlan: jest.fn(),
       openEditPlan: jest.fn(),
-      openPlanTool: jest.fn(),
       openPlanDetails: jest.fn(),
       setLensTab: jest.fn(),
       setSelectedMonth: jest.fn(),
@@ -1040,17 +944,18 @@ describe('BudgetScreen', () => {
     );
   });
 
-  it('keeps copy enabled when the default source month has no rows', async () => {
-    mockUseBudget({
+  it('keeps the header Copy budgets action when the default source month has no rows', async () => {
+    const budget = mockUseBudget({
       hasLoaded: true,
       month: '2026-09',
       copySourceMonth: '2026-08',
       copyRows: [],
     });
 
-    const { getByText } = await render(<BudgetScreen />);
+    const { getByLabelText } = await render(<BudgetScreen />);
 
-    expect(getByText('copy-disabled:false')).toBeTruthy();
+    await fireEvent.press(getByLabelText(Strings.budgetCopyBudgetsA11y));
+    expect(budget.openCopy).toHaveBeenCalledTimes(1);
   });
 
   it('passes source month changes from the copy sheet to the budget hook', async () => {
@@ -1066,7 +971,6 @@ describe('BudgetScreen', () => {
       openEdit: jest.fn(),
       openAddPlan: jest.fn(),
       openEditPlan: jest.fn(),
-      openPlanTool: jest.fn(),
       openPlanDetails: jest.fn(),
       setLensTab: jest.fn(),
       setSelectedMonth: jest.fn(),
