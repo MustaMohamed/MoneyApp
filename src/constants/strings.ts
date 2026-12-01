@@ -820,6 +820,12 @@ export const Strings = {
   budgetCopyPreviewError: "Couldn't load your budgets.",
   budgetCopyRetry: 'Try again',
   budgetCopyError: "Couldn't copy these budgets. Nothing was changed.",
+  budgetEmptyMonthTitle: (month: string) => `${month} has no budgets yet`,
+  budgetEmptyMonthBody: (previousMonth: string) =>
+    `Here is what ${previousMonth} used. Keep it, or start empty.`,
+  budgetEmptyMonthCardTitle: (previousMonth: string) => `${previousMonth}'s budgets`,
+  budgetEmptyMonthMore: (names: readonly string[]) =>
+    `and ${names.length} more: ${names.join(', ')}`,
   budgetCopyEmptyTitle: 'Nothing to copy',
   budgetCopyEmptyBody: (month: string) => `${month} has no budgets.`,
   budgetCopySelection: (checked: number, total: number, source: string, target: string) =>

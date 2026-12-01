@@ -22,6 +22,7 @@ import { BudgetCopySheet } from '@/modules/budget/screens/budget/components/budg
 import { BudgetHero } from '@/modules/budget/screens/budget/components/budget_hero';
 import { BudgetScreenSkeleton } from '@/modules/budget/screens/budget/components/budget_screen_skeleton';
 import { CategoryBudgetRow } from '@/modules/budget/screens/budget/components/category_budget_row';
+import { EmptyMonthPreview } from '@/modules/budget/screens/budget/components/empty_month_preview';
 import { FiftyThirtyTwentyLens } from '@/modules/budget/screens/budget/components/fifty_thirty_twenty';
 import { IncomeSheet } from '@/modules/budget/screens/budget/components/income_sheet';
 import { SetBudgetSheet } from '@/modules/budget/screens/budget/components/set_budget_sheet';
@@ -213,6 +214,8 @@ export default function BudgetScreen() {
                 ))}
               </ListCard>
             </>
+          ) : state.emptyMonthPreview !== undefined ? (
+            <EmptyMonthPreview preview={state.emptyMonthPreview} />
           ) : (
             <View className="min-h-80">
               <EmptyState variant="budget" onAction={openAdd} />
