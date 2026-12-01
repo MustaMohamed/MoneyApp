@@ -677,6 +677,24 @@ describe('BudgetScreen', () => {
     expect(hook.refresh).toHaveBeenCalledTimes(1);
   });
 
+  it('opens the income sheet from the hero, and draws no hero on a month with no budgets (MA-346)', async () => {
+    const budget = mockUseBudget({ hasLoaded: true });
+
+    const { getByText, queryByText, rerender } = await render(<BudgetScreen />);
+
+    await fireEvent.press(getByText('budget-hero'));
+    expect(budget.openIncomeSheet).toHaveBeenCalledTimes(1);
+
+    mockUseBudget({
+      hasLoaded: true,
+      categoriesSummary: { ...baseState.categoriesSummary, hero: undefined },
+    });
+    await rerender(<BudgetScreen />);
+
+    expect(getByText('tab:categories')).toBeTruthy();
+    expect(queryByText('budget-hero')).toBeNull();
+  });
+
   it('renders the compact monthly workspace after data loads', async () => {
     mockUseBudget({
       hasLoaded: true,
