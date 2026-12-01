@@ -42,6 +42,7 @@ const PERMITTED = {
   exceedsToCent: [
     'src/modules/accounts/domain/is_over_limit.ts',
     'src/modules/budget/screens/budget/budget.helpers.ts',
+    'src/modules/budget/screens/budget/budget_categories_summary.helpers.ts',
     'src/modules/budget/screens/budget/spending_plans.helpers.ts',
     'src/modules/budget/utils/budget_summary.ts',
     'src/modules/dashboard/screens/dashboard/dashboard.helpers.ts',
@@ -56,6 +57,7 @@ const PERMITTED = {
   wholePercent: [
     'src/modules/budget/screens/budget/budget.helpers.ts',
     'src/modules/budget/screens/budget/budget_buckets.helpers.ts',
+    'src/modules/budget/screens/budget/budget_categories_summary.helpers.ts',
     'src/modules/budget/screens/budget/category_detail/category_detail.helpers.ts',
     'src/modules/budget/screens/budget/spending_plans.helpers.ts',
     'src/modules/budget/screens/budget/spending_plans_summary.helpers.ts',
@@ -65,7 +67,7 @@ const PERMITTED = {
     'src/utils/money.ts',
   ],
   wholePercentOf: [
-    'src/modules/budget/screens/budget/budget.helpers.ts',
+    'src/modules/budget/screens/budget/budget_categories_summary.helpers.ts',
     'src/modules/budget/screens/budget/spending_plans.helpers.ts',
     'src/modules/dashboard/screens/dashboard/components/commitments_card.tsx',
     'src/modules/transactions/domain/expense_share.ts',
