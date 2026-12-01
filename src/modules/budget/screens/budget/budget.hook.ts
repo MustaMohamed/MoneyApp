@@ -388,7 +388,10 @@ export function useBudget() {
     setRefreshing(true);
     try {
       const tasks: Promise<void>[] = [load(selectedMonth)];
-      if (!useCategoryStore.getState().hasLoaded) tasks.push(loadCategories());
+      // The category store sets the loadError the tab renders before it rethrows.
+      if (!useCategoryStore.getState().hasLoaded) {
+        tasks.push(loadCategories().catch(() => undefined));
+      }
       await Promise.all(tasks);
     } finally {
       setRefreshing(false);
