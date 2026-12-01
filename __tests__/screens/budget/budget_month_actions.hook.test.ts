@@ -617,3 +617,37 @@ describe('useBudget category row press (MA-299)', () => {
     expect(openAddWithContextMock).not.toHaveBeenCalled();
   });
 });
+
+describe('useBudget empty-month preview (MA-301)', () => {
+  it("previews the month before's budgets when the selected month has none", async () => {
+    setupStores('2026-08');
+
+    const { result } = await renderHook(() => useBudget());
+
+    expect(result.current.state.hasBudgets).toBe(false);
+    expect(result.current.state.categoriesSummary.hero).toBeUndefined();
+    expect(result.current.state.emptyMonthPreview?.count).toBe(2);
+    expect(result.current.state.emptyMonthPreview?.rows.map((row) => row.id)).toEqual([
+      'budget-food-jul',
+      'budget-trip-food-jul',
+    ]);
+  });
+
+  it('returns no preview in a month with a budget', async () => {
+    setupStores('2026-07');
+
+    const { result } = await renderHook(() => useBudget());
+
+    expect(Object.keys(result.current.state)).toContain('emptyMonthPreview');
+    expect(result.current.state.emptyMonthPreview).toBeUndefined();
+  });
+
+  it("returns no preview before the selected month's snapshot loads", async () => {
+    setupStores('2026-06', 10000, undefined, undefined, { loadedMonth: '2026-07' });
+
+    const { result } = await renderHook(() => useBudget());
+
+    expect(Object.keys(result.current.state)).toContain('emptyMonthPreview');
+    expect(result.current.state.emptyMonthPreview).toBeUndefined();
+  });
+});

@@ -437,6 +437,7 @@ const baseState: BudgetScreenState = {
   },
   month: '2026-07',
   hasBudgets: false,
+  emptyMonthPreview: undefined,
   hasSpendingPlans: false,
   budgetableCategories: [],
   budgetSheetGroupByCategoryId: {},
