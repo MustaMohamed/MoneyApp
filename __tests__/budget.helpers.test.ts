@@ -1,10 +1,12 @@
-import { BudgetGroup, CategoryType } from '@/constants/enums';
+import { CURRENCY_CONFIG } from '@/constants/currency';
+import { BudgetGroup, CategoryType, Currency } from '@/constants/enums';
 import { Strings } from '@/constants/strings';
 import { Colors } from '@/constants/theme';
 import type { Budget } from '@/modules/budget/entities/budget.entity';
 import {
   buildBudgetCategoriesSummary,
   buildBudgetCopyRows,
+  buildBudgetHeroListModel,
   buildCategoryBudgetRows,
   computeBudgetHealth,
   computeCategoryHistory,
@@ -16,9 +18,14 @@ import {
   type MonthResultVM,
   type UnbudgetedMonthResultVM,
 } from '@/modules/budget/screens/budget/budget.helpers';
+import type {
+  BudgetCategoriesSummaryVM,
+  BudgetTabHeroVM,
+} from '@/modules/budget/screens/budget/budget_categories.types';
 import { BUDGET_WARNING_PERCENT, budgetBandColor } from '@/modules/budget/utils/budget_summary';
 import type { Category } from '@/modules/categories/entities/category.entity';
-import { formatAmount } from '@/utils/format_amount';
+import { formatAmount, formatDisplayAmountParts } from '@/utils/format_amount';
+import { ratioHeldAtTie } from '@/utils/money';
 
 const NOW = '2026-05-01T00:00:00.000Z';
 function row(
@@ -903,5 +910,336 @@ describe('Income left keeps its sign and reads Income left, Over income or Set i
     expect(summary.incomeOver).toBe(false);
     expect(summary.incomeLeftLabel).toBe(Strings.budgetCategoriesSummaryIncomeLeft);
     expect(summary.incomeLeftValueLabel).toBe(Strings.budgetCategoriesSetIncome);
+  });
+});
+
+describe('the budget tab hero (MA-346)', () => {
+  const EGP = CURRENCY_CONFIG[Currency.EGP].code;
+  // Seven budgets summing 29,200; A1 spends 21,129 as 1 over, 2 watch and 4 on track.
+  const LIMITS = [2000, 3000, 4000, 8000, 6000, 4000, 2200];
+  const A1_SPENT = [2300, 2700, 3400, 5000, 4000, 2500, 1229];
+  // S04 spends 27,950 as 2 over and 5 within limit.
+  const S04_SPENT = [2300, 3200, 3900, 7500, 5800, 3600, 1650];
+  // 29,500: the budgets passed by 300.
+  const S34_SPENT = [2300, 2700, 3400, 13371, 4000, 2500, 1229];
+  const NONE_SPENT = LIMITS.map(() => 0);
+
+  function summaryFor({
+    month,
+    today,
+    spent,
+    limits = LIMITS,
+    unbudgeted = 0,
+    income = 40000,
+  }: {
+    month: string;
+    today: string;
+    spent: number[];
+    limits?: number[];
+    unbudgeted?: number;
+    income?: number | null;
+  }): BudgetCategoriesSummaryVM {
+    const ids = limits.map((_, index) => `c${index}`);
+    const spendByMonth: Record<string, Record<string, number>> = {
+      taxi: { [month]: unbudgeted },
+    };
+    const spendByBudgetId: Record<string, number> = {};
+    ids.forEach((id, index) => {
+      spendByMonth[id] = { [month]: spent[index] };
+      spendByBudgetId[`b-${id}`] = spent[index];
+    });
+    const ledger = buildCategoryBudgetRows({
+      categories: [...ids.map((id) => category(id, id)), category('taxi', 'Taxi')],
+      budgets: limits.map((limit, index) =>
+        row(ids[index], limit, '2026-01', 'Monthly', `b-${ids[index]}`),
+      ),
+      spendByMonth,
+      spendByBudgetId,
+      yearMonth: month,
+    });
+    return buildBudgetCategoriesSummary({
+      rows: ledger.rows,
+      expectedIncome: income,
+      unbudgetedSpend: ledger.unbudgetedSpend,
+      selectedMonth: month,
+      today,
+    });
+  }
+
+  function heroOf(summary: BudgetCategoriesSummaryVM): BudgetTabHeroVM {
+    expect(summary.hero).toBeDefined();
+    return summary.hero!;
+  }
+
+  const counter = (value: string, icon: string, color: string) => ({
+    icon,
+    color,
+    value,
+    accessibilityLabel: value,
+  });
+  const overCounter = (n: number) =>
+    counter(
+      Strings.budgetCategoriesStatusCount(n, Strings.budgetCategoriesStatusOver.toLowerCase()),
+      'alert-circle',
+      Colors.dark.negative,
+    );
+  const watchCounter = (n: number) =>
+    counter(
+      Strings.budgetCategoriesStatusCount(n, Strings.budgetCategoriesStatusWatch.toLowerCase()),
+      'trending-up',
+      Colors.dark.budgetWatch,
+    );
+  const onTrackCounter = (n: number) =>
+    counter(
+      Strings.budgetCategoriesStatusCount(n, Strings.budgetCategoriesStatusOnTrack.toLowerCase()),
+      'check-circle',
+      Colors.dark.positive,
+    );
+  const withinLimitCounter = (n: number) =>
+    counter(
+      Strings.budgetCategoriesStatusCount(
+        n,
+        Strings.budgetCategoryDetailStatusWithinLimit.toLowerCase(),
+      ),
+      'check-circle',
+      Colors.dark.positive,
+    );
+
+  it('A1, the current month, reads what is left to spend, the four figures, the month tick and three counts', () => {
+    const hero = heroOf(
+      summaryFor({ month: '2026-11', today: '2026-11-14', spent: A1_SPENT, unbudgeted: 1240 }),
+    );
+
+    expect(hero.frame.title).toBe(Strings.budgetHeroLeftToSpend);
+    expect(hero.frame.monthLabel).toBe('November');
+    expect(hero.frame.amount).toBe('8,071');
+    expect(hero.frame.currencyCode).toBe(EGP);
+    expect(hero.frame.amountColor).toBeUndefined();
+    expect(hero.frame.rail).toEqual({
+      pct: ratioHeldAtTie(21129, 29200) * 100,
+      color: Colors.dark.budgetSteady,
+      accessibilityLabel: Strings.budgetCategoriesSummaryUsed(72),
+      tickPct: 47,
+    });
+    expect(hero.frame.counters).toEqual([overCounter(1), watchCounter(2), onTrackCounter(4)]);
+    expect(hero.captionStart).toBe(Strings.budgetHeroUsedMonthGone(72, 47));
+    expect(hero.captionEnd).toBe(Strings.budgetCategoriesDaysLeft(16));
+    expect(hero.setsIncome).toBe(false);
+    expect(hero.columns).toMatchObject({
+      budgeted: {
+        label: Strings.budgetSummaryBudgeted,
+        value: '29,200',
+        align: 'left',
+        polarity: 'neutral',
+      },
+      spent: {
+        label: Strings.budgetSummarySpent,
+        value: '21,129',
+        align: 'center',
+        polarity: 'neutral',
+      },
+      unbudgeted: {
+        label: Strings.budgetHeroUnbudgeted,
+        value: '1,240',
+        align: 'center',
+        polarity: 'neutral',
+        valueColor: Colors.dark.budgetWatch,
+      },
+      incomeLeft: {
+        label: Strings.budgetCategoriesSummaryIncomeLeft,
+        value: '10,800',
+        align: 'right',
+        polarity: 'neutral',
+      },
+    });
+    expect(hero.columns.incomeLeft.valueColor).toBeUndefined();
+    expect(hero.columns.incomeLeft.accessibilityLabel).toBeUndefined();
+    for (const column of Object.values(hero.columns)) {
+      expect(column.onPress).toBeUndefined();
+    }
+  });
+
+  it('S04, a past month, reads Left unspent with no tick, counts Over and Within limit, and closes its info line', () => {
+    const hero = heroOf(summaryFor({ month: '2026-10', today: '2026-11-14', spent: S04_SPENT }));
+
+    expect(hero.frame.title).toBe(Strings.budgetHeroLeftUnspent);
+    expect(hero.frame.monthLabel).toBe('October');
+    expect(hero.frame.amount).toBe('1,250');
+    expect(hero.frame.currencyCode).toBe(EGP);
+    expect(hero.frame.rail.tickPct).toBeUndefined();
+    expect(hero.frame.rail.color).toBe(Colors.dark.budgetNear);
+    expect(hero.frame.counters).toEqual([overCounter(2), withinLimitCounter(5)]);
+    expect(hero.captionStart).toBe(Strings.budgetHeroUsedMonthClosed(96));
+    expect(hero.captionEnd).toBe(Strings.budgetHeroEnded(31, 'Oct'));
+  });
+
+  it('S34, spending 300 past the budgets, reads the month alone on top and 300 EGP over in the over red with a full over rail', () => {
+    const hero = heroOf(summaryFor({ month: '2026-11', today: '2026-11-14', spent: S34_SPENT }));
+
+    expect(hero.frame.title).toBe('');
+    expect(hero.frame.monthLabel).toBe('November');
+    expect(hero.frame.amount).toBe('300');
+    expect(hero.frame.currencyCode).toBe(Strings.budgetCategoryDetailHeroOverCode(EGP));
+    expect(hero.frame.amountColor).toBe(Colors.dark.negative);
+    expect(hero.frame.amountAccessibilityLabel).toBe(
+      Strings.budgetCategoryDetailHeroOverA11y(
+        formatDisplayAmountParts(300, Currency.EGP).withCode,
+      ),
+    );
+    expect(hero.frame.rail.pct).toBe(100);
+    expect(hero.frame.rail.color).toBe(Colors.dark.budgetOver);
+    expect(hero.captionStart).toBe(Strings.budgetHeroUsedMonthGone(101, 47));
+  });
+
+  it('a past month over its budgets reads the month alone on top and the over code in the over red', () => {
+    const hero = heroOf(summaryFor({ month: '2026-10', today: '2026-11-14', spent: S34_SPENT }));
+
+    expect(hero.frame.title).toBe('');
+    expect(hero.frame.monthLabel).toBe('October');
+    expect(hero.frame.amount).toBe('300');
+    expect(hero.frame.currencyCode).toBe(Strings.budgetCategoryDetailHeroOverCode(EGP));
+    expect(hero.frame.amountColor).toBe(Colors.dark.negative);
+  });
+
+  it('a future month reads Left to spend with no tick, the used percent alone, Planned and three counts', () => {
+    const hero = heroOf(summaryFor({ month: '2026-12', today: '2026-11-14', spent: NONE_SPENT }));
+
+    expect(hero.frame.title).toBe(Strings.budgetHeroLeftToSpend);
+    expect(hero.frame.monthLabel).toBe('December');
+    expect(hero.frame.rail.tickPct).toBeUndefined();
+    expect(hero.captionStart).toBe(Strings.budgetCategoriesSummaryUsed(0));
+    expect(hero.captionEnd).toBe(Strings.budgetCategoriesLifecyclePlanned);
+    expect(hero.frame.counters).toEqual([
+      overCounter(0),
+      watchCounter(0),
+      onTrackCounter(LIMITS.length),
+    ]);
+  });
+
+  it('spending 0.004 past the budgets is not over, and 0.01 past them is', () => {
+    const at = (spent: number) =>
+      heroOf(summaryFor({ month: '2026-11', today: '2026-11-14', spent: [spent], limits: [1000] }));
+
+    const tie = at(1000.004);
+    expect(tie.frame.title).toBe(Strings.budgetHeroLeftToSpend);
+    expect(tie.frame.currencyCode).toBe(EGP);
+    expect(tie.frame.amountColor).toBeUndefined();
+
+    const over = at(1000.01);
+    expect(over.frame.title).toBe('');
+    expect(over.frame.currencyCode).toBe(Strings.budgetCategoryDetailHeroOverCode(EGP));
+    expect(over.frame.amountColor).toBe(Colors.dark.negative);
+  });
+
+  it('a month with no budgets carries the hero key as undefined', () => {
+    const summary = buildBudgetCategoriesSummary({
+      rows: [],
+      expectedIncome: 40000,
+      unbudgetedSpend: 1240,
+      selectedMonth: '2026-11',
+      today: '2026-11-14',
+    });
+
+    expect(summary).toHaveProperty('hero', undefined);
+  });
+
+  it('no expected income sets setsIncome and reads Set income in the income column', () => {
+    const hero = heroOf(
+      summaryFor({ month: '2026-11', today: '2026-11-14', spent: A1_SPENT, income: null }),
+    );
+
+    expect(hero.setsIncome).toBe(true);
+    expect(hero.columns.incomeLeft.label).toBe(Strings.budgetCategoriesSummaryIncomeLeft);
+    expect(hero.columns.incomeLeft.value).toBe(Strings.budgetCategoriesSetIncome);
+    expect(hero.columns.incomeLeft.accessibilityLabel).toBe(Strings.budgetCategoriesSetIncome);
+  });
+
+  it('budgets above income read Over income with the magnitude in the over red', () => {
+    const hero = heroOf(
+      summaryFor({ month: '2026-11', today: '2026-11-14', spent: A1_SPENT, income: 27000 }),
+    );
+
+    expect(hero.setsIncome).toBe(false);
+    expect(hero.columns.incomeLeft.label).toBe(Strings.budgetCategoriesSummaryOverIncome);
+    expect(hero.columns.incomeLeft.value).toBe(formatAmount(2200));
+    expect(hero.columns.incomeLeft.valueColor).toBe(Colors.dark.negative);
+  });
+
+  it('unbudgeted spending of 0 reads in the foreground, with no value colour', () => {
+    const hero = heroOf(summaryFor({ month: '2026-11', today: '2026-11-14', spent: A1_SPENT }));
+
+    expect(hero.columns.unbudgeted.value).toBe(formatAmount(0));
+    expect(hero.columns.unbudgeted.valueColor).toBeUndefined();
+  });
+
+  it.each([
+    ['2026-11', '2026-11-01', 3, 29],
+    ['2026-11', '2026-11-30', 100, 0],
+    ['2026-10', '2026-10-31', 100, 0],
+    ['2028-02', '2028-02-15', 52, 14],
+  ])('%s on %s ticks at %i%% of the month gone with %i days left', (month, today, tick, days) => {
+    const hero = heroOf(summaryFor({ month, today, spent: A1_SPENT }));
+
+    expect(hero.frame.rail.tickPct).toBe(tick);
+    expect(hero.captionStart).toBe(Strings.budgetHeroUsedMonthGone(72, tick));
+    expect(hero.captionEnd).toBe(Strings.budgetCategoriesDaysLeft(days));
+  });
+
+  describe('buildBudgetHeroListModel', () => {
+    const column = (label: string, align: 'left' | 'center' | 'right') => ({
+      label,
+      value: label,
+      align,
+      polarity: 'neutral' as const,
+    });
+    const heroVM = (setsIncome: boolean): BudgetTabHeroVM => ({
+      frame: {
+        title: 'title',
+        monthLabel: 'month',
+        amount: '8,071',
+        currencyCode: 'EGP',
+        amountAccessibilityLabel: '8,071 EGP',
+        rail: { pct: 72, color: Colors.dark.budgetSteady, accessibilityLabel: 'rail', tickPct: 47 },
+        counters: [],
+      },
+      columns: {
+        budgeted: column('budgeted', 'left'),
+        spent: column('spent', 'center'),
+        unbudgeted: column('unbudgeted', 'center'),
+        incomeLeft: column('income', 'right'),
+      },
+      setsIncome,
+      captionStart: 'start',
+      captionEnd: 'end',
+    });
+
+    it('spreads the frame, reads loaded and lays the four columns out in order', () => {
+      const hero = heroVM(false);
+      const model = buildBudgetHeroListModel(hero, jest.fn());
+
+      expect(model).toMatchObject(hero.frame);
+      expect(model.mode).toBe('loaded');
+      expect(model.columns).toEqual([
+        hero.columns.budgeted,
+        hero.columns.spent,
+        hero.columns.unbudgeted,
+        hero.columns.incomeLeft,
+      ]);
+    });
+
+    it('gives the income column the set-income press only when the month sets income', () => {
+      const onSetIncome = jest.fn();
+
+      const sets = buildBudgetHeroListModel(heroVM(true), onSetIncome);
+      expect(sets.columns[3]?.onPress).toBe(onSetIncome);
+      expect(sets.columns.slice(0, 3).map((c) => c.onPress)).toEqual([
+        undefined,
+        undefined,
+        undefined,
+      ]);
+
+      const keeps = buildBudgetHeroListModel(heroVM(false), onSetIncome);
+      expect(keeps.columns[3]?.onPress).toBeUndefined();
+    });
   });
 });
