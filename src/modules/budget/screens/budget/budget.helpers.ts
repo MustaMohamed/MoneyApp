@@ -161,6 +161,18 @@ export function resolveBudgetRowTag(
   return undefined;
 }
 
+function amountWordFields(
+  over: boolean,
+): Pick<CategoryBudgetRingRowVM, 'amountCode' | 'amountWord' | 'amountWordColor'> {
+  return {
+    amountCode: CURRENCY_CONFIG[Currency.EGP].code,
+    amountWord: over
+      ? Strings.budgetCategoryDetailBudgetOver
+      : Strings.budgetCategoryDetailBudgetLeft,
+    amountWordColor: over ? Colors.dark.negative : Colors.dark.text2,
+  };
+}
+
 export function buildBudgetRingRow(
   budget: NamedBudgetVM,
   tag: BudgetLimitTag | undefined,
@@ -177,17 +189,13 @@ export function buildBudgetRingRow(
       formatAmount(budget.planned),
     ),
     amountLabel: budget.balanceAmountLabel,
-    amountCode: CURRENCY_CONFIG[Currency.EGP].code,
-    amountWord: over
-      ? Strings.budgetCategoryDetailBudgetOver
-      : Strings.budgetCategoryDetailBudgetLeft,
-    amountWordColor: over ? Colors.dark.negative : Colors.dark.text2,
+    ...amountWordFields(over),
     tag,
     accessibilityLabel: budget.accessibilityLabel,
   };
 }
 
-export function buildUnassignedRow(category: Category, spend: number): CategoryUnassignedRowVM {
+function buildUnassignedRow(category: Category, spend: number): CategoryUnassignedRowVM {
   const amountLabel = formatAmount(spend);
   return {
     name: Strings.budgetCategoriesUnassignedSpending,
@@ -279,7 +287,6 @@ export function buildCategoryBudgetRows({
     const plannedLabel = formatAmount(planned);
     const balanceLabel = formatAmount(balance.magnitude);
     const tag = resolveBudgetRowTag(status, lifecycle);
-    const over = status === 'over';
 
     rows.push({
       categoryId: category.id,
@@ -294,11 +301,7 @@ export function buildCategoryBudgetRows({
       caption: Strings.budgetCategoriesSpentPlannedUsed(spentLabel, plannedLabel, usedPercentage),
       tag,
       balanceAmountLabel: balanceLabel,
-      amountCode: CURRENCY_CONFIG[Currency.EGP].code,
-      amountWord: over
-        ? Strings.budgetCategoryDetailBudgetOver
-        : Strings.budgetCategoryDetailBudgetLeft,
-      amountWordColor: over ? Colors.dark.negative : Colors.dark.text2,
+      ...amountWordFields(status === 'over'),
       ringColor: budgetBandColor(spent, planned),
       unassignedSpend,
       budgets: namedBudgets,

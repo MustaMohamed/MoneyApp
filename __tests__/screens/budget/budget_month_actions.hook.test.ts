@@ -93,7 +93,6 @@ let copySourceMonthState = '2026-06';
 let closeCopyMock: jest.Mock;
 let loadCopyPreviewMock: jest.Mock;
 let copyBudgetsToMonthMock: jest.Mock;
-let removeBudgetMock: jest.Mock;
 let setLensTabMock: jest.Mock;
 let setExpandedCategoryIdMock: jest.Mock;
 let setExpandedBudgetGroupMock: jest.Mock;
@@ -127,7 +126,6 @@ function setupStores(
   loadBudgetMock = jest.fn().mockResolvedValue(undefined);
   loadCategoriesMock = jest.fn().mockResolvedValue(undefined);
   copyBudgetsToMonthMock = jest.fn().mockResolvedValue(undefined);
-  removeBudgetMock = jest.fn().mockResolvedValue(undefined);
   setSelectedMonthMock = jest.fn();
   setRefreshingMock = jest.fn();
   setCopySourceMonthMock = jest.fn();
@@ -170,7 +168,7 @@ function setupStores(
     load: loadBudgetMock,
     loadCopyPreview: loadCopyPreviewMock,
     copyBudgetsToMonth: copyBudgetsToMonthMock,
-    removeBudget: removeBudgetMock,
+    removeBudget: jest.fn(),
     setSpendingPlan: jest.fn(),
     removeSpendingPlan: jest.fn(),
   }));

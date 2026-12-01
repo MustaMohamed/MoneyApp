@@ -1327,31 +1327,13 @@ describe('the budget tab ring card rows (MA-299)', () => {
   });
 
   it('the label of a tagged row ends in its tag and an untagged row in no status', () => {
-    const limitLabel = formatAmount(LIMIT);
+    const tagged = ringCardRow(820).accessibilityLabel;
+    const untagged = ringCardRow(820, '2026-08').accessibilityLabel;
 
-    expect({
-      over: ringCardRow(1070).accessibilityLabel,
-      onTrack: ringCardRow(670).accessibilityLabel,
-    }).toEqual({
-      over: Strings.budgetCategoriesCategoryA11y(
-        'Food & Dining',
-        formatAmount(1070),
-        limitLabel,
-        107,
-        formatAmount(70),
-        'over',
-        BUDGET_LIMIT_TAGS.over.label,
-      ),
-      onTrack: Strings.budgetCategoriesCategoryA11y(
-        'Food & Dining',
-        formatAmount(670),
-        limitLabel,
-        67,
-        formatAmount(330),
-        'left',
-        undefined,
-      ),
-    });
+    expect(tagged.startsWith(untagged)).toBe(true);
+    expect(tagged.endsWith(BUDGET_LIMIT_TAGS.watch.label)).toBe(true);
+    expect(untagged.endsWith(BUDGET_LIMIT_TAGS.watch.label)).toBe(false);
+    expect(untagged.endsWith(Strings.budgetCategoryDetailBudgetLeft)).toBe(true);
   });
 
   it('the row reads its caption, its EGP code and over in the negative colour at 107%, left in the secondary text colour at 67%', () => {

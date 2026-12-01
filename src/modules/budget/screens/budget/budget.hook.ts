@@ -347,27 +347,33 @@ export function useBudget() {
     }
   }, [copyRows, copySheetVisible, hasMatchingCopyPreview, setCopySelectedBudgetIds]);
 
-  const goToCategory = (categoryId: string) => {
-    router.push({
-      pathname: '/(app)/(tabs)/budget/[id]',
-      params: { id: categoryId, month: selectedMonth },
-    });
-  };
+  const goToCategory = useCallback(
+    (categoryId: string) => {
+      router.push({
+        pathname: '/(app)/(tabs)/budget/[id]',
+        params: { id: categoryId, month: selectedMonth },
+      });
+    },
+    [router, selectedMonth],
+  );
 
   // A stored id whose category dropped to one budget reads closed.
   const openCategoryId = rows.find((row) => row.categoryId === expandedCategoryId)?.expands
     ? expandedCategoryId
     : undefined;
 
-  const pressCategoryRow = (categoryId: string) => {
-    const row = rows.find((candidate) => candidate.categoryId === categoryId);
-    if (!row) return;
-    if (!row.expands) {
-      goToCategory(categoryId);
-      return;
-    }
-    setExpandedCategoryId(openCategoryId === categoryId ? undefined : categoryId);
-  };
+  const pressCategoryRow = useCallback(
+    (categoryId: string) => {
+      const row = rows.find((candidate) => candidate.categoryId === categoryId);
+      if (!row) return;
+      if (!row.expands) {
+        goToCategory(categoryId);
+        return;
+      }
+      setExpandedCategoryId(openCategoryId === categoryId ? undefined : categoryId);
+    },
+    [goToCategory, openCategoryId, rows, setExpandedCategoryId],
+  );
 
   const setSelectedMonth = useCallback(
     (month: string) => {

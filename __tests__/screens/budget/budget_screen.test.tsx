@@ -122,7 +122,6 @@ jest.mock('@/utils/use_confirm_action.hook', () => ({
     busy: false,
     request: (payload: { id: string; name: string }) => {
       mockPendingConfirmPayload = payload;
-      mockRequestDelete(payload);
     },
     confirm: jest.fn(() =>
       mockPendingConfirmPayload === null ? undefined : action(mockPendingConfirmPayload),
@@ -327,9 +326,6 @@ jest.mock('@/modules/budget/screens/budget/components/spending_plans_lens', () =
     );
   },
 }));
-jest.mock('@/modules/budget/screens/budget/components/budget_delete_confirm_sheet', () => ({
-  BudgetDeleteConfirmSheet: () => null,
-}));
 jest.mock('@/modules/budget/screens/budget/components/spending_plan_delete_confirm_sheet', () => ({
   SpendingPlanDeleteConfirmSheet: ({
     isOpen,
@@ -398,8 +394,6 @@ jest.mock('@/modules/budget/screens/budget/components/income_sheet', () => ({
 
 type BudgetHook = ReturnType<typeof useBudget>;
 type BudgetScreenState = BudgetHook['state'];
-
-const mockRequestDelete = jest.fn();
 
 const baseState: BudgetScreenState = {
   rows: [],
