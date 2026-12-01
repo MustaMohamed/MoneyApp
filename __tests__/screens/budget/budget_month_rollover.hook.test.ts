@@ -118,6 +118,7 @@ let budgetGroupByCategoryIdState: Record<string, BudgetGroup>;
 
 import { useBudget } from '@/modules/budget/screens/budget/budget.hook';
 import { useCategoryDetail } from '@/modules/budget/screens/budget/category_detail/category_detail.hook';
+import { useBudgetTabLoadState } from '@/modules/budget/store/budget_tab_load.state';
 import { useSetBudgetSheetState } from '@/modules/budget/store/set_budget_sheet.state';
 
 function previousYearMonth(yearMonth: string): string {
@@ -267,6 +268,7 @@ beforeEach(() => {
   runAfterInteractions.mockClear();
   setupStores();
   useSetBudgetSheetState.getState().reset();
+  useBudgetTabLoadState.getState().reset();
   mockRouteMonth = undefined;
 });
 
@@ -345,6 +347,38 @@ describe('useBudget — month rollover', () => {
     expect(loadBudgetMock).toHaveBeenNthCalledWith(1, '2026-05');
     expect(loadBudgetMock).toHaveBeenNthCalledWith(2, '2026-05');
     expect(loadCategoriesMock).not.toHaveBeenCalled();
+  });
+
+  it('publishes S02 for the tab bar while the first load fails, and clears it once a retry loads (MA-300)', async () => {
+    budgetLoadedState = false;
+    budgetLoadedMonthState = undefined;
+    loadBudgetMock.mockImplementationOnce(async () => {
+      budgetLoadErrorState = true;
+    });
+    const { result, rerender } = await renderHook(() => useBudget());
+    expect(useBudgetTabLoadState.getState().coldLoadErrorShown).toBe(false);
+
+    await act(() => {
+      capturedFocusCallback?.();
+      mockInteractionTasks[0]?.callback();
+    });
+    await rerender(undefined);
+
+    expect(result.current.state.presentation).toBe('coldError');
+    expect(useBudgetTabLoadState.getState().coldLoadErrorShown).toBe(true);
+
+    loadBudgetMock.mockImplementationOnce(async () => {
+      budgetLoadedState = true;
+      budgetLoadedMonthState = '2026-05';
+      budgetLoadErrorState = false;
+    });
+    await act(async () => {
+      await result.current.refresh();
+    });
+    await rerender(undefined);
+
+    expect(result.current.state.presentation).toBe('content');
+    expect(useBudgetTabLoadState.getState().coldLoadErrorShown).toBe(false);
   });
 
   it('loads categories on focus only when no successful category data exists', async () => {

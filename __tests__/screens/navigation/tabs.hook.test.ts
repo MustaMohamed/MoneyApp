@@ -53,6 +53,7 @@ describe('useTabsLayout', () => {
     useCommitmentFormHostState.getState().reset();
     useToastClearanceState.getState().reset();
     useBudgetState.getState().reset();
+    useBudgetTabLoadState.getState().reset();
     useCategoryStore.getState().reset();
     useSetBudgetSheetState.getState().reset();
   });
