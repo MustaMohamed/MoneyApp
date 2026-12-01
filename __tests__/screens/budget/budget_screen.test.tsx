@@ -10,6 +10,7 @@ import type {
   CategoryBudgetRowVM,
   NamedBudgetVM,
 } from '@/modules/budget/screens/budget/budget_categories.types';
+import type { EmptyMonthPreviewVM } from '@/modules/budget/screens/budget/empty_month_preview.helpers';
 import { makeTestBudgetEditTarget } from '@/test_helpers/budget';
 
 interface RefreshControlTestProps {
@@ -135,6 +136,16 @@ jest.mock('@/components/ui/empty_state', () => ({
   EmptyState: ({ variant }: { variant: string }) => {
     const { Text } = jest.requireActual<typeof import('react-native')>('react-native');
     return <Text>{`empty:${variant}`}</Text>;
+  },
+}));
+jest.mock('@/modules/budget/screens/budget/components/empty_month_preview', () => ({
+  EmptyMonthPreview: ({ preview }: { preview: { cardTitle: string; count: number } }) => {
+    const { Text, View } = jest.requireActual<typeof import('react-native')>('react-native');
+    return (
+      <View testID="empty-month-preview">
+        <Text>{`preview:${preview.cardTitle}:${preview.count}`}</Text>
+      </View>
+    );
   },
 }));
 jest.mock('@/components/ui/swipeable_row', () => ({ closeAllRows: jest.fn() }));
@@ -497,6 +508,16 @@ const baseState: BudgetScreenState = {
 
 const mockedUseBudget = useBudget as jest.Mock;
 
+const emptyMonthPreview: EmptyMonthPreviewVM = {
+  title: 'preview-title',
+  body: 'preview-body',
+  cardTitle: 'preview-card',
+  totalLabel: 'preview-total',
+  count: 2,
+  rows: [],
+  overflowLabel: undefined,
+};
+
 function namedBudget(id: string, name: string, planned: number): NamedBudgetVM {
   // The three positional args also derive the dependent fields the factory cannot default.
   return makeTestBudgetEditTarget({
@@ -683,6 +704,52 @@ describe('BudgetScreen', () => {
 
     expect(getByText('tab:categories')).toBeTruthy();
     expect(queryByText('budget-hero')).toBeNull();
+  });
+
+  it('draws the empty-month preview on Budgets, with no empty state and no hero (MA-301)', async () => {
+    mockUseBudget({
+      hasLoaded: true,
+      lensTab: 'categories',
+      emptyMonthPreview,
+      categoriesSummary: { ...baseState.categoriesSummary, hero: undefined },
+    });
+
+    const { getByTestId, getByText, queryByText } = await render(<BudgetScreen />);
+
+    expect(getByText('tab:categories')).toBeTruthy();
+    expect(getByTestId('empty-month-preview')).toBeTruthy();
+    expect(getByText('preview:preview-card:2')).toBeTruthy();
+    expect(queryByText('empty:budget')).toBeNull();
+    expect(queryByText('budget-hero')).toBeNull();
+  });
+
+  it('draws no empty-month preview on Plans in the same month (MA-301)', async () => {
+    mockUseBudget({
+      hasLoaded: true,
+      lensTab: 'plans',
+      emptyMonthPreview,
+      categoriesSummary: { ...baseState.categoriesSummary, hero: undefined },
+    });
+
+    const { getByTestId, getByText, queryByTestId } = await render(<BudgetScreen />);
+
+    expect(getByText('tab:plans')).toBeTruthy();
+    expect(getByTestId('spending-plans-lens')).toBeTruthy();
+    expect(queryByTestId('empty-month-preview')).toBeNull();
+  });
+
+  it('draws the budget empty state on Budgets when no month before has budgets (MA-301)', async () => {
+    mockUseBudget({
+      hasLoaded: true,
+      lensTab: 'categories',
+      emptyMonthPreview: undefined,
+      categoriesSummary: { ...baseState.categoriesSummary, hero: undefined },
+    });
+
+    const { getByText, queryByTestId } = await render(<BudgetScreen />);
+
+    expect(getByText('empty:budget')).toBeTruthy();
+    expect(queryByTestId('empty-month-preview')).toBeNull();
   });
 
   it('renders the compact monthly workspace after data loads', async () => {
