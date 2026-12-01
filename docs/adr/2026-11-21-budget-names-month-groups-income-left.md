@@ -3,7 +3,7 @@
 - **Date:** 2026-11-21
 - **Status:** accepted
 - **Ticket:** MA-287, under #935
-- **Applies to:** `src/modules/budget/repositories/budget.repository.ts` (`setBudget`, `BudgetNameTakenError`), `src/modules/budget/screens/budget/budget_buckets.helpers.ts` (`resolveBudgetRuleGroups`), `src/modules/budget/screens/budget/budget.hook.ts`, `src/modules/budget/screens/budget/components/set_budget_sheet.hook.ts`, `src/modules/budget/screens/budget/budget.helpers.ts` (`buildBudgetCategoriesSummary`), `src/modules/budget/screens/budget/components/summary_card.tsx`, `src/modules/budget/screens/budget/components/budget_summary_parts.tsx`
+- **Applies to:** `src/modules/budget/repositories/budget.repository.ts` (`setBudget`, `BudgetNameTakenError`), `src/modules/budget/screens/budget/budget_buckets.helpers.ts` (`resolveBudgetRuleGroups`), `src/modules/budget/screens/budget/budget.hook.ts`, `src/modules/budget/screens/budget/components/set_budget_sheet.hook.ts`, `src/modules/budget/screens/budget/budget_categories_summary.helpers.ts` (`buildBudgetCategoriesSummary`), `src/modules/budget/screens/budget/components/summary_card.tsx`, `src/modules/budget/screens/budget/components/budget_summary_parts.tsx`
 
 The audit found three budget defects. A same-name save overwrote a sibling's limit (H3), a group set in one month rewrote the category's default for every month without its own group (M9), and the summary clamped an over-allocated month's income figure at 0 (M8). This record states the rule each fix holds.
 

@@ -4,9 +4,7 @@ import { Strings } from '@/constants/strings';
 import { Colors } from '@/constants/theme';
 import type { Budget } from '@/modules/budget/entities/budget.entity';
 import {
-  buildBudgetCategoriesSummary,
   buildBudgetCopyRows,
-  buildBudgetHeroListModel,
   buildBudgetRingRow,
   buildCategoryBudgetRows,
   computeBudgetHealth,
@@ -24,7 +22,12 @@ import type {
   BudgetCategoriesSummaryVM,
   BudgetTabHeroVM,
 } from '@/modules/budget/screens/budget/budget_categories.types';
-import { BUDGET_LIMIT_TAGS } from '@/modules/budget/utils/budget_hero';
+import {
+  buildBudgetCategoriesSummary,
+  buildBudgetHeroListModel,
+  buildBudgetHeroSkeletonModel,
+} from '@/modules/budget/screens/budget/budget_categories_summary.helpers';
+import { BUDGET_HEALTH_ICONS, BUDGET_LIMIT_TAGS } from '@/modules/budget/utils/budget_hero';
 import { BUDGET_WARNING_PERCENT, budgetBandColor } from '@/modules/budget/utils/budget_summary';
 import type { Category } from '@/modules/categories/entities/category.entity';
 import {
@@ -1234,6 +1237,36 @@ describe('the budget tab hero (MA-346)', () => {
       const keeps = buildBudgetHeroListModel(heroVM(false), onSetIncome);
       expect(keeps.columns[3]?.onPress).toBeUndefined();
     });
+  });
+
+  describe('buildBudgetHeroSkeletonModel', () => {
+    const PAST_ICONS = [BUDGET_HEALTH_ICONS.over, BUDGET_HEALTH_ICONS['on-track']];
+    const OPEN_ICONS = [
+      BUDGET_HEALTH_ICONS.over,
+      BUDGET_HEALTH_ICONS.watch,
+      BUDGET_HEALTH_ICONS['on-track'],
+    ];
+
+    it.each([
+      ['past', '2026-10', PAST_ICONS],
+      ['current', '2026-11', OPEN_ICONS],
+      ['future', '2026-12', OPEN_ICONS],
+    ])(
+      'draws the %s month %s as a skeleton with the four empty columns and its counter icons',
+      (_when, month, icons) => {
+        const model = buildBudgetHeroSkeletonModel(month, '2026-11-14');
+
+        expect(model.mode).toBe('skeleton');
+        expect(model.columns.map((column) => column.label)).toEqual([
+          Strings.budgetSummaryBudgeted,
+          Strings.budgetSummarySpent,
+          Strings.budgetHeroUnbudgeted,
+          Strings.budgetCategoriesSummaryIncomeLeft,
+        ]);
+        expect(model.columns.map((column) => column.value)).toEqual(['', '', '', '']);
+        expect(model.counters?.map((counter) => counter.icon)).toEqual(icons);
+      },
+    );
   });
 });
 

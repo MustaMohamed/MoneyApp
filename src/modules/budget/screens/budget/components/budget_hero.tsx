@@ -5,8 +5,8 @@ import {
   ListHeroCaptionFitLine,
   ListHeroCaptionFixedLine,
 } from '@/components/ui/list_hero';
-import { buildBudgetHeroListModel } from '@/modules/budget/screens/budget/budget.helpers';
 import type { BudgetTabHeroVM } from '@/modules/budget/screens/budget/budget_categories.types';
+import { buildBudgetHeroListModel } from '@/modules/budget/screens/budget/budget_categories_summary.helpers';
 
 export function BudgetHero({
   hero,
