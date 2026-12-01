@@ -13,6 +13,7 @@ Route `/goals`, a tab. Screen `src/modules/goals/screens/goals/index.tsx`: a hea
 |---|---|---|---|
 | empty | no frame, MA-125 | any database; the screen reads none | `mqa read` reads `Goals`, `No goals set` (`Strings.emptyGoalsTitle`) and `Goals will appear here.` (`Strings.emptyGoalsSub`) once each; no text node's box from `mqa bounds` intersects `fab-button`'s; one shot |
 | empty, large font | no frame, MA-125 | the `Font scale` force (README) at 1.0 and 2.0 | at 2.0, from `mqa bounds`: the boxes of `Goals`, `No goals set` and `Goals will appear here.` intersect neither each other nor `fab-button`; each box grows with the scale (MA-125 read `No goals set` 27.8 to 45.3 dp and `Goals will appear here.` 17.9 to 34.7: the headline's line box grows 1.6 times, not 2, with its glyphs whole); a crop at 2.0 shows no glyph cut at the top or bottom |
+| FAB tap opens add transaction, long press opens the menu, label "Add" | no frame, MA-300 | `mqa open /goals` at font scale 1.0, with the budget tab left on `Plans` before, so a stale budget action would show | `fab-button` reads label `Add`, its round edge uncut; a tap opens the transaction form in add mode, and Back closes it on this tab; a long press at its centre (`adb -s <serial> shell input swipe <x> <y> <x> <y> 800`, device pixels) shows `Add Transaction`, `Add Account` and `Add Commitment`, and a tap on the scrim closes the menu; one shot with the form and one with the menu |
 
 ## Outbound
 

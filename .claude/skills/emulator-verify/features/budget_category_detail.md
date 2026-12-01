@@ -4,7 +4,7 @@ Route `/budget/[id]`, pushed from a category row on the `Budget` tab. Screen `sr
 
 ## Reach it
 
-- User path: the `Budget` tab, the `Categories` lens, then a category's budget row (`budget.md` § Outbound).
+- User path: the `Budget` tab, the `Budgets` lens, then a category's budget row (`budget.md` § Outbound).
 - Script: `$MQA open /budget/<category id>`, the id from `$MQA db "select category_id from budgets limit 1"`.
 
 ## States
@@ -69,6 +69,7 @@ Route `/budget/[id]`, pushed from a category row on the `Budget` tab. Screen `sr
 | after a remove, toast | no frame, the S14 toast pattern, MA-345 | the force of `remove dialog, other budgets left`; `Remove` | the dialog closes and `Budget removed` shows over the detail, which draws no FAB; the `Clothes` row gone, the pill `1`, the hero's limit and the month's bar at 800; one shot |
 | last budget removed, back on the tab | no frame, MA-345 | the force of `remove dialog, last budget`; `Remove` | the detail closes onto the `Budget` tab with `Budget removed` above the FAB; the category no longer listed for November, its spending in the tab's Unbudgeted figure; one shot |
 | spending card after a budget remove | no frame, MA-345 | the force of `after a remove, toast` | `Unassigned spending` reads 1,800, the hero's spent figure, as `Eid gifts` holds none; `Bibliotheca gift shop` reads `Unassigned` in the spending card; `mqa db` returns `t0` with `budget_id` null |
+| FAB hidden on the detail | no frame, MA-300 | a seeded category budget; `Budgets`, then the category's row to `/budget/<id>` (`budget.md` § Outbound) | no visible `fab-button` on the detail, as before the budget tab's + button followed its segment; Back lands on the tab with `fab-button` reading `Add budget`; one shot |
 
 ## Outbound
 
