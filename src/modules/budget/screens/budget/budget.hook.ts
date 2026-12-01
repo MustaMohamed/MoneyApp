@@ -370,9 +370,10 @@ export function useBudget() {
         goToCategory(categoryId);
         return;
       }
-      setExpandedCategoryId(openCategoryId === categoryId ? undefined : categoryId);
+      const isOpen = useBudgetState.getState().expandedCategoryId === categoryId;
+      setExpandedCategoryId(isOpen ? undefined : categoryId);
     },
-    [goToCategory, openCategoryId, rows, setExpandedCategoryId],
+    [goToCategory, rows, setExpandedCategoryId],
   );
 
   const setSelectedMonth = useCallback(
