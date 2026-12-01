@@ -43,12 +43,8 @@ export interface CategoryBudgetRowVM {
 
 export interface BudgetCategoriesSummaryVM {
   hasPlan: boolean;
-  planned: number;
-  spent: number;
-  left: number;
   incomeLeft: number | undefined;
   incomeOver: boolean;
-  unbudgetedSpend: number;
   categoryCountLabel: string;
   /** `undefined` exactly when the month has no budget rows. */
   hero: BudgetTabHeroVM | undefined;

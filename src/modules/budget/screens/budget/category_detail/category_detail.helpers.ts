@@ -10,7 +10,7 @@ import { AcctTokens, CoreTokens } from '@/constants/theme_tokens';
 import type { Account } from '@/modules/accounts/entities/account.entity';
 import type { Budget } from '@/modules/budget/entities/budget.entity';
 import {
-  type MonthResultVM,
+  type MonthLifecycle,
   buildCategoryBudgetRows,
   computeBudgetHealth,
   getBudgetsForCategoryMonth,
@@ -106,8 +106,6 @@ const HERO_TAGS = {
   watch: budgetStatusHeroTag(Strings.budgetCategoriesStatusWatch, 'watch'),
   over: budgetStatusHeroTag(Strings.budgetCategoriesStatusOver, 'over'),
 } as const;
-
-type MonthLifecycle = MonthResultVM['lifecycle'];
 
 const LEFT_OVERLINE: Record<MonthLifecycle, string> = {
   completed: Strings.budgetHeroLeftUnspent,

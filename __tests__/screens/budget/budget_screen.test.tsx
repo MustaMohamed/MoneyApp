@@ -394,12 +394,8 @@ const baseState: BudgetScreenState = {
   rows: [],
   categoriesSummary: {
     hasPlan: false,
-    planned: 0,
-    spent: 0,
-    left: 0,
     incomeLeft: undefined,
     incomeOver: false,
-    unbudgetedSpend: 0,
     categoryCountLabel: '0 category budgets',
     hero: {
       frame: {

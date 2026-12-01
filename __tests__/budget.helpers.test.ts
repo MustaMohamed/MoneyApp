@@ -24,7 +24,11 @@ import type {
 } from '@/modules/budget/screens/budget/budget_categories.types';
 import { BUDGET_WARNING_PERCENT, budgetBandColor } from '@/modules/budget/utils/budget_summary';
 import type { Category } from '@/modules/categories/entities/category.entity';
-import { formatAmount, formatDisplayAmountParts } from '@/utils/format_amount';
+import {
+  formatAmount,
+  formatDisplayAmountParts,
+  formatOwnedAmountParts,
+} from '@/utils/format_amount';
 import { ratioHeldAtTie } from '@/utils/money';
 
 const NOW = '2026-05-01T00:00:00.000Z';
@@ -177,15 +181,13 @@ describe('budget categories ledger view models', () => {
       today: '2026-07-14',
     });
 
-    expect(result).toEqual(
-      expect.objectContaining({
-        planned: 2500,
-        spent: 1900,
-        left: 600,
-        incomeLeft: undefined,
-        unbudgetedSpend: 450,
-      }),
-    );
+    expect(result.incomeLeft).toBeUndefined();
+    expect(result.hero?.frame.amount).toBe(formatAmount(600));
+    expect(result.hero?.columns).toMatchObject({
+      budgeted: { value: formatAmount(2500) },
+      spent: { value: formatAmount(1900) },
+      unbudgeted: { value: formatAmount(450) },
+    });
   });
 });
 
@@ -778,18 +780,30 @@ describe('figures under half a cent and spends that tie their limit to the cent 
     expect(unassigned(0.1 + 0.2)).toBe(0);
   });
 
-  it('the summary returns an unbudgeted spend under half a cent as 0, and 0.3 as 0.3', () => {
-    const unbudgeted = (unbudgetedSpend: number): number =>
+  it("the hero's Unbudgeted reads a spend under half a cent as 0, and 0.3 as 0.30 in the watch colour", () => {
+    const unbudgeted = (unbudgetedSpend: number) =>
       buildBudgetCategoriesSummary({
-        rows: [],
+        rows: buildCategoryBudgetRows({
+          categories: [category('food', 'Food & Dining')],
+          budgets: [row('food', 1000, '2026-07', 'Monthly meals', 'meals')],
+          spendByMonth: {},
+          spendByBudgetId: {},
+          yearMonth: '2026-07',
+        }).rows,
         expectedIncome: null,
         unbudgetedSpend,
         selectedMonth: '2026-07',
         today: '2026-07-14',
-      }).unbudgetedSpend;
+      }).hero?.columns.unbudgeted;
 
-    expect(unbudgeted(0.3)).toBe(0.3);
-    expect(unbudgeted(0.1 + 0.2 - 0.3)).toBe(0);
+    expect(unbudgeted(0.3)).toMatchObject({
+      value: formatOwnedAmountParts(0.3, Currency.EGP).value,
+      valueColor: Colors.dark.budgetWatch,
+    });
+    expect(unbudgeted(0.1 + 0.2 - 0.3)).toMatchObject({
+      value: formatAmount(0),
+      valueColor: undefined,
+    });
   });
 
   const historyMonth = (limit: number, spent: number, delta: number): MonthResultVM => ({
@@ -1154,6 +1168,17 @@ describe('the budget tab hero (MA-346)', () => {
 
     expect(hero.columns.unbudgeted.value).toBe(formatAmount(0));
     expect(hero.columns.unbudgeted.valueColor).toBeUndefined();
+  });
+
+  it('unbudgeted spending of 0.30 prints its two decimals in the watch colour, and a whole Budgeted figure stays whole', () => {
+    const hero = heroOf(
+      summaryFor({ month: '2026-11', today: '2026-11-14', spent: A1_SPENT, unbudgeted: 0.3 }),
+    );
+
+    expect(hero.columns.unbudgeted.value).toBe(formatOwnedAmountParts(0.3, Currency.EGP).value);
+    expect(hero.columns.unbudgeted.value).not.toBe(formatAmount(0.3));
+    expect(hero.columns.unbudgeted.valueColor).toBe(Colors.dark.budgetWatch);
+    expect(hero.columns.budgeted.value).toBe(formatAmount(29200));
   });
 
   it.each([

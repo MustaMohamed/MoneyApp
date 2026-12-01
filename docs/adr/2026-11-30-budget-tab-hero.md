@@ -25,8 +25,10 @@ whole percent for both. The category detail keeps a raw share for its tick (that
 ## 3. Counts, Unbudgeted and the empty month
 
 The counts read the month's rows by `computeBudgetHealth`. A past month counts Over and Within limit,
-Within limit being the rows minus Over. Unbudgeted takes the watch colour when its snapped figure is
-above 0, so 0.30 prints `0` in that colour. A month with no budget rows draws no hero.
+Within limit being the rows minus Over. Budgeted, Spent and Unbudgeted print through
+`formatOwnedAmountParts(value, Currency.EGP).value`, as the other list heroes do: a whole figure
+stays whole and a figure under 1 escalates to 2dp. Unbudgeted takes the watch colour when its snapped
+figure is above 0, so 0.30 prints `0.30` in that colour. A month with no budget rows draws no hero.
 
 ## 4. Today's date
 
