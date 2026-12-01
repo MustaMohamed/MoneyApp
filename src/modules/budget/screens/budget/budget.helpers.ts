@@ -391,6 +391,17 @@ const HERO_TITLE: Record<MonthLifecycle, string> = {
   planned: Strings.budgetHeroLeftToSpend,
 };
 
+const HERO_COLUMNS = {
+  budgeted: { label: Strings.budgetSummaryBudgeted, align: 'left', polarity: 'neutral' },
+  spent: { label: Strings.budgetSummarySpent, align: 'center', polarity: 'neutral' },
+  unbudgeted: { label: Strings.budgetHeroUnbudgeted, align: 'center', polarity: 'neutral' },
+  incomeLeft: {
+    label: Strings.budgetCategoriesSummaryIncomeLeft,
+    align: 'right',
+    polarity: 'neutral',
+  },
+} as const;
+
 interface HeroCalendarInput {
   used: number;
   selectedMonth: string;
@@ -487,32 +498,19 @@ function buildBudgetTabHero({
       counters: heroCounters(lifecycle, counts),
     },
     columns: {
-      budgeted: {
-        label: Strings.budgetSummaryBudgeted,
-        value: heroColumnAmount(planned),
-        align: 'left',
-        polarity: 'neutral',
-      },
-      spent: {
-        label: Strings.budgetSummarySpent,
-        value: heroColumnAmount(spent),
-        align: 'center',
-        polarity: 'neutral',
-      },
+      budgeted: { ...HERO_COLUMNS.budgeted, value: heroColumnAmount(planned) },
+      spent: { ...HERO_COLUMNS.spent, value: heroColumnAmount(spent) },
       unbudgeted: {
-        label: Strings.budgetHeroUnbudgeted,
+        ...HERO_COLUMNS.unbudgeted,
         value: heroColumnAmount(unbudgeted),
-        align: 'center',
-        polarity: 'neutral',
         valueColor: unbudgeted > 0 ? Colors.dark.budgetWatch : undefined,
       },
       incomeLeft: {
+        ...HERO_COLUMNS.incomeLeft,
         label: incomeOver
           ? Strings.budgetCategoriesSummaryOverIncome
           : Strings.budgetCategoriesSummaryIncomeLeft,
         value: incomeLeftValue(incomeLeft, incomeOver),
-        align: 'right',
-        polarity: 'neutral',
         valueColor: incomeOver ? Colors.dark.negative : undefined,
         accessibilityLabel: setsIncome ? Strings.budgetCategoriesSetIncome : undefined,
       },
@@ -540,6 +538,26 @@ export function buildBudgetHeroListModel(
   };
 }
 
+export function buildBudgetHeroSkeletonModel(selectedMonth: string, today: string): ListHeroModel {
+  const lifecycle = resolveMonthLifecycle(selectedMonth, today.slice(0, 7));
+  return {
+    mode: 'skeleton',
+    title: '',
+    monthLabel: '',
+    amount: '',
+    currencyCode: '',
+    amountAccessibilityLabel: Strings.loadingBudgetA11y,
+    columns: Object.values(HERO_COLUMNS).map((column) => ({ ...column, value: '' })),
+    rail: { pct: 0, tone: 'gold', accessibilityLabel: Strings.loadingBudgetA11y },
+    counters: HERO_COUNTER_ORDER[lifecycle].map((key) => ({
+      icon: HERO_COUNTER_STYLE[key].icon,
+      color: Colors.dark.text2,
+      value: '',
+      accessibilityLabel: Strings.loadingBudgetA11y,
+    })),
+  };
+}
+
 export function buildBudgetCategoriesSummary({
   rows,
   expectedIncome,
@@ -556,7 +574,6 @@ export function buildBudgetCategoriesSummary({
   for (const row of rows) counts[row.status] += 1;
 
   return {
-    hasPlan: planned > 0,
     incomeLeft,
     incomeOver,
     categoryCountLabel: Strings.budgetCategoryCountLabel(rows.length),

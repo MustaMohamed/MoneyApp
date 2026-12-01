@@ -3,7 +3,9 @@ import { Platform } from 'react-native';
 import { Size, Spacing, Type, lineHeightFor } from '@/constants/theme';
 import {
   BUNDLED_TAB_BAR_HEIGHT,
+  type BudgetTabFabInput,
   resolveTabLabelStyle,
+  resolveTabsFabAction,
   resolveTabsGeometry,
 } from '@/modules/navigation/screens/tabs/tabs.helpers';
 
@@ -105,6 +107,79 @@ describe('resolveTabsGeometry', () => {
 
       expect(inset.fabBottomOffset - flush.fabBottomOffset).toBe(34);
       expect(inset.toastClearance - flush.toastClearance).toBe(34);
+    },
+  );
+});
+
+describe('resolveTabsFabAction (MA-300)', () => {
+  const ready: BudgetTabFabInput = {
+    lensTab: 'categories',
+    emptyMonthPreviewShown: false,
+    hasExpenseCategory: true,
+    coldLoadErrorShown: false,
+  };
+
+  it('adds a budget on the Budgets segment once an expense category is loaded', () => {
+    expect(resolveTabsFabAction('/budget', ready)).toBe('addBudget');
+  });
+
+  it('hides the + button on the Budgets segment while the empty-month preview shows', () => {
+    expect(
+      resolveTabsFabAction('/budget', { ...ready, emptyMonthPreviewShown: true }),
+    ).toBeUndefined();
+  });
+
+  it('hides the + button on the Budgets segment while no expense category is loaded', () => {
+    expect(
+      resolveTabsFabAction('/budget', { ...ready, hasExpenseCategory: false }),
+    ).toBeUndefined();
+  });
+
+  it.each([
+    { emptyMonthPreviewShown: false, hasExpenseCategory: true },
+    { emptyMonthPreviewShown: true, hasExpenseCategory: true },
+    { emptyMonthPreviewShown: false, hasExpenseCategory: false },
+  ])('adds a plan on the Plans segment, preview and categories aside: %o', (slots) => {
+    expect(resolveTabsFabAction('/budget', { ...ready, lensTab: 'plans', ...slots })).toBe(
+      'addPlan',
+    );
+  });
+
+  it('hides the + button on the 50/30/20 segment', () => {
+    expect(resolveTabsFabAction('/budget', { ...ready, lensTab: 'fiftythirty' })).toBeUndefined();
+  });
+
+  it.each(['categories', 'plans', 'fiftythirty'] as const)(
+    'hides the + button on the %s segment while the tab shows its failed first load (S02)',
+    (lensTab) => {
+      expect(
+        resolveTabsFabAction('/budget', { ...ready, lensTab, coldLoadErrorShown: true }),
+      ).toBeUndefined();
+    },
+  );
+
+  it.each(['/budget/abc', '/settings'])(
+    'hides the + button on %s, a path that hides it, whatever the segment',
+    (pathname) => {
+      expect(resolveTabsFabAction(pathname, { ...ready, lensTab: 'plans' })).toBeUndefined();
+      expect(resolveTabsFabAction(pathname, { ...ready, lensTab: 'fiftythirty' })).toBeUndefined();
+    },
+  );
+
+  it.each(['/dashboard', '/transactions', '/commitments'])(
+    'adds a transaction on %s, the budget segment aside',
+    (pathname) => {
+      expect(resolveTabsFabAction(pathname, { ...ready, lensTab: 'fiftythirty' })).toBe(
+        'addTransaction',
+      );
+      expect(
+        resolveTabsFabAction(pathname, {
+          lensTab: 'categories',
+          emptyMonthPreviewShown: true,
+          hasExpenseCategory: false,
+          coldLoadErrorShown: true,
+        }),
+      ).toBe('addTransaction');
     },
   );
 });

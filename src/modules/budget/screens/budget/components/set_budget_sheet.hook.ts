@@ -10,8 +10,9 @@ import type { BudgetMonthGroupMap } from '@/modules/budget/entities/budget.entit
 import { BudgetNameTakenError } from '@/modules/budget/repositories/budget.repository';
 import { getBudgetsForCategoryMonth } from '@/modules/budget/screens/budget/budget.helpers';
 import type { BudgetEditTargetVM } from '@/modules/budget/screens/budget/budget.hook';
-import { useBudgetState } from '@/modules/budget/screens/budget/budget.state';
+import { useBudgetState } from '@/modules/budget/store/budget.state';
 import { useBudgetStore } from '@/modules/budget/store/budget.store';
+import { useSetBudgetSheetState } from '@/modules/budget/store/set_budget_sheet.state';
 import type { Category } from '@/modules/categories/entities/category.entity';
 import { formatMonthYear, toLocalDateString } from '@/utils/format_date';
 import { formatStoredMoneyText, parseRequiredMoneyText } from '@/utils/money_text';
@@ -28,7 +29,6 @@ import {
   type SetBudgetFaults,
   type SetBudgetStatusSubject,
 } from './set_budget_sheet.helpers';
-import { useSetBudgetSheetState } from './set_budget_sheet.state';
 
 export function useSetBudgetSheetSave() {
   const runSave = useCallback(

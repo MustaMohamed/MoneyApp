@@ -22,7 +22,6 @@ import {
   resolveMonthLifecycle,
 } from '@/modules/budget/screens/budget/budget.helpers';
 import type { BudgetEditTargetVM } from '@/modules/budget/screens/budget/budget.hook';
-import { useBudgetState } from '@/modules/budget/screens/budget/budget.state';
 import {
   hasBudgetRuleIncome,
   resolveBudgetRuleGroup,
@@ -44,12 +43,13 @@ import {
   useCategorySpendingStore,
 } from '@/modules/budget/screens/budget/category_detail/category_detail.store';
 import { buildRemoveBudgetTarget } from '@/modules/budget/screens/budget/category_detail/remove_budget_dialog.helpers';
+import { useBudgetState } from '@/modules/budget/store/budget.state';
+import { useBudgetStore } from '@/modules/budget/store/budget.store';
 import {
   BUDGET_CATEGORY_DETAIL_SHEET_OWNER,
   openSetBudgetAddWithContext,
   openSetBudgetEdit,
-} from '@/modules/budget/screens/budget/components/set_budget_sheet.state';
-import { useBudgetStore } from '@/modules/budget/store/budget.store';
+} from '@/modules/budget/store/set_budget_sheet.state';
 import { useCategoryStore } from '@/modules/categories/store/category.store';
 import { stackedTransactionDetailRoute } from '@/modules/navigation/domain/stacked_route';
 import { jumpToTab } from '@/modules/navigation/utils/jump_to_tab';

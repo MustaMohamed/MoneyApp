@@ -55,8 +55,10 @@ Each row is the shipped transaction row, `buildTransactionRowPresentation` drawn
 The amount, its colour, the secondary line and the account tile stay as built. A card credit keeps
 its shipped `+` amount in the card-credit colour, as the transactions list draws the same row
 (Decision 2026-11-27). A USD row keeps its USD amount and its `≈ … EGP` line. On this card the row
-takes `wrapsTitle`, so a long title wraps whole and the row grows from its fixed height; the
-transactions list and the account detail activity card keep the one-line title.
+takes `wrapsTitle` at font scale 1.0, so a long title wraps whole and the row grows from its fixed
+height. Above 1.0 it keeps the one-line title with a whole `…`, since a one-word title can outgrow
+the track and Android breaks it inside the word (MA-300). The transactions list and the account
+detail activity card keep the one-line title.
 
 ## 5. The seventh consumer of the reporting sign
 

@@ -61,7 +61,7 @@ jest.mock('@/modules/accounts/store/use_accounts_by_id.hook', () => ({
 jest.mock('@/modules/budget/repositories/budget.repository', () => ({
   budgetRepository: { getSpendingPlanDetails: (...args: unknown[]) => mockGetDetails(...args) },
 }));
-jest.mock('@/modules/budget/screens/budget/budget.state', () => ({ useBudgetState: jest.fn() }));
+jest.mock('@/modules/budget/store/budget.state', () => ({ useBudgetState: jest.fn() }));
 jest.mock('@/utils/use_local_day_change.hook', () => ({
   useLocalDayChange: (onDayChange: () => void) => {
     mockOnDayChange = onDayChange;
@@ -71,7 +71,7 @@ jest.mock('@/utils/use_local_day_change.hook', () => ({
 const { useCategoryStore } = jest.requireMock('@/modules/categories/store/category.store') as {
   useCategoryStore: jest.Mock;
 };
-const { useBudgetState } = jest.requireMock('@/modules/budget/screens/budget/budget.state') as {
+const { useBudgetState } = jest.requireMock('@/modules/budget/store/budget.state') as {
   useBudgetState: jest.Mock;
 };
 const { useAccountStore } = jest.requireMock('@/modules/accounts/store/account.store') as {

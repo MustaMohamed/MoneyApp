@@ -7,7 +7,7 @@ import { useIncomeSheetState } from '@/modules/budget/screens/budget/components/
 import {
   BUDGET_TAB_SHEET_OWNER,
   useSetBudgetSheetState,
-} from '@/modules/budget/screens/budget/components/set_budget_sheet.state';
+} from '@/modules/budget/store/set_budget_sheet.state';
 import type { Category } from '@/modules/categories/entities/category.entity';
 import { attachMockSelectorStore } from '@/test_helpers/mock_zustand_selectors';
 
@@ -26,11 +26,11 @@ jest.mock('expo-router', () => ({
 
 jest.mock('@/modules/categories/store/category.store', () => ({ useCategoryStore: jest.fn() }));
 jest.mock('@/modules/budget/store/budget.store', () => ({ useBudgetStore: jest.fn() }));
-jest.mock('@/modules/budget/screens/budget/budget.state', () => ({ useBudgetState: jest.fn() }));
+jest.mock('@/modules/budget/store/budget.state', () => ({ useBudgetState: jest.fn() }));
 
 const { useCategoryStore } = jest.requireMock('@/modules/categories/store/category.store');
 const { useBudgetStore } = jest.requireMock('@/modules/budget/store/budget.store');
-const { useBudgetState } = jest.requireMock('@/modules/budget/screens/budget/budget.state');
+const { useBudgetState } = jest.requireMock('@/modules/budget/store/budget.state');
 
 import { useBudget } from '@/modules/budget/screens/budget/budget.hook';
 
@@ -327,6 +327,24 @@ describe('useBudget month actions', () => {
     });
 
     expect(loadCategoriesMock).toHaveBeenCalledTimes(1);
+  });
+
+  it('resolves refresh and clears refreshing when the category reload rejects (MA-300)', async () => {
+    setupStores('2026-07', 10000, undefined, undefined, { categoriesLoaded: false });
+    loadCategoriesMock.mockRejectedValue(new Error('category read failed'));
+    const { result } = await renderHook(() => useBudget());
+
+    let outcome: 'resolved' | 'rejected' | undefined;
+    await act(async () => {
+      outcome = await result.current.refresh().then(
+        () => 'resolved' as const,
+        () => 'rejected' as const,
+      );
+    });
+
+    expect(loadCategoriesMock).toHaveBeenCalledTimes(1);
+    expect(outcome).toBe('resolved');
+    expect(setRefreshingMock).toHaveBeenLastCalledWith(false);
   });
 
   it('uses income suggestion and formulas only from a matching month snapshot', async () => {

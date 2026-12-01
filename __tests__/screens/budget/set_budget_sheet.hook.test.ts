@@ -5,19 +5,19 @@ import { AppState, Keyboard } from 'react-native';
 import { BudgetGroup } from '@/constants/enums';
 import { Strings } from '@/constants/strings';
 import { BudgetNameTakenError } from '@/modules/budget/repositories/budget.repository';
-import { useBudgetState } from '@/modules/budget/screens/budget/budget.state';
 import {
   useSetBudgetSheet,
   useSetBudgetSheetSave,
 } from '@/modules/budget/screens/budget/components/set_budget_sheet.hook';
+import { useBudgetState } from '@/modules/budget/store/budget.state';
+import { useBudgetStore } from '@/modules/budget/store/budget.store';
 import {
   BUDGET_CATEGORY_DETAIL_SHEET_OWNER,
   BUDGET_TAB_SHEET_OWNER,
   openSetBudgetAddWithContext,
   openSetBudgetEdit,
   useSetBudgetSheetState,
-} from '@/modules/budget/screens/budget/components/set_budget_sheet.state';
-import { useBudgetStore } from '@/modules/budget/store/budget.store';
+} from '@/modules/budget/store/set_budget_sheet.state';
 import { makeTestBudgetEditTarget, makeTestBudgetableCategory } from '@/test_helpers/budget';
 import { deferred } from '@/test_helpers/deferred';
 import { makeTestBudget } from '@/test_helpers/transaction';

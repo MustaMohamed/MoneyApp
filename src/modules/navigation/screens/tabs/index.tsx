@@ -33,6 +33,7 @@ export function FABOverlay() {
         onAddCommitment={handleAddCommitment}
         hidden={state.fabHidden}
         bottomOffset={state.fabBottomOffset}
+        primaryAction={state.fabPrimaryAction}
       />
     </View>
   );

@@ -71,7 +71,6 @@ export interface CategoryBudgetRowVM {
 }
 
 export interface BudgetCategoriesSummaryVM {
-  hasPlan: boolean;
   incomeLeft: number | undefined;
   incomeOver: boolean;
   categoryCountLabel: string;

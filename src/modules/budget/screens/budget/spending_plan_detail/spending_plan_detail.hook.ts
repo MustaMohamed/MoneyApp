@@ -12,7 +12,6 @@ import {
 } from '@/modules/accounts/store/account_lookup.helpers';
 import { useAccountsById } from '@/modules/accounts/store/use_accounts_by_id.hook';
 import { budgetRepository } from '@/modules/budget/repositories/budget.repository';
-import { useBudgetState } from '@/modules/budget/screens/budget/budget.state';
 import {
   buildPlanSpendingCard,
   resolveSpendingPlanDetailViewState,
@@ -30,6 +29,7 @@ import {
   buildSpendingPlanRows,
   planIntersectsMonth,
 } from '@/modules/budget/screens/budget/spending_plans.helpers';
+import { useBudgetState } from '@/modules/budget/store/budget.state';
 import { useBudgetStore } from '@/modules/budget/store/budget.store';
 import { useCategoryStore } from '@/modules/categories/store/category.store';
 import { stackedTransactionDetailRoute } from '@/modules/navigation/domain/stacked_route';

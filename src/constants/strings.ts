@@ -225,6 +225,7 @@ export const Strings = {
   // App shell: the dashboard's settings button, and the add button with its menu
   dashboardSettingsAccessibility: 'Settings',
   fabAddAccessibility: 'Add',
+  fabAddPlanAccessibility: 'Add plan',
   fabMenuAddTransaction: 'Add Transaction',
   fabMenuAddAccount: 'Add Account',
   fabMenuAddCommitment: 'Add commitment',
@@ -468,7 +469,10 @@ export const Strings = {
   emptyBudgetSub: 'Set a monthly limit on a category to start tracking your spending.',
   emptyBudgetCta: 'Set up your budget',
   budgetTitle: 'Budget',
-  budgetLoadError: 'Could not load your budget.',
+  budgetLoadError: "Couldn't load your budgets.",
+  budgetLoadErrorDescription:
+    'Something went wrong reading your data. Your budgets are still there.',
+  budgetRefreshError: "Couldn't refresh your budgets.",
   budgetLoadRetry: 'Try again',
   budgetCategoryDetailNotFoundTitle: 'This budget is gone',
   budgetCategoryDetailNotFoundBody: 'It was removed or never existed.',
@@ -626,11 +630,8 @@ export const Strings = {
   budgetDetailInProgressMark: inProgressMark,
   budgetDetailLimitLegend: (amount: string) => `limit ${amount}`,
   budgetDetailPartOf: (part: string | number, whole: string | number) => `${part} of ${whole}`,
-  budgetToolCopy: 'Copy',
-  budgetToolCategory: 'Budget',
-  budgetToolPlan: 'Plan',
-  budgetToolCopyA11y: 'Copy budget',
-  budgetToolPlanComingSoonA11y: 'Temporary budget plans coming in Phase 2',
+  budgetCopyBudgetsA11y: 'Copy budgets',
+  budgetLensAccessibility: 'Budget view',
   budgetPlansTab: 'Plans',
   budgetPlansBody: 'Plan travel, a week, or another short period in a future phase.',
   budgetPlanSetTitle: 'Add plan',
@@ -833,7 +834,7 @@ export const Strings = {
   loadingBudgetA11y: 'Loading budget',
 
   // Budget: 50/30/20 lens
-  budget5030TabCategories: 'Categories',
+  budgetLensBudgets: 'Budgets',
   budget5030TabLens: '50/30/20',
   budget5030MonthlyIncome: 'Monthly income',
   budget5030EditIncome: 'Edit',

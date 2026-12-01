@@ -1,5 +1,5 @@
 import { BudgetGroup } from '@/constants/enums';
-import { useBudgetState } from '@/modules/budget/screens/budget/budget.state';
+import { useBudgetState } from '@/modules/budget/store/budget.state';
 
 beforeEach(() => useBudgetState.getState().reset());
 

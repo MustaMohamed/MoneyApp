@@ -1,4 +1,4 @@
-import { useBudgetState } from '@/modules/budget/screens/budget/budget.state';
+import { useBudgetState } from '@/modules/budget/store/budget.state';
 
 beforeEach(() => useBudgetState.getState().reset());
 
@@ -145,5 +145,24 @@ describe('useBudgetState', () => {
     expect(s.copySheetVisible).toBe(true);
     expect(s.copySelectedBudgetIds).toEqual(['budget-food']);
     expect(s.copySourceMonth).toBe('2026-04');
+  });
+});
+
+describe('useBudgetState empty-month preview slot (MA-300)', () => {
+  it('starts with the preview slot off', () => {
+    expect(useBudgetState.getState().emptyMonthPreviewShown).toBe(false);
+  });
+
+  it('turns the preview slot on through its setter', () => {
+    useBudgetState.getState().setEmptyMonthPreviewShown(true);
+
+    expect(useBudgetState.getState().emptyMonthPreviewShown).toBe(true);
+  });
+
+  it('turns the preview slot back off on reset', () => {
+    useBudgetState.getState().setEmptyMonthPreviewShown(true);
+    useBudgetState.getState().reset();
+
+    expect(useBudgetState.getState().emptyMonthPreviewShown).toBe(false);
   });
 });

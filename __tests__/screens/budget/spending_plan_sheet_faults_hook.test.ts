@@ -1,10 +1,10 @@
 import { act, renderHook, waitFor } from '@testing-library/react-native';
 
 import { Strings } from '@/constants/strings';
-import { useBudgetState } from '@/modules/budget/screens/budget/budget.state';
 import { useSpendingPlanSheet } from '@/modules/budget/screens/budget/spending_plan_sheet/spending_plan_sheet.hook';
 import { useSpendingPlanSheetState } from '@/modules/budget/screens/budget/spending_plan_sheet/spending_plan_sheet.state';
 import { useSpendingPlanSheetStore } from '@/modules/budget/screens/budget/spending_plan_sheet/spending_plan_sheet.store';
+import { useBudgetState } from '@/modules/budget/store/budget.state';
 import { useBudgetStore } from '@/modules/budget/store/budget.store';
 import { makeTestBudgetableCategory } from '@/test_helpers/budget';
 import { PLAN_TOTAL_REFUSES_ZERO } from '@/utils/schemas/budget.schema';

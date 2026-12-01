@@ -1,7 +1,7 @@
 import { create } from 'zustand';
 
 import type { BudgetGroup } from '@/constants/enums';
-import { useBudgetState } from '@/modules/budget/screens/budget/budget.state';
+import { useBudgetState } from '@/modules/budget/store/budget.state';
 import { createMoneyAppSelectors } from '@/utils/zustand_selectors';
 
 export const BUDGET_TAB_SHEET_OWNER = 'budget-tab';

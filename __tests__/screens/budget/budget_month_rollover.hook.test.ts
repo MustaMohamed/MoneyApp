@@ -65,7 +65,7 @@ function emitLocalDay(today: string) {
 
 jest.mock('@/modules/categories/store/category.store', () => ({ useCategoryStore: jest.fn() }));
 jest.mock('@/modules/budget/store/budget.store', () => ({ useBudgetStore: jest.fn() }));
-jest.mock('@/modules/budget/screens/budget/budget.state', () => ({ useBudgetState: jest.fn() }));
+jest.mock('@/modules/budget/store/budget.state', () => ({ useBudgetState: jest.fn() }));
 jest.mock('@/modules/budget/screens/budget/category_detail/category_detail.store', () => ({
   ...jest.requireActual('@/modules/budget/screens/budget/category_detail/category_detail.store'),
   useCategorySpendingStore: jest.fn(),
@@ -87,7 +87,7 @@ jest.mock('@/modules/accounts/store/use_accounts_by_id.hook', () => ({
 
 const { useCategoryStore } = jest.requireMock('@/modules/categories/store/category.store');
 const { useBudgetStore } = jest.requireMock('@/modules/budget/store/budget.store');
-const { useBudgetState } = jest.requireMock('@/modules/budget/screens/budget/budget.state');
+const { useBudgetState } = jest.requireMock('@/modules/budget/store/budget.state');
 const { useCategorySpendingStore } = jest.requireMock(
   '@/modules/budget/screens/budget/category_detail/category_detail.store',
 );
@@ -118,7 +118,8 @@ let budgetGroupByCategoryIdState: Record<string, BudgetGroup>;
 
 import { useBudget } from '@/modules/budget/screens/budget/budget.hook';
 import { useCategoryDetail } from '@/modules/budget/screens/budget/category_detail/category_detail.hook';
-import { useSetBudgetSheetState } from '@/modules/budget/screens/budget/components/set_budget_sheet.state';
+import { useBudgetTabLoadState } from '@/modules/budget/store/budget_tab_load.state';
+import { useSetBudgetSheetState } from '@/modules/budget/store/set_budget_sheet.state';
 
 function previousYearMonth(yearMonth: string): string {
   const [year, month] = yearMonth.split('-').map(Number);
@@ -267,6 +268,7 @@ beforeEach(() => {
   runAfterInteractions.mockClear();
   setupStores();
   useSetBudgetSheetState.getState().reset();
+  useBudgetTabLoadState.getState().reset();
   mockRouteMonth = undefined;
 });
 
@@ -345,6 +347,38 @@ describe('useBudget — month rollover', () => {
     expect(loadBudgetMock).toHaveBeenNthCalledWith(1, '2026-05');
     expect(loadBudgetMock).toHaveBeenNthCalledWith(2, '2026-05');
     expect(loadCategoriesMock).not.toHaveBeenCalled();
+  });
+
+  it('publishes S02 for the tab bar while the first load fails, and clears it once a retry loads (MA-300)', async () => {
+    budgetLoadedState = false;
+    budgetLoadedMonthState = undefined;
+    loadBudgetMock.mockImplementationOnce(async () => {
+      budgetLoadErrorState = true;
+    });
+    const { result, rerender } = await renderHook(() => useBudget());
+    expect(useBudgetTabLoadState.getState().coldLoadErrorShown).toBe(false);
+
+    await act(() => {
+      capturedFocusCallback?.();
+      mockInteractionTasks[0]?.callback();
+    });
+    await rerender(undefined);
+
+    expect(result.current.state.presentation).toBe('coldError');
+    expect(useBudgetTabLoadState.getState().coldLoadErrorShown).toBe(true);
+
+    loadBudgetMock.mockImplementationOnce(async () => {
+      budgetLoadedState = true;
+      budgetLoadedMonthState = '2026-05';
+      budgetLoadErrorState = false;
+    });
+    await act(async () => {
+      await result.current.refresh();
+    });
+    await rerender(undefined);
+
+    expect(result.current.state.presentation).toBe('content');
+    expect(useBudgetTabLoadState.getState().coldLoadErrorShown).toBe(false);
   });
 
   it('loads categories on focus only when no successful category data exists', async () => {

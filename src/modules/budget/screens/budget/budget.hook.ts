@@ -16,7 +16,6 @@ import {
   buildCategoryBudgetRows,
   resolveBudgetPresentation,
 } from '@/modules/budget/screens/budget/budget.helpers';
-import { useBudgetState } from '@/modules/budget/screens/budget/budget.state';
 import {
   buildBudgetRuleLens,
   hasBudgetRuleIncome,
@@ -25,15 +24,17 @@ import {
 } from '@/modules/budget/screens/budget/budget_buckets.helpers';
 import type { NamedBudgetVM } from '@/modules/budget/screens/budget/budget_categories.types';
 import { useIncomeSheetState } from '@/modules/budget/screens/budget/components/income_sheet.state';
+import { buildSpendingPlanRows } from '@/modules/budget/screens/budget/spending_plans.helpers';
+import { computeSpendingPlansSummary } from '@/modules/budget/screens/budget/spending_plans_summary.helpers';
+import { openBudgetTabAddPlan, useBudgetState } from '@/modules/budget/store/budget.state';
+import { useBudgetStore } from '@/modules/budget/store/budget.store';
+import { useBudgetTabLoadState } from '@/modules/budget/store/budget_tab_load.state';
 import {
   BUDGET_TAB_SHEET_OWNER,
   openSetBudgetAdd,
   openSetBudgetAddWithContext,
   openSetBudgetEdit,
-} from '@/modules/budget/screens/budget/components/set_budget_sheet.state';
-import { buildSpendingPlanRows } from '@/modules/budget/screens/budget/spending_plans.helpers';
-import { computeSpendingPlansSummary } from '@/modules/budget/screens/budget/spending_plans_summary.helpers';
-import { useBudgetStore } from '@/modules/budget/store/budget.store';
+} from '@/modules/budget/store/set_budget_sheet.state';
 import { useCategoryStore } from '@/modules/categories/store/category.store';
 import { formatMonthYear, toLocalDateString } from '@/utils/format_date';
 import { runAfterInteractions } from '@/utils/run_after_interactions';
@@ -52,10 +53,6 @@ export interface BudgetEditTargetVM extends NamedBudgetVM {
   icon: string;
   color: string;
   limit: number;
-}
-
-function openAddPlan(): void {
-  useBudgetState.getState().openAddPlan('budget');
 }
 
 function openEditPlan(planId: string): void {
@@ -388,7 +385,11 @@ export function useBudget() {
     setRefreshing(true);
     try {
       const tasks: Promise<void>[] = [load(selectedMonth)];
-      if (!useCategoryStore.getState().hasLoaded) tasks.push(loadCategories());
+      // The category store sets the loadError the tab renders before it rethrows.
+      const categoryState = useCategoryStore.getState();
+      if (!categoryState.hasLoaded || categoryState.loadError) {
+        tasks.push(loadCategories().catch(() => undefined));
+      }
       await Promise.all(tasks);
     } finally {
       setRefreshing(false);
@@ -453,14 +454,6 @@ export function useBudget() {
     [removeSpendingPlan, selectedMonth],
   );
 
-  const openPlanTool = useCallback(() => {
-    if (lensTab === 'plans') {
-      openAddPlan();
-      return;
-    }
-    setLensTab('plans');
-  }, [lensTab, setLensTab]);
-
   const openPlanDetails = useCallback(
     (planId: string) => {
       router.push({
@@ -514,6 +507,16 @@ export function useBudget() {
     ],
   );
 
+  const presentation = resolveBudgetPresentation({
+    hasMatchingSnapshot: categoriesLoaded && hasMatchingBudgetSnapshot,
+    loadError: loadError || categoryLoadError,
+  });
+  const setColdLoadErrorShown = useBudgetTabLoadState.getState().setColdLoadErrorShown;
+  // The tab bar cannot import this screen, so its + button reads S02 from this store.
+  useEffect(() => {
+    setColdLoadErrorShown(presentation === 'coldError');
+  }, [presentation, setColdLoadErrorShown]);
+
   return {
     state: {
       rows,
@@ -539,10 +542,7 @@ export function useBudget() {
       copyBusy,
       copyError,
       refreshing,
-      presentation: resolveBudgetPresentation({
-        hasMatchingSnapshot: categoriesLoaded && hasMatchingBudgetSnapshot,
-        loadError: loadError || categoryLoadError,
-      }),
+      presentation,
       loadError: loadError || categoryLoadError,
       expandedCategoryId: openCategoryId,
       expandedBudgetGroup,
@@ -550,9 +550,8 @@ export function useBudget() {
     },
     openAdd: () => openSetBudgetAdd(BUDGET_TAB_SHEET_OWNER),
     openEdit: (budgetId: string) => openSetBudgetEdit(BUDGET_TAB_SHEET_OWNER, budgetId),
-    openAddPlan,
+    openAddPlan: openBudgetTabAddPlan,
     openEditPlan,
-    openPlanTool,
     openPlanDetails,
     openIncomeSheet,
     openMonthlyIncome: openIncomeSheet,
