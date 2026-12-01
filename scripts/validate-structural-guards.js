@@ -180,7 +180,7 @@ const NAMED_ROWS = [
   {
     files: [
       BUDGET_INDEX,
-      `${BUDGET}/components/summary_card.tsx`,
+      `${BUDGET}/components/budget_hero.tsx`,
       `${BUDGET}/components/budget_bar.tsx`,
       `${BUDGET}/components/budget_tool_rail.tsx`,
       `${BUDGET}/components/category_budget_row.tsx`,
@@ -218,7 +218,6 @@ const NAMED_ROWS = [
   },
   {
     files: [
-      `${BUDGET}/components/summary_card.tsx`,
       `${BUDGET}/components/spending_plans_summary.tsx`,
       `${BUDGET}/components/budget_screen_skeleton.tsx`,
       `${BUDGET}/components/fifty_thirty_twenty/monthly_rule_summary.tsx`,

@@ -34,10 +34,16 @@ export interface BudgetLimitTag {
 
 type BudgetTagStatus = 'onTrack' | 'watch' | 'over';
 
+export const BUDGET_HEALTH_ICONS = {
+  'on-track': 'check-circle',
+  watch: 'trending-up',
+  over: 'alert-circle',
+} as const satisfies Record<'on-track' | 'watch' | 'over', DetailHeroBadge['badgeIcon']>;
+
 const BUDGET_STATUS_TAG_STYLE = {
-  onTrack: { icon: 'check-circle', tone: Colors.dark.positive },
-  watch: { icon: 'trending-up', tone: Colors.dark.gold },
-  over: { icon: 'alert-circle', tone: Colors.dark.negative },
+  onTrack: { icon: BUDGET_HEALTH_ICONS['on-track'], tone: Colors.dark.positive },
+  watch: { icon: BUDGET_HEALTH_ICONS.watch, tone: Colors.dark.gold },
+  over: { icon: BUDGET_HEALTH_ICONS.over, tone: Colors.dark.negative },
 } as const satisfies Record<BudgetTagStatus, { icon: DetailHeroBadge['badgeIcon']; tone: string }>;
 
 export function budgetStatusHeroTag(label: string, status: BudgetTagStatus): DetailHeroBadge {

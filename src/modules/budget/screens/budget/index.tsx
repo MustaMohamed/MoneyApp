@@ -14,6 +14,7 @@ import { Colors, Size } from '@/constants/theme';
 import { useBudget } from '@/modules/budget/screens/budget/budget.hook';
 import { BudgetCopySheet } from '@/modules/budget/screens/budget/components/budget_copy_sheet';
 import { BudgetDeleteConfirmSheet } from '@/modules/budget/screens/budget/components/budget_delete_confirm_sheet';
+import { BudgetHero } from '@/modules/budget/screens/budget/components/budget_hero';
 import { BudgetScreenSkeleton } from '@/modules/budget/screens/budget/components/budget_screen_skeleton';
 import { BudgetToolRail } from '@/modules/budget/screens/budget/components/budget_tool_rail';
 import { CategoryBudgetRow } from '@/modules/budget/screens/budget/components/category_budget_row';
@@ -23,7 +24,6 @@ import { SetBudgetSheet } from '@/modules/budget/screens/budget/components/set_b
 import { BUDGET_TAB_SHEET_OWNER } from '@/modules/budget/screens/budget/components/set_budget_sheet.state';
 import { SpendingPlanDeleteConfirmSheet } from '@/modules/budget/screens/budget/components/spending_plan_delete_confirm_sheet';
 import { SpendingPlansLens } from '@/modules/budget/screens/budget/components/spending_plans_lens';
-import { SummaryCard } from '@/modules/budget/screens/budget/components/summary_card';
 import { SpendingPlanSheet } from '@/modules/budget/screens/budget/spending_plan_sheet';
 import { useConfirmAction } from '@/utils/use_confirm_action.hook';
 
@@ -165,7 +165,9 @@ export default function BudgetScreen() {
           contentContainerStyle={{ paddingBottom: Size.tabScreenBottomClearance }}
           refreshControl={refreshControl}
         >
-          <SummaryCard summary={state.categoriesSummary} onSetIncome={openIncomeSheet} />
+          {state.categoriesSummary.hero !== undefined ? (
+            <BudgetHero hero={state.categoriesSummary.hero} onSetIncome={openIncomeSheet} />
+          ) : null}
           <View className="mx-4 mt-2">
             <BudgetToolRail
               variant="categories"

@@ -10,11 +10,12 @@ import { AcctTokens, CoreTokens } from '@/constants/theme_tokens';
 import type { Account } from '@/modules/accounts/entities/account.entity';
 import type { Budget } from '@/modules/budget/entities/budget.entity';
 import {
-  type MonthResultVM,
+  type MonthLifecycle,
   buildCategoryBudgetRows,
   computeBudgetHealth,
   getBudgetsForCategoryMonth,
   remainingLabel,
+  resolveMonthLifecycle,
 } from '@/modules/budget/screens/budget/budget.helpers';
 import type { BudgetEditTargetVM } from '@/modules/budget/screens/budget/budget.hook';
 import type {
@@ -105,13 +106,6 @@ const HERO_TAGS = {
   watch: budgetStatusHeroTag(Strings.budgetCategoriesStatusWatch, 'watch'),
   over: budgetStatusHeroTag(Strings.budgetCategoriesStatusOver, 'over'),
 } as const;
-
-type MonthLifecycle = MonthResultVM['lifecycle'];
-
-export function resolveMonthLifecycle(yearMonth: string, currentMonth: string): MonthLifecycle {
-  if (yearMonth < currentMonth) return 'completed';
-  return yearMonth === currentMonth ? 'provisional' : 'planned';
-}
 
 const LEFT_OVERLINE: Record<MonthLifecycle, string> = {
   completed: Strings.budgetHeroLeftUnspent,

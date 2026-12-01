@@ -19,6 +19,7 @@ import {
   computeCategoryHistory,
   computeStatus,
   resolveLimitForMonth,
+  resolveMonthLifecycle,
 } from '@/modules/budget/screens/budget/budget.helpers';
 import type { BudgetEditTargetVM } from '@/modules/budget/screens/budget/budget.hook';
 import { useBudgetState } from '@/modules/budget/screens/budget/budget.state';
@@ -36,7 +37,6 @@ import {
   buildCategoryDetailHero,
   buildCategorySpendingCard,
   resolveCategoryDetailViewState,
-  resolveMonthLifecycle,
 } from '@/modules/budget/screens/budget/category_detail/category_detail.helpers';
 import { useCategoryDetailState } from '@/modules/budget/screens/budget/category_detail/category_detail.state';
 import {

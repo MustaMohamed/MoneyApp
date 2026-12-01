@@ -1,24 +1,34 @@
-import { type BudgetGroup, CategoryType } from '@/constants/enums';
+import type { ListHeroCounterModel, ListHeroModel } from '@/components/ui/list_hero';
+import { CURRENCY_CONFIG } from '@/constants/currency';
+import { type BudgetGroup, CategoryType, Currency } from '@/constants/enums';
 import { Strings } from '@/constants/strings';
 import { Colors } from '@/constants/theme';
 import type { Budget, BudgetMonthGroupMap } from '@/modules/budget/entities/budget.entity';
 import type {
   BudgetCategoriesSummaryVM,
   BudgetHealth,
+  BudgetTabHeroVM,
   CategoryBudgetRowVM,
   NamedBudgetVM,
 } from '@/modules/budget/screens/budget/budget_categories.types';
+import {
+  BUDGET_HEALTH_ICONS,
+  budgetHeroBar,
+  budgetHeroFigure,
+} from '@/modules/budget/utils/budget_hero';
 import { sameBudgetName } from '@/modules/budget/utils/budget_name';
 import { BUDGET_WARNING_PERCENT, budgetBandColor } from '@/modules/budget/utils/budget_summary';
 import type { Category } from '@/modules/categories/entities/category.entity';
-import { formatAmount } from '@/utils/format_amount';
+import { formatAmount, formatOwnedAmountParts } from '@/utils/format_amount';
 import {
   compareToPercent,
   exceedsToCent,
   ratioHeldAtTie,
   snapToZero,
   wholePercent,
+  wholePercentOf,
 } from '@/utils/money';
+import { fullMonthName, lastDayOfMonth, shortMonthName } from '@/utils/year_month';
 
 export type BudgetStatus = 'under' | 'warning' | 'over';
 
@@ -30,6 +40,13 @@ export interface MonthResultVM {
   status: BudgetStatus;
   isProvisional: boolean;
   lifecycle: 'completed' | 'provisional' | 'planned';
+}
+
+export type MonthLifecycle = MonthResultVM['lifecycle'];
+
+export function resolveMonthLifecycle(yearMonth: string, currentMonth: string): MonthLifecycle {
+  if (yearMonth < currentMonth) return 'completed';
+  return yearMonth === currentMonth ? 'provisional' : 'planned';
 }
 
 export interface UnbudgetedMonthResultVM {
@@ -264,18 +281,213 @@ export interface BudgetCategoriesSummaryInput {
   today: string;
 }
 
-function summaryLifecycle(selectedMonth: string, today: string): string {
-  const currentMonth = today.slice(0, 7);
-  if (selectedMonth > currentMonth) return Strings.budgetCategoriesLifecyclePlanned;
-  if (selectedMonth < currentMonth) return Strings.budgetCategoriesLifecycleComplete;
-  const [year, month] = selectedMonth.split('-').map(Number);
-  const lastDay = new Date(year, month, 0).getDate();
-  return Strings.budgetCategoriesDaysLeft(Math.max(0, lastDay - Number(today.slice(8, 10))));
-}
-
 function incomeLeftValue(incomeLeft: number | undefined, incomeOver: boolean): string {
   if (incomeLeft === undefined) return Strings.budgetCategoriesSetIncome;
   return formatAmount(incomeOver ? Math.abs(incomeLeft) : Math.max(incomeLeft, 0));
+}
+
+type HeroCounterKey = BudgetHealth | 'withinLimit';
+
+const HERO_COUNTER_STYLE = {
+  over: {
+    label: Strings.budgetCategoriesStatusOver,
+    icon: BUDGET_HEALTH_ICONS.over,
+    color: Colors.dark.negative,
+  },
+  watch: {
+    label: Strings.budgetCategoriesStatusWatch,
+    icon: BUDGET_HEALTH_ICONS.watch,
+    color: Colors.dark.budgetWatch,
+  },
+  'on-track': {
+    label: Strings.budgetCategoriesStatusOnTrack,
+    icon: BUDGET_HEALTH_ICONS['on-track'],
+    color: Colors.dark.positive,
+  },
+  withinLimit: {
+    label: Strings.budgetCategoryDetailStatusWithinLimit,
+    icon: BUDGET_HEALTH_ICONS['on-track'],
+    color: Colors.dark.positive,
+  },
+} as const satisfies Record<
+  HeroCounterKey,
+  { label: string } & Pick<ListHeroCounterModel, 'icon' | 'color'>
+>;
+
+const HERO_COUNTER_ORDER: Record<MonthLifecycle, readonly HeroCounterKey[]> = {
+  completed: ['over', 'withinLimit'],
+  provisional: ['over', 'watch', 'on-track'],
+  planned: ['over', 'watch', 'on-track'],
+};
+
+function heroCounters(
+  lifecycle: MonthLifecycle,
+  counts: Record<BudgetHealth, number>,
+): ListHeroCounterModel[] {
+  const countOf: Record<HeroCounterKey, number> = {
+    ...counts,
+    withinLimit: counts.watch + counts['on-track'],
+  };
+  return HERO_COUNTER_ORDER[lifecycle].map((key) => {
+    const { label, icon, color } = HERO_COUNTER_STYLE[key];
+    const value = Strings.budgetCategoriesStatusCount(countOf[key], label.toLowerCase());
+    return { icon, color, value, accessibilityLabel: value };
+  });
+}
+
+const HERO_TITLE: Record<MonthLifecycle, string> = {
+  completed: Strings.budgetHeroLeftUnspent,
+  provisional: Strings.budgetHeroLeftToSpend,
+  planned: Strings.budgetHeroLeftToSpend,
+};
+
+interface HeroCalendarInput {
+  used: number;
+  selectedMonth: string;
+  today: string;
+}
+
+interface HeroCalendar {
+  tickPct: number | undefined;
+  captionStart: string;
+  captionEnd: string;
+}
+
+const HERO_CALENDAR: Record<MonthLifecycle, (input: HeroCalendarInput) => HeroCalendar> = {
+  completed: ({ used, selectedMonth }) => ({
+    tickPct: undefined,
+    captionStart: Strings.budgetHeroUsedMonthClosed(used),
+    captionEnd: Strings.budgetHeroEnded(
+      lastDayOfMonth(selectedMonth),
+      shortMonthName(selectedMonth),
+    ),
+  }),
+  provisional: ({ used, selectedMonth, today }) => {
+    const day = Number(today.slice(8, 10));
+    const daysInMonth = lastDayOfMonth(selectedMonth);
+    const tickPct = wholePercentOf(day, daysInMonth);
+    return {
+      tickPct,
+      captionStart: Strings.budgetHeroUsedMonthGone(used, tickPct),
+      captionEnd: Strings.budgetCategoriesDaysLeft(daysInMonth - day),
+    };
+  },
+  planned: ({ used }) => ({
+    tickPct: undefined,
+    captionStart: Strings.budgetCategoriesSummaryUsed(used),
+    captionEnd: Strings.budgetCategoriesLifecyclePlanned,
+  }),
+};
+
+function heroColumnAmount(value: number): string {
+  return formatOwnedAmountParts(value, Currency.EGP).value;
+}
+
+interface BudgetTabHeroInput {
+  rowCount: number;
+  counts: Record<BudgetHealth, number>;
+  planned: number;
+  spent: number;
+  unbudgeted: number;
+  incomeLeft: number | undefined;
+  incomeOver: boolean;
+  selectedMonth: string;
+  today: string;
+}
+
+function buildBudgetTabHero({
+  rowCount,
+  counts,
+  planned,
+  spent,
+  unbudgeted,
+  incomeLeft,
+  incomeOver,
+  selectedMonth,
+  today,
+}: BudgetTabHeroInput): BudgetTabHeroVM | undefined {
+  if (rowCount === 0) return undefined;
+  const lifecycle = resolveMonthLifecycle(selectedMonth, today.slice(0, 7));
+  const over = computeBudgetHealth(spent, planned) === 'over';
+  const used = wholePercent(spent, planned);
+  const figure = budgetHeroFigure(remainingLabel(planned - spent).magnitude, over);
+  const bar = budgetHeroBar(spent, planned, over);
+  const code = CURRENCY_CONFIG[Currency.EGP].code;
+  const { tickPct, captionStart, captionEnd } = HERO_CALENDAR[lifecycle]({
+    used,
+    selectedMonth,
+    today,
+  });
+  const setsIncome = incomeLeft === undefined;
+
+  return {
+    frame: {
+      title: over ? '' : HERO_TITLE[lifecycle],
+      monthLabel: fullMonthName(selectedMonth),
+      amount: figure.amountValue,
+      currencyCode: over ? Strings.budgetCategoryDetailHeroOverCode(code) : code,
+      amountAccessibilityLabel: figure.amountAccessibilityLabel,
+      amountColor: over ? Colors.dark.negative : undefined,
+      rail: {
+        pct: bar.share * 100,
+        color: bar.color,
+        accessibilityLabel: Strings.budgetCategoriesSummaryUsed(used),
+        tickPct,
+      },
+      counters: heroCounters(lifecycle, counts),
+    },
+    columns: {
+      budgeted: {
+        label: Strings.budgetSummaryBudgeted,
+        value: heroColumnAmount(planned),
+        align: 'left',
+        polarity: 'neutral',
+      },
+      spent: {
+        label: Strings.budgetSummarySpent,
+        value: heroColumnAmount(spent),
+        align: 'center',
+        polarity: 'neutral',
+      },
+      unbudgeted: {
+        label: Strings.budgetHeroUnbudgeted,
+        value: heroColumnAmount(unbudgeted),
+        align: 'center',
+        polarity: 'neutral',
+        valueColor: unbudgeted > 0 ? Colors.dark.budgetWatch : undefined,
+      },
+      incomeLeft: {
+        label: incomeOver
+          ? Strings.budgetCategoriesSummaryOverIncome
+          : Strings.budgetCategoriesSummaryIncomeLeft,
+        value: incomeLeftValue(incomeLeft, incomeOver),
+        align: 'right',
+        polarity: 'neutral',
+        valueColor: incomeOver ? Colors.dark.negative : undefined,
+        accessibilityLabel: setsIncome ? Strings.budgetCategoriesSetIncome : undefined,
+      },
+    },
+    setsIncome,
+    captionStart,
+    captionEnd,
+  };
+}
+
+export function buildBudgetHeroListModel(
+  hero: BudgetTabHeroVM,
+  onSetIncome: () => void,
+): ListHeroModel {
+  const { budgeted, spent, unbudgeted, incomeLeft } = hero.columns;
+  return {
+    ...hero.frame,
+    mode: 'loaded',
+    columns: [
+      budgeted,
+      spent,
+      unbudgeted,
+      hero.setsIncome ? { ...incomeLeft, onPress: onSetIncome } : incomeLeft,
+    ],
+  };
 }
 
 export function buildBudgetCategoriesSummary({
@@ -287,85 +499,28 @@ export function buildBudgetCategoriesSummary({
 }: BudgetCategoriesSummaryInput): BudgetCategoriesSummaryVM {
   const planned = rows.reduce((total, row) => total + row.planned, 0);
   const spent = rows.reduce((total, row) => total + row.spent, 0);
-  const left = planned - spent;
-  const balance = remainingLabel(left);
-  const usedPct = planned > 0 ? ratioHeldAtTie(spent, planned) : undefined;
   const unbudgeted = snapToZero(unbudgetedSpend);
   const incomeLeft = expectedIncome === null ? undefined : snapToZero(expectedIncome - planned);
   const incomeOver = expectedIncome !== null && exceedsToCent(planned, expectedIncome);
-  const onTrackCount = rows.filter((row) => row.status === 'on-track').length;
-  const watchCount = rows.filter((row) => row.status === 'watch').length;
-  const overCount = rows.filter((row) => row.status === 'over').length;
-  const monthLabel = new Date(`${selectedMonth}-01T12:00:00`).toLocaleDateString('en-US', {
-    month: 'long',
-  });
+  const counts: Record<BudgetHealth, number> = { 'on-track': 0, watch: 0, over: 0 };
+  for (const row of rows) counts[row.status] += 1;
 
   return {
     hasPlan: planned > 0,
-    emptyLabel: planned > 0 ? undefined : Strings.budgetCategoriesNoBudgetSet,
-    planned,
-    spent,
-    left,
-    usedPct,
     incomeLeft,
     incomeOver,
-    unbudgetedSpend: unbudgeted,
-    eyebrowLabel: Strings.budgetCategoriesSummaryEyebrow(rows.length, monthLabel),
     categoryCountLabel: Strings.budgetCategoryCountLabel(rows.length),
-    balanceAmountLabel: formatAmount(balance.magnitude),
-    balanceMetaLabel: Strings.budgetCategoriesBalanceMeta(balance.label),
-    balanceColor: balance.label === 'over' ? Colors.dark.negative : Colors.dark.positive,
-    barColor: budgetBandColor(spent, planned),
-    spentPlannedLabel: Strings.budgetCategoriesSummarySpentOf(
-      formatAmount(spent),
-      formatAmount(planned),
-    ),
-    usedLabel:
-      usedPct === undefined
-        ? undefined
-        : Strings.budgetCategoriesSummaryUsed(wholePercent(spent, planned)),
-    plannedLabel: formatAmount(planned),
-    incomeLeftLabel: incomeOver
-      ? Strings.budgetCategoriesSummaryOverIncome
-      : Strings.budgetCategoriesSummaryIncomeLeft,
-    incomeLeftValueLabel: incomeLeftValue(incomeLeft, incomeOver),
-    unbudgetedSpendLabel: formatAmount(unbudgeted),
-    lifecycleLabel: summaryLifecycle(selectedMonth, today),
-    onTrackCount,
-    watchCount,
-    overCount,
-    statusItems:
-      planned > 0
-        ? [
-            {
-              key: 'on-track',
-              label: Strings.budgetCategoriesStatusCount(
-                onTrackCount,
-                Strings.budgetCategoriesStatusOnTrack.toLowerCase(),
-              ),
-              icon: 'check-circle-outline',
-              color: Colors.dark.positive,
-            },
-            {
-              key: 'watch',
-              label: Strings.budgetCategoriesStatusCount(
-                watchCount,
-                Strings.budgetCategoriesStatusWatch.toLowerCase(),
-              ),
-              icon: 'alert-circle-outline',
-              color: Colors.dark.budgetWatch,
-            },
-            {
-              key: 'over',
-              label: Strings.budgetCategoriesStatusCount(
-                overCount,
-                Strings.budgetCategoriesStatusOver.toLowerCase(),
-              ),
-              icon: 'alert-octagon-outline',
-              color: Colors.dark.negative,
-            },
-          ]
-        : [],
+    hero: buildBudgetTabHero({
+      rowCount: rows.length,
+      counts,
+      planned,
+      spent,
+      unbudgeted,
+      incomeLeft,
+      incomeOver,
+      selectedMonth,
+      today,
+    }),
   };
 }
 

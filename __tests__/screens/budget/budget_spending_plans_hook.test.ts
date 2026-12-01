@@ -1,12 +1,25 @@
-import { renderHook } from '@testing-library/react-native';
+import { act, renderHook } from '@testing-library/react-native';
 
 import { CategoryType } from '@/constants/enums';
+import { Strings } from '@/constants/strings';
 import { Colors } from '@/constants/theme';
-import type { SpendingPlanWithCategories } from '@/modules/budget/entities/budget.entity';
+import type { Budget, SpendingPlanWithCategories } from '@/modules/budget/entities/budget.entity';
 import type { Category } from '@/modules/categories/entities/category.entity';
 import { attachMockSelectorStore } from '@/test_helpers/mock_zustand_selectors';
 
 const mockRouterPush = jest.fn();
+
+const mockDayListeners = new Set<(today: string) => void>();
+jest.mock('@/utils/local_day_ticker', () => ({
+  subscribeToLocalDay: jest.fn((listener: (today: string) => void) => {
+    mockDayListeners.add(listener);
+    return () => mockDayListeners.delete(listener);
+  }),
+}));
+
+function emitLocalDay(today: string) {
+  for (const listener of [...mockDayListeners]) listener(today);
+}
 
 const mockToast = { show: jest.fn() };
 jest.mock('@/components/ui/toast', () => ({
@@ -64,16 +77,22 @@ const spendingPlans: SpendingPlanWithCategories[] = [
   },
 ];
 
-function setupStores() {
+function setupStores(
+  budgetData: {
+    rows?: Budget[];
+    spendByMonth?: Record<string, Record<string, number>>;
+    spendByBudgetId?: Record<string, number>;
+  } = {},
+) {
   attachMockSelectorStore(useCategoryStore as jest.Mock, () => ({
     categories: [category('food', 'Food')],
     hasLoaded: true,
     loadCategories: jest.fn(),
   }));
   attachMockSelectorStore(useBudgetStore as jest.Mock, () => ({
-    rows: [],
-    spendByMonth: {},
-    spendByBudgetId: {},
+    rows: budgetData.rows ?? [],
+    spendByMonth: budgetData.spendByMonth ?? {},
+    spendByBudgetId: budgetData.spendByBudgetId ?? {},
     spendingPlans,
     spendingPlanSpendById: { plan_trip: { food: 1200 } },
     loaded: true,
@@ -214,5 +233,50 @@ describe('useBudget spending plans', () => {
       pathname: '/(app)/(tabs)/budget/plans/[id]',
       params: { id: 'plan_trip', month: '2026-07' },
     });
+  });
+});
+
+describe('useBudget turns the tab hero over when the local day changes (MA-346)', () => {
+  const julyBudget: Budget = {
+    id: 'budget_food',
+    category_id: 'food',
+    name: 'Monthly',
+    limit_amount: 3000,
+    effective_from: '2026-07',
+    created_at: NOW,
+    updated_at: NOW,
+  };
+
+  it('moves the tick and days left at midnight, and reads July as past once August starts', async () => {
+    setupStores({
+      rows: [julyBudget],
+      spendByMonth: { food: { '2026-07': 1200 } },
+      spendByBudgetId: { budget_food: 1200 },
+    });
+    const { result } = await renderHook(() => useBudget());
+    const hero = () => {
+      expect(result.current.state.categoriesSummary.hero).toBeDefined();
+      return result.current.state.categoriesSummary.hero!;
+    };
+
+    expect(hero().frame.rail.tickPct).toBe(42);
+    expect(hero().captionEnd).toBe(Strings.budgetCategoriesDaysLeft(18));
+
+    jest.setSystemTime(new Date(2026, 6, 14, 0, 0, 1));
+    await act(async () => {
+      emitLocalDay('2026-07-14');
+    });
+
+    expect(hero().frame.rail.tickPct).toBe(45);
+    expect(hero().captionEnd).toBe(Strings.budgetCategoriesDaysLeft(17));
+
+    jest.setSystemTime(new Date(2026, 7, 1, 0, 0, 1));
+    await act(async () => {
+      emitLocalDay('2026-08-01');
+    });
+
+    expect(hero().frame.title).toBe(Strings.budgetHeroLeftUnspent);
+    expect(hero().frame.rail.tickPct).toBeUndefined();
+    expect(hero().captionEnd).toBe(Strings.budgetHeroEnded(31, 'Jul'));
   });
 });
