@@ -16,6 +16,7 @@ import Animated, {
   withDelay,
 } from 'react-native-reanimated';
 
+import { useFabMenuBack } from '@/components/ui/fab_menu_back.hook';
 import { Text } from '@/components/ui/text';
 import { Strings } from '@/constants/strings';
 import { Colors, FontFamily, Radius, Size, Spacing, Type, lineHeightFor } from '@/constants/theme';
@@ -121,6 +122,8 @@ export function FAB({
     setTimeout(() => setMenuOpen(false), CLOSE_DURATION_MS);
     // `useSharedValue` values are stable refs, so an empty deps array is correct.
   }, []); // oxlint-disable-line react-hooks/exhaustive-deps
+
+  useFabMenuBack(menuOpen, closeMenu);
 
   const onLongPress = useCallback(
     (event: HandlerStateChangeEvent<LongPressGestureHandlerEventPayload>) => {
@@ -249,7 +252,6 @@ const styles = StyleSheet.create({
   },
   scrim: {
     backgroundColor: Colors.shared.midnightBlue,
-    zIndex: -1,
   },
   container: {
     position: 'absolute',
