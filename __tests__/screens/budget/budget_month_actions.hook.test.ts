@@ -329,6 +329,24 @@ describe('useBudget month actions', () => {
     expect(loadCategoriesMock).toHaveBeenCalledTimes(1);
   });
 
+  it('resolves refresh and clears refreshing when the category reload rejects (MA-300)', async () => {
+    setupStores('2026-07', 10000, undefined, undefined, { categoriesLoaded: false });
+    loadCategoriesMock.mockRejectedValue(new Error('category read failed'));
+    const { result } = await renderHook(() => useBudget());
+
+    let outcome: 'resolved' | 'rejected' | undefined;
+    await act(async () => {
+      outcome = await result.current.refresh().then(
+        () => 'resolved' as const,
+        () => 'rejected' as const,
+      );
+    });
+
+    expect(loadCategoriesMock).toHaveBeenCalledTimes(1);
+    expect(outcome).toBe('resolved');
+    expect(setRefreshingMock).toHaveBeenLastCalledWith(false);
+  });
+
   it('uses income suggestion and formulas only from a matching month snapshot', async () => {
     setupStores('2026-07', 10000, undefined, undefined, {
       loadedMonth: '2026-06',

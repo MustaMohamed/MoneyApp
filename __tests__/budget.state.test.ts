@@ -147,3 +147,22 @@ describe('useBudgetState', () => {
     expect(s.copySourceMonth).toBe('2026-04');
   });
 });
+
+describe('useBudgetState empty-month preview slot (MA-300)', () => {
+  it('starts with the preview slot off', () => {
+    expect(useBudgetState.getState().emptyMonthPreviewShown).toBe(false);
+  });
+
+  it('turns the preview slot on through its setter', () => {
+    useBudgetState.getState().setEmptyMonthPreviewShown(true);
+
+    expect(useBudgetState.getState().emptyMonthPreviewShown).toBe(true);
+  });
+
+  it('turns the preview slot back off on reset', () => {
+    useBudgetState.getState().setEmptyMonthPreviewShown(true);
+    useBudgetState.getState().reset();
+
+    expect(useBudgetState.getState().emptyMonthPreviewShown).toBe(false);
+  });
+});

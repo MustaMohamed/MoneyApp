@@ -43,7 +43,7 @@ const derivedRetryKeys: StringsKey[] = [
 ].filter(isStringsKey);
 
 describe('load-error titles — derived from Strings by naming convention', () => {
-  it('derives exactly the 16 titles the load-error copy uses', () => {
+  it('derives exactly the 17 titles the load-error copy uses', () => {
     expect(derivedTitleKeys.slice().sort()).toEqual(
       [
         'accountActivityLoadError',
@@ -53,6 +53,7 @@ describe('load-error titles — derived from Strings by naming convention', () =
         'dashboardLoadError',
         'dashboardRefreshError',
         'budgetLoadError',
+        'budgetRefreshError',
         'addTxDataLoadError',
         'commitmentsLoadError',
         'commitmentsRefreshError',
@@ -67,7 +68,7 @@ describe('load-error titles — derived from Strings by naming convention', () =
   });
 
   it('every derived title is present and non-empty', () => {
-    expect(derivedTitleKeys).toHaveLength(16);
+    expect(derivedTitleKeys).toHaveLength(17);
     for (const key of derivedTitleKeys) {
       const value = Strings[key];
       if (typeof value !== 'string') throw new Error(`expected ${key} to be a string`);
@@ -115,6 +116,11 @@ describe('load-error titles — initial and refresh stay distinct where a screen
   it('commitments', () => {
     expect(Strings.commitmentsRefreshError).toEqual(expect.any(String));
     expect(Strings.commitmentsRefreshError).not.toBe(Strings.commitmentsLoadError);
+  });
+
+  it('budget', () => {
+    expect(Strings.budgetRefreshError).toEqual(expect.any(String));
+    expect(Strings.budgetRefreshError).not.toBe(Strings.budgetLoadError);
   });
 
   it('transactions — initial, refresh, totals and pagination are four distinct titles', () => {
