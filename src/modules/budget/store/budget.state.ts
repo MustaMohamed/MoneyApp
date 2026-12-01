@@ -191,3 +191,7 @@ export const useBudgetState = createMoneyAppSelectors(
     reset: () => set(initialState()),
   })),
 );
+
+export function openBudgetTabAddPlan(): void {
+  useBudgetState.getState().openAddPlan('budget');
+}

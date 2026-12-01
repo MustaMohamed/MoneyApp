@@ -372,7 +372,6 @@ type BudgetScreenState = BudgetHook['state'];
 const baseState: BudgetScreenState = {
   rows: [],
   categoriesSummary: {
-    hasPlan: false,
     incomeLeft: undefined,
     incomeOver: false,
     categoryCountLabel: '0 category budgets',

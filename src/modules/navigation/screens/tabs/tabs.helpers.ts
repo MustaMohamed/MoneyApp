@@ -33,15 +33,17 @@ export interface BudgetTabFabInput {
   lensTab: LensTab;
   emptyMonthPreviewShown: boolean;
   hasExpenseCategory: boolean;
+  coldLoadErrorShown: boolean;
 }
 
-/** `undefined` when the path or the budget segment hides the + button. */
+/** `undefined` when the path, the budget segment or the budget tab's failed first load hides the + button. */
 export function resolveTabsFabAction(
   pathname: string,
   budget: BudgetTabFabInput,
 ): TabsFabAction | undefined {
   if (shouldHideGlobalFab(pathname, false)) return undefined;
   if (pathname !== '/budget') return 'addTransaction';
+  if (budget.coldLoadErrorShown) return undefined;
   switch (budget.lensTab) {
     case 'categories':
       return budget.emptyMonthPreviewShown || !budget.hasExpenseCategory ? undefined : 'addBudget';

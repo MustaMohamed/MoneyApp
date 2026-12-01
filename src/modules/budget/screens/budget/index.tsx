@@ -8,10 +8,8 @@ import { ErrorState } from '@/components/ui/error_state';
 import { HeaderIconAction } from '@/components/ui/header_icon_action';
 import { ListCard } from '@/components/ui/list_card';
 import { ListRail } from '@/components/ui/list_rail';
-import { LIST_RAIL, LIST_RAIL_STYLE } from '@/components/ui/list_rail.geometry';
 import { LoadErrorAlert } from '@/components/ui/load_error_alert';
 import { TAB_FLOATING_ALERT_PROPS } from '@/components/ui/load_error_alert.geometry';
-import { MonthFilter } from '@/components/ui/month_filter';
 import { Screen, ScreenScroll } from '@/components/ui/screen';
 import { SectionHeader } from '@/components/ui/section_header';
 import type { SegmentFilterOption } from '@/components/ui/segment_filter';
@@ -135,13 +133,11 @@ export default function BudgetScreen() {
       <Separator />
 
       {state.presentation === 'coldError' ? (
-        <View className="px-4" style={LIST_RAIL_STYLE}>
-          <MonthFilter
-            selectedMonth={state.month}
-            onSelectedMonthChange={setSelectedMonth}
-            rowHitSlop={LIST_RAIL.monthRowHitSlop}
-          />
-        </View>
+        <ListRail
+          testID="budget-month-rail"
+          selectedMonth={state.month}
+          onSelectedMonthChange={setSelectedMonth}
+        />
       ) : (
         <ListRail
           testID="budget-rail"

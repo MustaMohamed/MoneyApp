@@ -52,7 +52,8 @@ export function SpendingPlanDetailSpendingCard({
               presentation={row.presentation}
               onPress={() => onRowPress(row.id)}
               showSeparator={index < card.rows.length - 1}
-              wrapsTitle
+              // Above 1.0 a one-word title can outgrow the track, and Android breaks it inside the word.
+              wrapsTitle={fontScale <= 1}
             />
           ))
         ) : (

@@ -9,7 +9,8 @@ import { useAnySheetOpen } from '@/components/ui/sheet_visibility.state';
 import { holdToastClearance } from '@/components/ui/toast_clearance.state';
 import { CategoryType } from '@/constants/enums';
 import { Strings } from '@/constants/strings';
-import { useBudgetState } from '@/modules/budget/store/budget.state';
+import { openBudgetTabAddPlan, useBudgetState } from '@/modules/budget/store/budget.state';
+import { useBudgetTabLoadState } from '@/modules/budget/store/budget_tab_load.state';
 import {
   BUDGET_TAB_SHEET_OWNER,
   openSetBudgetAdd,
@@ -31,7 +32,7 @@ const ADD_BUDGET_ACTION: FABPrimaryAction = {
 
 const ADD_PLAN_ACTION: FABPrimaryAction = {
   label: Strings.fabAddPlanAccessibility,
-  onPress: () => useBudgetState.getState().openAddPlan('budget'),
+  onPress: openBudgetTabAddPlan,
 };
 
 const FAB_PRIMARY_ACTIONS: Record<TabsFabAction, FABPrimaryAction | undefined> = {
@@ -58,11 +59,16 @@ export function useTabsLayout() {
       emptyMonthPreviewShown: state.emptyMonthPreviewShown,
     })),
   );
+  const coldLoadErrorShown = useBudgetTabLoadState((state) => state.coldLoadErrorShown);
   const hasExpenseCategory = useCategoryStore((state) =>
     state.categories.some((category) => category.type === CategoryType.Expense),
   );
 
-  const fabAction = resolveTabsFabAction(pathname, { ...budget, hasExpenseCategory });
+  const fabAction = resolveTabsFabAction(pathname, {
+    ...budget,
+    hasExpenseCategory,
+    coldLoadErrorShown,
+  });
   const fabActionHidesButton = fabAction === undefined;
   const { fabBottomOffset, toastClearance } = resolveTabsGeometry(
     insets.bottom,

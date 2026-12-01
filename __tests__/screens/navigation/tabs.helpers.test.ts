@@ -116,6 +116,7 @@ describe('resolveTabsFabAction (MA-300)', () => {
     lensTab: 'categories',
     emptyMonthPreviewShown: false,
     hasExpenseCategory: true,
+    coldLoadErrorShown: false,
   };
 
   it('adds a budget on the Budgets segment once an expense category is loaded', () => {
@@ -139,12 +140,23 @@ describe('resolveTabsFabAction (MA-300)', () => {
     { emptyMonthPreviewShown: true, hasExpenseCategory: true },
     { emptyMonthPreviewShown: false, hasExpenseCategory: false },
   ])('adds a plan on the Plans segment, preview and categories aside: %o', (slots) => {
-    expect(resolveTabsFabAction('/budget', { lensTab: 'plans', ...slots })).toBe('addPlan');
+    expect(resolveTabsFabAction('/budget', { ...ready, lensTab: 'plans', ...slots })).toBe(
+      'addPlan',
+    );
   });
 
   it('hides the + button on the 50/30/20 segment', () => {
     expect(resolveTabsFabAction('/budget', { ...ready, lensTab: 'fiftythirty' })).toBeUndefined();
   });
+
+  it.each(['categories', 'plans', 'fiftythirty'] as const)(
+    'hides the + button on the %s segment while the tab shows its failed first load (S02)',
+    (lensTab) => {
+      expect(
+        resolveTabsFabAction('/budget', { ...ready, lensTab, coldLoadErrorShown: true }),
+      ).toBeUndefined();
+    },
+  );
 
   it.each(['/budget/abc', '/settings'])(
     'hides the + button on %s, a path that hides it, whatever the segment',
@@ -165,6 +177,7 @@ describe('resolveTabsFabAction (MA-300)', () => {
           lensTab: 'categories',
           emptyMonthPreviewShown: true,
           hasExpenseCategory: false,
+          coldLoadErrorShown: true,
         }),
       ).toBe('addTransaction');
     },

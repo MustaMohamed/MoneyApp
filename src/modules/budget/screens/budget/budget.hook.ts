@@ -26,8 +26,9 @@ import type { NamedBudgetVM } from '@/modules/budget/screens/budget/budget_categ
 import { useIncomeSheetState } from '@/modules/budget/screens/budget/components/income_sheet.state';
 import { buildSpendingPlanRows } from '@/modules/budget/screens/budget/spending_plans.helpers';
 import { computeSpendingPlansSummary } from '@/modules/budget/screens/budget/spending_plans_summary.helpers';
-import { useBudgetState } from '@/modules/budget/store/budget.state';
+import { openBudgetTabAddPlan, useBudgetState } from '@/modules/budget/store/budget.state';
 import { useBudgetStore } from '@/modules/budget/store/budget.store';
+import { useBudgetTabLoadState } from '@/modules/budget/store/budget_tab_load.state';
 import {
   BUDGET_TAB_SHEET_OWNER,
   openSetBudgetAdd,
@@ -52,10 +53,6 @@ export interface BudgetEditTargetVM extends NamedBudgetVM {
   icon: string;
   color: string;
   limit: number;
-}
-
-function openAddPlan(): void {
-  useBudgetState.getState().openAddPlan('budget');
 }
 
 function openEditPlan(planId: string): void {
@@ -389,7 +386,8 @@ export function useBudget() {
     try {
       const tasks: Promise<void>[] = [load(selectedMonth)];
       // The category store sets the loadError the tab renders before it rethrows.
-      if (!useCategoryStore.getState().hasLoaded) {
+      const categoryState = useCategoryStore.getState();
+      if (!categoryState.hasLoaded || categoryState.loadError) {
         tasks.push(loadCategories().catch(() => undefined));
       }
       await Promise.all(tasks);
@@ -509,6 +507,16 @@ export function useBudget() {
     ],
   );
 
+  const presentation = resolveBudgetPresentation({
+    hasMatchingSnapshot: categoriesLoaded && hasMatchingBudgetSnapshot,
+    loadError: loadError || categoryLoadError,
+  });
+  const setColdLoadErrorShown = useBudgetTabLoadState.getState().setColdLoadErrorShown;
+  // The tab bar cannot import this screen, so its + button reads S02 from this store.
+  useEffect(() => {
+    setColdLoadErrorShown(presentation === 'coldError');
+  }, [presentation, setColdLoadErrorShown]);
+
   return {
     state: {
       rows,
@@ -534,10 +542,7 @@ export function useBudget() {
       copyBusy,
       copyError,
       refreshing,
-      presentation: resolveBudgetPresentation({
-        hasMatchingSnapshot: categoriesLoaded && hasMatchingBudgetSnapshot,
-        loadError: loadError || categoryLoadError,
-      }),
+      presentation,
       loadError: loadError || categoryLoadError,
       expandedCategoryId: openCategoryId,
       expandedBudgetGroup,
@@ -545,7 +550,7 @@ export function useBudget() {
     },
     openAdd: () => openSetBudgetAdd(BUDGET_TAB_SHEET_OWNER),
     openEdit: (budgetId: string) => openSetBudgetEdit(BUDGET_TAB_SHEET_OWNER, budgetId),
-    openAddPlan,
+    openAddPlan: openBudgetTabAddPlan,
     openEditPlan,
     openPlanDetails,
     openIncomeSheet,

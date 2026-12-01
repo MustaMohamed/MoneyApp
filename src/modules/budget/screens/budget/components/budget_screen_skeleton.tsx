@@ -2,39 +2,16 @@ import { Card, SkeletonGroup } from 'heroui-native';
 import { View } from 'react-native';
 
 import { ListCard } from '@/components/ui/list_card';
-import { ListHero, type ListHeroModel } from '@/components/ui/list_hero';
+import { ListHero } from '@/components/ui/list_hero';
 import { ScaledBar } from '@/components/ui/skeleton_bar';
 import { BudgetGroup } from '@/constants/enums';
 import { Strings } from '@/constants/strings';
 import { Colors, Size, Spacing, Type } from '@/constants/theme';
+import { buildBudgetHeroSkeletonModel } from '@/modules/budget/screens/budget/budget.helpers';
 import type { BudgetRuleLensVM } from '@/modules/budget/screens/budget/budget_buckets.helpers';
-import { BUDGET_HEALTH_ICONS } from '@/modules/budget/utils/budget_hero';
-
-const HERO_SKELETON_COLUMN = { label: '', value: '', polarity: 'neutral' } as const;
-
-const HERO_SKELETON_COUNTER = {
-  icon: BUDGET_HEALTH_ICONS['on-track'],
-  color: Colors.dark.text2,
-  value: '',
-  accessibilityLabel: Strings.loadingBudgetA11y,
-} as const;
-
-const BUDGET_HERO_SKELETON: ListHeroModel = {
-  mode: 'skeleton',
-  title: '',
-  monthLabel: '',
-  amount: '',
-  currencyCode: '',
-  amountAccessibilityLabel: Strings.loadingBudgetA11y,
-  columns: [
-    { ...HERO_SKELETON_COLUMN, align: 'left' },
-    { ...HERO_SKELETON_COLUMN, align: 'center' },
-    { ...HERO_SKELETON_COLUMN, align: 'center' },
-    { ...HERO_SKELETON_COLUMN, align: 'right' },
-  ],
-  rail: { pct: 0, tone: 'gold', accessibilityLabel: Strings.loadingBudgetA11y },
-  counters: [HERO_SKELETON_COUNTER, HERO_SKELETON_COUNTER, HERO_SKELETON_COUNTER],
-};
+import { useBudgetState } from '@/modules/budget/store/budget.state';
+import { toLocalDateString } from '@/utils/format_date';
+import { useLocalToday } from '@/utils/use_local_today.hook';
 
 const RING_ROW_SKELETON_COUNT = 6;
 
@@ -73,7 +50,7 @@ export function BudgetScreenSkeleton({
 
   return (
     <View testID="budget-screen-skeleton" accessibilityLabel={Strings.loadingBudgetA11y}>
-      <ListHero model={BUDGET_HERO_SKELETON} renderCaption={NO_CAPTION} testID="budget-hero" />
+      <CategoriesHeroSkeleton />
       <SkeletonGroup isLoading isSkeletonOnly>
         <ScaledBar height={11} className="mx-4 mt-4 mb-1 w-28 rounded-md" />
         <ListCard className="mx-4">
@@ -85,6 +62,18 @@ export function BudgetScreenSkeleton({
         </ListCard>
       </SkeletonGroup>
     </View>
+  );
+}
+
+function CategoriesHeroSkeleton(): React.ReactElement {
+  const month = useBudgetState((state) => state.selectedMonth);
+  const today = useLocalToday(toLocalDateString(new Date()), true);
+  return (
+    <ListHero
+      model={buildBudgetHeroSkeletonModel(month, today)}
+      renderCaption={NO_CAPTION}
+      testID="budget-hero"
+    />
   );
 }
 

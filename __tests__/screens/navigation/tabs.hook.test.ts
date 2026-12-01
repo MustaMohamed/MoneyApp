@@ -26,6 +26,7 @@ import { CategoryType } from '@/constants/enums';
 import { Strings } from '@/constants/strings';
 import { Size, Spacing } from '@/constants/theme';
 import { useBudgetState } from '@/modules/budget/store/budget.state';
+import { useBudgetTabLoadState } from '@/modules/budget/store/budget_tab_load.state';
 import {
   BUDGET_TAB_SHEET_OWNER,
   useSetBudgetSheetState,
@@ -224,6 +225,25 @@ describe('useTabsLayout', () => {
         runLatestFocusEffect();
         expect(result.current.state.fabHidden).toBe(true);
         expect(useToastClearanceState.getState().bottomClearance).toBe(HIDDEN_CLEARANCE);
+      },
+    );
+
+    it.each(['categories', 'plans', 'fiftythirty'] as const)(
+      'hides the + button on %s while the tab shows its failed first load, and follows the segment once it loads',
+      async (lensTab) => {
+        mockPathname = '/budget';
+        seedCategories(CategoryType.Expense);
+        useBudgetState.getState().setLensTab(lensTab);
+        useBudgetTabLoadState.getState().setColdLoadErrorShown(true);
+        const { result } = await renderHook(() => useTabsLayout());
+
+        runLatestFocusEffect();
+        expect(result.current.state.fabHidden).toBe(true);
+        expect(result.current.state.fabPrimaryAction).toBeUndefined();
+        expect(useToastClearanceState.getState().bottomClearance).toBe(HIDDEN_CLEARANCE);
+
+        await act(() => useBudgetTabLoadState.getState().setColdLoadErrorShown(false));
+        expect(result.current.state.fabHidden).toBe(lensTab === 'fiftythirty');
       },
     );
 

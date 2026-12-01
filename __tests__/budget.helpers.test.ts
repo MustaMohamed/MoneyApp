@@ -150,7 +150,6 @@ describe('budget categories ledger view models', () => {
       today: '2026-07-14',
     });
 
-    expect(result.hasPlan).toBe(false);
     expect(result.hero).toBeUndefined();
   });
 
