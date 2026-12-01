@@ -1,4 +1,8 @@
-import type { ListHeroCounterModel, ListHeroModel } from '@/components/ui/list_hero';
+import type {
+  ListHeroColumnModel,
+  ListHeroCounterModel,
+  ListHeroModel,
+} from '@/components/ui/list_hero';
 import { CURRENCY_CONFIG } from '@/constants/currency';
 import { Currency } from '@/constants/enums';
 import { Strings } from '@/constants/strings';
@@ -6,6 +10,7 @@ import { Colors } from '@/constants/theme';
 import type {
   BudgetCategoriesSummaryVM,
   BudgetHealth,
+  BudgetStateKey,
   BudgetTabHeroVM,
   CategoryBudgetRowVM,
 } from '@/modules/budget/screens/budget/budget_categories.types';
@@ -38,9 +43,7 @@ function incomeLeftValue(incomeLeft: number | undefined, incomeOver: boolean): s
   return formatAmount(incomeOver ? Math.abs(incomeLeft) : Math.max(incomeLeft, 0));
 }
 
-type HeroCounterKey = BudgetHealth | 'withinLimit';
-
-const HERO_COUNTER_STYLE = {
+export const HERO_COUNTER_STYLE = {
   over: {
     label: Strings.budgetCategoriesStatusOver,
     icon: BUDGET_HEALTH_ICONS.over,
@@ -62,11 +65,11 @@ const HERO_COUNTER_STYLE = {
     color: Colors.dark.positive,
   },
 } as const satisfies Record<
-  HeroCounterKey,
+  BudgetStateKey,
   { label: string } & Pick<ListHeroCounterModel, 'icon' | 'color'>
 >;
 
-const HERO_COUNTER_ORDER: Record<MonthLifecycle, readonly HeroCounterKey[]> = {
+export const HERO_COUNTER_ORDER: Record<MonthLifecycle, readonly BudgetStateKey[]> = {
   completed: ['over', 'withinLimit'],
   provisional: ['over', 'watch', 'on-track'],
   planned: ['over', 'watch', 'on-track'],
@@ -76,7 +79,7 @@ function heroCounters(
   lifecycle: MonthLifecycle,
   counts: Record<BudgetHealth, number>,
 ): ListHeroCounterModel[] {
-  const countOf: Record<HeroCounterKey, number> = {
+  const countOf: Record<BudgetStateKey, number> = {
     ...counts,
     withinLimit: counts.watch + counts['on-track'],
   };
@@ -93,6 +96,22 @@ const HERO_TITLE: Record<MonthLifecycle, string> = {
   planned: Strings.budgetHeroLeftToSpend,
 };
 
+type HeroColumnKey = keyof BudgetTabHeroVM['columns'];
+
+const HERO_COLUMN_ORDER = [
+  'budgeted',
+  'spent',
+  'unbudgeted',
+  'incomeLeft',
+] as const satisfies readonly HeroColumnKey[];
+
+// A list that misses a hero column types this as never, so the assignment fails to compile.
+export const HERO_COLUMN_KEYS: [
+  Exclude<HeroColumnKey, (typeof HERO_COLUMN_ORDER)[number]>,
+] extends [never]
+  ? typeof HERO_COLUMN_ORDER
+  : never = HERO_COLUMN_ORDER;
+
 const HERO_COLUMNS = {
   budgeted: { label: Strings.budgetSummaryBudgeted, align: 'left', polarity: 'neutral' },
   spent: { label: Strings.budgetSummarySpent, align: 'center', polarity: 'neutral' },
@@ -102,7 +121,7 @@ const HERO_COLUMNS = {
     align: 'right',
     polarity: 'neutral',
   },
-} as const;
+} as const satisfies Record<HeroColumnKey, Omit<ListHeroColumnModel, 'value'>>;
 
 interface HeroCalendarInput {
   used: number;
@@ -227,16 +246,14 @@ export function buildBudgetHeroListModel(
   hero: BudgetTabHeroVM,
   onSetIncome: () => void,
 ): ListHeroModel {
-  const { budgeted, spent, unbudgeted, incomeLeft } = hero.columns;
   return {
     ...hero.frame,
     mode: 'loaded',
-    columns: [
-      budgeted,
-      spent,
-      unbudgeted,
-      hero.setsIncome ? { ...incomeLeft, onPress: onSetIncome } : incomeLeft,
-    ],
+    columns: HERO_COLUMN_KEYS.map((key) =>
+      key === 'incomeLeft' && hero.setsIncome
+        ? { ...hero.columns[key], onPress: onSetIncome }
+        : hero.columns[key],
+    ),
   };
 }
 
@@ -249,7 +266,7 @@ export function buildBudgetHeroSkeletonModel(selectedMonth: string, today: strin
     amount: '',
     currencyCode: '',
     amountAccessibilityLabel: Strings.loadingBudgetA11y,
-    columns: Object.values(HERO_COLUMNS).map((column) => ({ ...column, value: '' })),
+    columns: HERO_COLUMN_KEYS.map((key) => ({ ...HERO_COLUMNS[key], value: '' })),
     rail: { pct: 0, tone: 'gold', accessibilityLabel: Strings.loadingBudgetA11y },
     counters: HERO_COUNTER_ORDER[lifecycle].map((key) => ({
       icon: HERO_COUNTER_STYLE[key].icon,

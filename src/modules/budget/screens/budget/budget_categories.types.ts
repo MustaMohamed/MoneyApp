@@ -4,6 +4,8 @@ import type { RowGlyph } from '@/modules/transactions/components/transaction_row
 
 export type BudgetHealth = 'on-track' | 'watch' | 'over';
 
+export type BudgetStateKey = BudgetHealth | 'withinLimit';
+
 export interface NamedBudgetVM {
   id: string;
   name: string;

@@ -528,6 +528,11 @@ export const Strings = {
   budgetDaysLeftSuffix: 'days left',
   budgetCountLabel: (count: number) => `${count} ${count === 1 ? 'budget' : 'budgets'}`,
   budgetCategoryCountLabel: (count: number) => (count === 1 ? '1 category' : `${count} categories`),
+  budgetSearchPlaceholder: 'Search budgets',
+  budgetFilteredCategoryCountLabel: (shown: number, total: number) =>
+    total === 1 ? `${shown} of 1 category` : `${shown} of ${total} categories`,
+  budgetFilteredSumLeft: (amountWithCode: string) => `${amountWithCode} left`,
+  budgetFilteredSumOver: (amountWithCode: string) => `${amountWithCode} over`,
   budgetSummarySpentOfConnector: 'spent of',
   budgetCategoriesSummaryUsed: (percentage: number) => `${percentage}% used`,
   budgetCategoriesSummaryIncomeLeft: 'Income left',
