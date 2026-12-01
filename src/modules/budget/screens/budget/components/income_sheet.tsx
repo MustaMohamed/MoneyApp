@@ -18,6 +18,7 @@ export function IncomeSheet() {
 
   return (
     <Sheet
+      blursInputOnClose
       isOpen={state.isOpen}
       onOpenChange={(open) => {
         if (!open) close();

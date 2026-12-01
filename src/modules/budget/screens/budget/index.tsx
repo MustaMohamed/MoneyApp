@@ -3,6 +3,8 @@ import { Separator, Surface, Typography } from 'heroui-native';
 import React, { useCallback } from 'react';
 import { RefreshControl, View } from 'react-native';
 
+import { ChipRow } from '@/components/ui/chip_row';
+import { CHIP_ROW_ROOM_BELOW } from '@/components/ui/chip_row.geometry';
 import { EmptyState } from '@/components/ui/empty_state';
 import { ErrorState } from '@/components/ui/error_state';
 import { HeaderIconAction } from '@/components/ui/header_icon_action';
@@ -11,6 +13,7 @@ import { ListRail } from '@/components/ui/list_rail';
 import { LoadErrorAlert } from '@/components/ui/load_error_alert';
 import { TAB_FLOATING_ALERT_PROPS } from '@/components/ui/load_error_alert.geometry';
 import { Screen, ScreenScroll } from '@/components/ui/screen';
+import { SearchFilterRow } from '@/components/ui/search_filter_row';
 import { SectionHeader } from '@/components/ui/section_header';
 import type { SegmentFilterOption } from '@/components/ui/segment_filter';
 import { closeAllRows } from '@/components/ui/swipeable_row';
@@ -75,7 +78,23 @@ export default function BudgetScreen() {
     refresh,
     goToCategory,
     pressCategoryRow,
+    toggleStateChip,
+    setSearchQuery,
+    resetFilters,
+    openFilter,
   } = useBudget();
+
+  const searchRow = (
+    <SearchFilterRow
+      value={state.searchQuery}
+      placeholder={Strings.budgetSearchPlaceholder}
+      onChangeText={setSearchQuery}
+      onOpenFilter={openFilter}
+      activeFilterCount={state.activeFilterCount}
+      filterBadgeTestID="budget-filter-badge"
+      topRoom={CHIP_ROW_ROOM_BELOW}
+    />
+  );
 
   const refreshControl = (
     <RefreshControl
@@ -185,6 +204,8 @@ export default function BudgetScreen() {
             planRowCount={state.spendingPlanRows.length}
             ruleLens={state.ruleLens}
             expandedBudgetGroup={state.expandedBudgetGroup}
+            chipCount={state.stateChips.length}
+            searchRow={searchRow}
           />
         </ScreenScroll>
       ) : state.lensTab === 'categories' ? (
@@ -197,22 +218,37 @@ export default function BudgetScreen() {
           ) : null}
           {state.hasBudgets ? (
             <>
-              <SectionHeader title={state.categoriesSummary.categoryCountLabel} />
-              <ListCard className="mx-4">
-                {state.rows.map((row, index) => (
-                  <View
-                    key={row.categoryId}
-                    className={index > 0 ? 'border-separator border-t' : undefined}
-                  >
-                    <CategoryBudgetRow
-                      row={row}
-                      isOpen={state.expandedCategoryId === row.categoryId}
-                      onPress={pressCategoryRow}
-                      onViewDetails={goToCategory}
-                    />
-                  </View>
-                ))}
-              </ListCard>
+              <ChipRow
+                chips={state.stateChips}
+                onToggle={toggleStateChip}
+                testID="budget-state-chips"
+              />
+              {searchRow}
+              {state.shownRows.length > 0 ? (
+                <>
+                  <SectionHeader
+                    title={state.sectionHeader.title}
+                    meta={state.sectionHeader.meta}
+                  />
+                  <ListCard className="mx-4">
+                    {state.shownRows.map((row, index) => (
+                      <View
+                        key={row.categoryId}
+                        className={index > 0 ? 'border-separator border-t' : undefined}
+                      >
+                        <CategoryBudgetRow
+                          row={row}
+                          isOpen={state.expandedCategoryId === row.categoryId}
+                          onPress={pressCategoryRow}
+                          onViewDetails={goToCategory}
+                        />
+                      </View>
+                    ))}
+                  </ListCard>
+                </>
+              ) : (
+                <EmptyState variant="filtered" placement="inline" onAction={resetFilters} />
+              )}
             </>
           ) : state.emptyMonthPreview !== undefined ? (
             <EmptyMonthPreview preview={state.emptyMonthPreview} />
