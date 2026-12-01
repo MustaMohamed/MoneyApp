@@ -22,10 +22,10 @@ import { CategoryBudgetRow } from '@/modules/budget/screens/budget/components/ca
 import { FiftyThirtyTwentyLens } from '@/modules/budget/screens/budget/components/fifty_thirty_twenty';
 import { IncomeSheet } from '@/modules/budget/screens/budget/components/income_sheet';
 import { SetBudgetSheet } from '@/modules/budget/screens/budget/components/set_budget_sheet';
-import { BUDGET_TAB_SHEET_OWNER } from '@/modules/budget/screens/budget/components/set_budget_sheet.state';
 import { SpendingPlanDeleteConfirmSheet } from '@/modules/budget/screens/budget/components/spending_plan_delete_confirm_sheet';
 import { SpendingPlansLens } from '@/modules/budget/screens/budget/components/spending_plans_lens';
 import { SpendingPlanSheet } from '@/modules/budget/screens/budget/spending_plan_sheet';
+import { BUDGET_TAB_SHEET_OWNER } from '@/modules/budget/store/set_budget_sheet.state';
 import { useConfirmAction } from '@/utils/use_confirm_action.hook';
 
 const LENS_SEGMENTS = [

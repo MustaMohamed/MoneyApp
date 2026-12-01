@@ -35,7 +35,7 @@ jest.mock('expo-router', () => ({
 
 jest.mock('@/modules/categories/store/category.store', () => ({ useCategoryStore: jest.fn() }));
 jest.mock('@/modules/budget/store/budget.store', () => ({ useBudgetStore: jest.fn() }));
-jest.mock('@/modules/budget/screens/budget/budget.state', () => ({ useBudgetState: jest.fn() }));
+jest.mock('@/modules/budget/store/budget.state', () => ({ useBudgetState: jest.fn() }));
 jest.mock('@/modules/budget/database/budget_stats', () => ({
   getTrailingIncomeSuggestion: jest.fn().mockResolvedValue(null),
 }));
@@ -43,7 +43,7 @@ jest.mock('@/database/client', () => ({ getDb: jest.fn().mockResolvedValue({}) }
 
 const { useCategoryStore } = jest.requireMock('@/modules/categories/store/category.store');
 const { useBudgetStore } = jest.requireMock('@/modules/budget/store/budget.store');
-const { useBudgetState } = jest.requireMock('@/modules/budget/screens/budget/budget.state');
+const { useBudgetState } = jest.requireMock('@/modules/budget/store/budget.state');
 
 import { useBudget } from '@/modules/budget/screens/budget/budget.hook';
 

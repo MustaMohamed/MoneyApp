@@ -16,7 +16,6 @@ import {
   buildCategoryBudgetRows,
   resolveBudgetPresentation,
 } from '@/modules/budget/screens/budget/budget.helpers';
-import { useBudgetState } from '@/modules/budget/screens/budget/budget.state';
 import {
   buildBudgetRuleLens,
   hasBudgetRuleIncome,
@@ -25,15 +24,16 @@ import {
 } from '@/modules/budget/screens/budget/budget_buckets.helpers';
 import type { NamedBudgetVM } from '@/modules/budget/screens/budget/budget_categories.types';
 import { useIncomeSheetState } from '@/modules/budget/screens/budget/components/income_sheet.state';
+import { buildSpendingPlanRows } from '@/modules/budget/screens/budget/spending_plans.helpers';
+import { computeSpendingPlansSummary } from '@/modules/budget/screens/budget/spending_plans_summary.helpers';
+import { useBudgetState } from '@/modules/budget/store/budget.state';
+import { useBudgetStore } from '@/modules/budget/store/budget.store';
 import {
   BUDGET_TAB_SHEET_OWNER,
   openSetBudgetAdd,
   openSetBudgetAddWithContext,
   openSetBudgetEdit,
-} from '@/modules/budget/screens/budget/components/set_budget_sheet.state';
-import { buildSpendingPlanRows } from '@/modules/budget/screens/budget/spending_plans.helpers';
-import { computeSpendingPlansSummary } from '@/modules/budget/screens/budget/spending_plans_summary.helpers';
-import { useBudgetStore } from '@/modules/budget/store/budget.store';
+} from '@/modules/budget/store/set_budget_sheet.state';
 import { useCategoryStore } from '@/modules/categories/store/category.store';
 import { formatMonthYear, toLocalDateString } from '@/utils/format_date';
 import { runAfterInteractions } from '@/utils/run_after_interactions';

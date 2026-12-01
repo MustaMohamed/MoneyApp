@@ -30,6 +30,7 @@ interface BudgetStateShape {
   refreshing: boolean;
   expandedCategoryId: string | undefined;
   expandedBudgetGroup: BudgetGroup | undefined;
+  emptyMonthPreviewShown: boolean;
 }
 
 type BudgetState = BudgetStateShape & {
@@ -55,6 +56,7 @@ type BudgetState = BudgetStateShape & {
   setRefreshing: (refreshing: boolean) => void;
   setExpandedCategoryId: (categoryId: string | undefined) => void;
   setExpandedBudgetGroup: (group: BudgetGroup | undefined) => void;
+  setEmptyMonthPreviewShown: (shown: boolean) => void;
   reset: () => void;
 };
 
@@ -80,6 +82,7 @@ function initialState(): BudgetStateShape {
     refreshing: false,
     expandedCategoryId: undefined,
     expandedBudgetGroup: undefined,
+    emptyMonthPreviewShown: false,
   };
 }
 
@@ -184,6 +187,7 @@ export const useBudgetState = createMoneyAppSelectors(
       set((state) => ({
         expandedBudgetGroup: state.expandedBudgetGroup === group ? undefined : group,
       })),
+    setEmptyMonthPreviewShown: (shown) => set({ emptyMonthPreviewShown: shown }),
     reset: () => set(initialState()),
   })),
 );

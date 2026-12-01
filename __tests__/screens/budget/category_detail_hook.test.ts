@@ -13,7 +13,7 @@ import { buildRemoveBudgetTarget } from '@/modules/budget/screens/budget/categor
 import {
   BUDGET_CATEGORY_DETAIL_SHEET_OWNER,
   useSetBudgetSheetState,
-} from '@/modules/budget/screens/budget/components/set_budget_sheet.state';
+} from '@/modules/budget/store/set_budget_sheet.state';
 import { stackedTransactionDetailRoute } from '@/modules/navigation/domain/stacked_route';
 import type { Transaction } from '@/modules/transactions/entities/transaction.entity';
 import { deferred } from '@/test_helpers/deferred';
@@ -77,7 +77,7 @@ jest.mock('@/utils/local_day_ticker', () => ({
 }));
 jest.mock('@/modules/categories/store/category.store', () => ({ useCategoryStore: jest.fn() }));
 jest.mock('@/modules/budget/store/budget.store', () => ({ useBudgetStore: jest.fn() }));
-jest.mock('@/modules/budget/screens/budget/budget.state', () => ({ useBudgetState: jest.fn() }));
+jest.mock('@/modules/budget/store/budget.state', () => ({ useBudgetState: jest.fn() }));
 jest.mock('@/modules/transactions/store/transaction.store', () => ({
   useTransactionStore: jest.fn(),
 }));
@@ -108,7 +108,7 @@ const { useCategoryStore } = jest.requireMock('@/modules/categories/store/catego
 const { useBudgetStore } = jest.requireMock('@/modules/budget/store/budget.store') as {
   useBudgetStore: jest.Mock;
 };
-const { useBudgetState } = jest.requireMock('@/modules/budget/screens/budget/budget.state') as {
+const { useBudgetState } = jest.requireMock('@/modules/budget/store/budget.state') as {
   useBudgetState: jest.Mock;
 };
 const { useTransactionStore } = jest.requireMock(

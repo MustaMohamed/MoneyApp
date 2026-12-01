@@ -65,7 +65,7 @@ function emitLocalDay(today: string) {
 
 jest.mock('@/modules/categories/store/category.store', () => ({ useCategoryStore: jest.fn() }));
 jest.mock('@/modules/budget/store/budget.store', () => ({ useBudgetStore: jest.fn() }));
-jest.mock('@/modules/budget/screens/budget/budget.state', () => ({ useBudgetState: jest.fn() }));
+jest.mock('@/modules/budget/store/budget.state', () => ({ useBudgetState: jest.fn() }));
 jest.mock('@/modules/budget/screens/budget/category_detail/category_detail.store', () => ({
   ...jest.requireActual('@/modules/budget/screens/budget/category_detail/category_detail.store'),
   useCategorySpendingStore: jest.fn(),
@@ -87,7 +87,7 @@ jest.mock('@/modules/accounts/store/use_accounts_by_id.hook', () => ({
 
 const { useCategoryStore } = jest.requireMock('@/modules/categories/store/category.store');
 const { useBudgetStore } = jest.requireMock('@/modules/budget/store/budget.store');
-const { useBudgetState } = jest.requireMock('@/modules/budget/screens/budget/budget.state');
+const { useBudgetState } = jest.requireMock('@/modules/budget/store/budget.state');
 const { useCategorySpendingStore } = jest.requireMock(
   '@/modules/budget/screens/budget/category_detail/category_detail.store',
 );
@@ -118,7 +118,7 @@ let budgetGroupByCategoryIdState: Record<string, BudgetGroup>;
 
 import { useBudget } from '@/modules/budget/screens/budget/budget.hook';
 import { useCategoryDetail } from '@/modules/budget/screens/budget/category_detail/category_detail.hook';
-import { useSetBudgetSheetState } from '@/modules/budget/screens/budget/components/set_budget_sheet.state';
+import { useSetBudgetSheetState } from '@/modules/budget/store/set_budget_sheet.state';
 
 function previousYearMonth(yearMonth: string): string {
   const [year, month] = yearMonth.split('-').map(Number);

@@ -7,7 +7,7 @@ import { useIncomeSheetState } from '@/modules/budget/screens/budget/components/
 import {
   BUDGET_TAB_SHEET_OWNER,
   useSetBudgetSheetState,
-} from '@/modules/budget/screens/budget/components/set_budget_sheet.state';
+} from '@/modules/budget/store/set_budget_sheet.state';
 import type { Category } from '@/modules/categories/entities/category.entity';
 import { attachMockSelectorStore } from '@/test_helpers/mock_zustand_selectors';
 
@@ -26,11 +26,11 @@ jest.mock('expo-router', () => ({
 
 jest.mock('@/modules/categories/store/category.store', () => ({ useCategoryStore: jest.fn() }));
 jest.mock('@/modules/budget/store/budget.store', () => ({ useBudgetStore: jest.fn() }));
-jest.mock('@/modules/budget/screens/budget/budget.state', () => ({ useBudgetState: jest.fn() }));
+jest.mock('@/modules/budget/store/budget.state', () => ({ useBudgetState: jest.fn() }));
 
 const { useCategoryStore } = jest.requireMock('@/modules/categories/store/category.store');
 const { useBudgetStore } = jest.requireMock('@/modules/budget/store/budget.store');
-const { useBudgetState } = jest.requireMock('@/modules/budget/screens/budget/budget.state');
+const { useBudgetState } = jest.requireMock('@/modules/budget/store/budget.state');
 
 import { useBudget } from '@/modules/budget/screens/budget/budget.hook';
 

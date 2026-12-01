@@ -1,11 +1,11 @@
 import { BudgetGroup } from '@/constants/enums';
-import { useBudgetState } from '@/modules/budget/screens/budget/budget.state';
+import { useBudgetState } from '@/modules/budget/store/budget.state';
 import {
   BUDGET_CATEGORY_DETAIL_SHEET_OWNER,
   BUDGET_TAB_SHEET_OWNER,
   openSetBudgetAddWithContext,
   useSetBudgetSheetState,
-} from '@/modules/budget/screens/budget/components/set_budget_sheet.state';
+} from '@/modules/budget/store/set_budget_sheet.state';
 
 beforeEach(() => useSetBudgetSheetState.getState().reset());
 

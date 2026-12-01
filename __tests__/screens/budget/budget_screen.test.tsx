@@ -33,7 +33,7 @@ jest.mock('@/components/ui/button', () => ({
   },
 }));
 jest.mock('@expo/vector-icons/MaterialCommunityIcons', () => () => null);
-jest.mock('@/modules/budget/screens/budget/budget.state', () => ({
+jest.mock('@/modules/budget/store/budget.state', () => ({
   useBudgetState: {
     useState: {
       targetBudgetId: jest.fn(() => undefined),
