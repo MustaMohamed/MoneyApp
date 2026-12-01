@@ -23,6 +23,11 @@ import { GoldTokens } from '@/constants/theme_tokens';
 import { toIconName } from '@/utils/icon_name_guard';
 import { ms } from '@/utils/responsive';
 
+export interface FABPrimaryAction {
+  label: string;
+  onPress: () => void;
+}
+
 export interface FABProps {
   onAddTransaction: () => void;
   onAddAccount: () => void;
@@ -31,6 +36,8 @@ export interface FABProps {
   hidden?: boolean;
   /** Bottom offset from the bottom of the screen in dp. Caller provides tab bar height + 16. */
   bottomOffset?: number;
+  /** Replaces the tap's add transaction and the button's label; the long-press menu stays. */
+  primaryAction?: FABPrimaryAction;
 }
 
 // Duration for close animation: 3 items × 40ms stagger + ~150ms anim + 10ms buffer.
@@ -44,6 +51,7 @@ export function FAB({
   onAddCommitment,
   hidden = false,
   bottomOffset = ms(80),
+  primaryAction,
 }: FABProps) {
   const [menuOpen, setMenuOpen] = useState(false);
 
@@ -126,10 +134,12 @@ export function FAB({
   const onFABPress = useCallback(() => {
     if (menuOpen) {
       closeMenu();
+    } else if (primaryAction) {
+      primaryAction.onPress();
     } else {
       onAddTransaction();
     }
-  }, [menuOpen, closeMenu, onAddTransaction]);
+  }, [menuOpen, closeMenu, onAddTransaction, primaryAction]);
 
   interface MenuItem {
     testID: string;
@@ -211,7 +221,7 @@ export function FAB({
             onPress={onFABPress}
             style={styles.fab}
             accessibilityRole="button"
-            accessibilityLabel={Strings.fabAddAccessibility}
+            accessibilityLabel={primaryAction?.label ?? Strings.fabAddAccessibility}
           >
             <LinearGradient
               colors={[GoldTokens[500], GoldTokens[600]]}

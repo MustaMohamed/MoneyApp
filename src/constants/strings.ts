@@ -225,6 +225,7 @@ export const Strings = {
   // App shell: the dashboard's settings button, and the add button with its menu
   dashboardSettingsAccessibility: 'Settings',
   fabAddAccessibility: 'Add',
+  fabAddPlanAccessibility: 'Add plan',
   fabMenuAddTransaction: 'Add Transaction',
   fabMenuAddAccount: 'Add Account',
   fabMenuAddCommitment: 'Add commitment',

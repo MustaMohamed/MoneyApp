@@ -1,5 +1,7 @@
+import { shouldHideGlobalFab } from '@/components/ui/fab_visibility';
 import { scaledFontSize } from '@/components/ui/text_scale.geometry';
 import { Size, Spacing, Type, lineHeightFor } from '@/constants/theme';
+import type { LensTab } from '@/modules/budget/store/budget.state';
 
 // The bar's height is fixed, so its label stops growing where the icon and the label still fit it.
 const TAB_LABEL_MAX_FONT_SCALE = 1.3;
@@ -23,6 +25,31 @@ export function resolveTabsGeometry(
     fabBottomOffset,
     toastClearance: addButtonHidden ? fabBottomOffset : fabBottomOffset + Size.fab + Spacing.md,
   };
+}
+
+export type TabsFabAction = 'addTransaction' | 'addBudget' | 'addPlan';
+
+export interface BudgetTabFabInput {
+  lensTab: LensTab;
+  emptyMonthPreviewShown: boolean;
+  hasExpenseCategory: boolean;
+}
+
+/** `undefined` when the path or the budget segment hides the + button. */
+export function resolveTabsFabAction(
+  pathname: string,
+  budget: BudgetTabFabInput,
+): TabsFabAction | undefined {
+  if (shouldHideGlobalFab(pathname, false)) return undefined;
+  if (pathname !== '/budget') return 'addTransaction';
+  switch (budget.lensTab) {
+    case 'categories':
+      return budget.emptyMonthPreviewShown || !budget.hasExpenseCategory ? undefined : 'addBudget';
+    case 'plans':
+      return 'addPlan';
+    case 'fiftythirty':
+      return undefined;
+  }
 }
 
 /** Pair with `tabBarAllowFontScaling: false`; otherwise the OS scales this size a second time. */
