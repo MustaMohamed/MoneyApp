@@ -93,36 +93,38 @@ function CategoryBudgetRowComponent({
             />
           </Accordion.Indicator>
         </Accordion.Trigger>
-        <Accordion.Content
-          className="bg-background/45 border-separator border-t"
-          style={{ padding: 0 }}
-        >
-          {row.ringRows.map((ringRow, index) => (
-            <View key={ringRow.id} className={index > 0 ? 'border-separator border-t' : undefined}>
-              <CategoryBudgetRingRow row={ringRow} nested />
-            </View>
-          ))}
-          {row.unassigned ? (
-            <View className="border-separator border-t">
-              <CategoryUnassignedRow row={row.unassigned} nested />
-            </View>
-          ) : null}
-          <PressableFeedback
-            accessibilityRole="button"
-            accessibilityLabel={Strings.budgetViewCategoryDetailsA11y(row.name)}
-            onPress={() => onViewDetails(row.categoryId)}
-            className="border-separator border-t"
-            style={CATEGORY_BUDGET_NESTED_ROW_STYLE}
-          >
-            <Text className="font-inter-medium text-accent" style={DETAILS_TEXT}>
-              {Strings.budgetViewCategoryDetails(row.name)}
-            </Text>
-            <MaterialCommunityIcons
-              name="chevron-right"
-              size={Size.iconXs}
-              color={Colors.dark.text2}
-            />
-          </PressableFeedback>
+        <Accordion.Content className="border-separator border-t px-0 pb-0" style={{ padding: 0 }}>
+          <View className="bg-background/45">
+            {row.ringRows.map((ringRow, index) => (
+              <View
+                key={ringRow.id}
+                className={index > 0 ? 'border-separator border-t' : undefined}
+              >
+                <CategoryBudgetRingRow row={ringRow} nested />
+              </View>
+            ))}
+            {row.unassigned ? (
+              <View className="border-separator border-t">
+                <CategoryUnassignedRow row={row.unassigned} nested />
+              </View>
+            ) : null}
+            <PressableFeedback
+              accessibilityRole="button"
+              accessibilityLabel={Strings.budgetViewCategoryDetailsA11y(row.name)}
+              onPress={() => onViewDetails(row.categoryId)}
+              className="border-separator border-t"
+              style={CATEGORY_BUDGET_NESTED_ROW_STYLE}
+            >
+              <Text className="font-inter-medium text-accent" style={DETAILS_TEXT}>
+                {Strings.budgetViewCategoryDetails(row.name)}
+              </Text>
+              <MaterialCommunityIcons
+                name="chevron-right"
+                size={Size.iconXs}
+                color={Colors.dark.text2}
+              />
+            </PressableFeedback>
+          </View>
         </Accordion.Content>
       </Accordion.Item>
     </Accordion>
