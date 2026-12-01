@@ -479,6 +479,11 @@ export const Strings = {
   budgetHeroLeftThisMonth: 'Left this month',
   budgetHeroLeftUnspent: 'Left unspent',
   budgetHeroLeftToSpend: 'Left to spend',
+  budgetHeroUnbudgeted: 'Unbudgeted',
+  budgetHeroUsedMonthGone: (used: number, gone: number) =>
+    `${used}% used · ${gone}% of the month gone`,
+  budgetHeroUsedMonthClosed: (used: number) => `${used}% used · month closed`,
+  budgetHeroEnded: (day: number, month: string) => `Ended ${day} ${month}`,
   budgetCategoryDetailHeroOverCode: (code: string) => `${code} over`,
   budgetCategoryDetailHeroOverA11y: (amountWithCode: string) => `${amountWithCode} over`,
   budgetCategoryDetailHeroNoBudget: 'No budget this month',

@@ -65,6 +65,7 @@ const PERMITTED = {
     'src/utils/money.ts',
   ],
   wholePercentOf: [
+    'src/modules/budget/screens/budget/budget.helpers.ts',
     'src/modules/budget/screens/budget/spending_plans.helpers.ts',
     'src/modules/dashboard/screens/dashboard/components/commitments_card.tsx',
     'src/modules/transactions/domain/expense_share.ts',

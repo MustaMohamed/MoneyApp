@@ -15,6 +15,7 @@ import {
   computeBudgetHealth,
   getBudgetsForCategoryMonth,
   remainingLabel,
+  resolveMonthLifecycle,
 } from '@/modules/budget/screens/budget/budget.helpers';
 import type { BudgetEditTargetVM } from '@/modules/budget/screens/budget/budget.hook';
 import type {
@@ -107,11 +108,6 @@ const HERO_TAGS = {
 } as const;
 
 type MonthLifecycle = MonthResultVM['lifecycle'];
-
-export function resolveMonthLifecycle(yearMonth: string, currentMonth: string): MonthLifecycle {
-  if (yearMonth < currentMonth) return 'completed';
-  return yearMonth === currentMonth ? 'provisional' : 'planned';
-}
 
 const LEFT_OVERLINE: Record<MonthLifecycle, string> = {
   completed: Strings.budgetHeroLeftUnspent,

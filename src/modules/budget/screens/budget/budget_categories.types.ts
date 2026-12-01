@@ -1,3 +1,5 @@
+import type { ListHeroColumnModel, ListHeroModel } from '@/components/ui/list_hero';
+
 export type BudgetHealth = 'on-track' | 'watch' | 'over';
 
 export interface NamedBudgetVM {
@@ -71,4 +73,19 @@ export interface BudgetCategoriesSummaryVM {
     icon: 'check-circle-outline' | 'alert-circle-outline' | 'alert-octagon-outline';
     color: string;
   }>;
+  /** `undefined` exactly when the month has no budget rows. */
+  hero: BudgetTabHeroVM | undefined;
+}
+
+export interface BudgetTabHeroVM {
+  frame: Omit<ListHeroModel, 'mode' | 'columns'>;
+  columns: {
+    budgeted: ListHeroColumnModel;
+    spent: ListHeroColumnModel;
+    unbudgeted: ListHeroColumnModel;
+    incomeLeft: ListHeroColumnModel;
+  };
+  setsIncome: boolean;
+  captionStart: string;
+  captionEnd: string;
 }

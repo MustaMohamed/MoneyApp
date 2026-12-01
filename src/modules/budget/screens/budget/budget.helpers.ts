@@ -1,13 +1,17 @@
-import { type BudgetGroup, CategoryType } from '@/constants/enums';
+import type { ListHeroCounterModel, ListHeroModel } from '@/components/ui/list_hero';
+import { CURRENCY_CONFIG } from '@/constants/currency';
+import { type BudgetGroup, CategoryType, Currency } from '@/constants/enums';
 import { Strings } from '@/constants/strings';
 import { Colors } from '@/constants/theme';
 import type { Budget, BudgetMonthGroupMap } from '@/modules/budget/entities/budget.entity';
 import type {
   BudgetCategoriesSummaryVM,
   BudgetHealth,
+  BudgetTabHeroVM,
   CategoryBudgetRowVM,
   NamedBudgetVM,
 } from '@/modules/budget/screens/budget/budget_categories.types';
+import { budgetHeroBar, budgetHeroFigure } from '@/modules/budget/utils/budget_hero';
 import { sameBudgetName } from '@/modules/budget/utils/budget_name';
 import { BUDGET_WARNING_PERCENT, budgetBandColor } from '@/modules/budget/utils/budget_summary';
 import type { Category } from '@/modules/categories/entities/category.entity';
@@ -18,7 +22,9 @@ import {
   ratioHeldAtTie,
   snapToZero,
   wholePercent,
+  wholePercentOf,
 } from '@/utils/money';
+import { daysLeftInMonth, fullMonthName, lastDayOfMonth, shortMonthName } from '@/utils/year_month';
 
 export type BudgetStatus = 'under' | 'warning' | 'over';
 
@@ -30,6 +36,14 @@ export interface MonthResultVM {
   status: BudgetStatus;
   isProvisional: boolean;
   lifecycle: 'completed' | 'provisional' | 'planned';
+}
+
+export function resolveMonthLifecycle(
+  yearMonth: string,
+  currentMonth: string,
+): MonthResultVM['lifecycle'] {
+  if (yearMonth < currentMonth) return 'completed';
+  return yearMonth === currentMonth ? 'provisional' : 'planned';
 }
 
 export interface UnbudgetedMonthResultVM {
@@ -278,6 +292,189 @@ function incomeLeftValue(incomeLeft: number | undefined, incomeOver: boolean): s
   return formatAmount(incomeOver ? Math.abs(incomeLeft) : Math.max(incomeLeft, 0));
 }
 
+type MonthLifecycle = MonthResultVM['lifecycle'];
+
+type HeroCounterLook = Pick<ListHeroCounterModel, 'icon' | 'color'>;
+
+const HERO_COUNTER_LOOK = {
+  over: { icon: 'alert-circle', color: Colors.dark.negative },
+  watch: { icon: 'trending-up', color: Colors.dark.budgetWatch },
+  clear: { icon: 'check-circle', color: Colors.dark.positive },
+} as const satisfies Record<string, HeroCounterLook>;
+
+function heroCounter(count: number, status: string, look: HeroCounterLook): ListHeroCounterModel {
+  const value = Strings.budgetCategoriesStatusCount(count, status.toLowerCase());
+  return { ...look, value, accessibilityLabel: value };
+}
+
+interface HeroCounts {
+  rows: number;
+  over: number;
+  watch: number;
+  onTrack: number;
+}
+
+function heroCounters(lifecycle: MonthLifecycle, counts: HeroCounts): ListHeroCounterModel[] {
+  const over = heroCounter(counts.over, Strings.budgetCategoriesStatusOver, HERO_COUNTER_LOOK.over);
+  if (lifecycle === 'completed') {
+    return [
+      over,
+      heroCounter(
+        counts.rows - counts.over,
+        Strings.budgetCategoryDetailStatusWithinLimit,
+        HERO_COUNTER_LOOK.clear,
+      ),
+    ];
+  }
+  return [
+    over,
+    heroCounter(counts.watch, Strings.budgetCategoriesStatusWatch, HERO_COUNTER_LOOK.watch),
+    heroCounter(counts.onTrack, Strings.budgetCategoriesStatusOnTrack, HERO_COUNTER_LOOK.clear),
+  ];
+}
+
+interface HeroCalendar {
+  tickPct: number | undefined;
+  captionStart: string;
+  captionEnd: string;
+}
+
+function heroCalendar(
+  lifecycle: MonthLifecycle,
+  used: number,
+  selectedMonth: string,
+  today: string,
+): HeroCalendar {
+  if (lifecycle === 'completed') {
+    return {
+      tickPct: undefined,
+      captionStart: Strings.budgetHeroUsedMonthClosed(used),
+      captionEnd: Strings.budgetHeroEnded(
+        lastDayOfMonth(selectedMonth),
+        shortMonthName(selectedMonth),
+      ),
+    };
+  }
+  if (lifecycle === 'planned') {
+    return {
+      tickPct: undefined,
+      captionStart: Strings.budgetCategoriesSummaryUsed(used),
+      captionEnd: Strings.budgetCategoriesLifecyclePlanned,
+    };
+  }
+  const tickPct = wholePercentOf(Number(today.slice(8, 10)), lastDayOfMonth(selectedMonth));
+  return {
+    tickPct,
+    captionStart: Strings.budgetHeroUsedMonthGone(used, tickPct),
+    captionEnd: Strings.budgetCategoriesDaysLeft(daysLeftInMonth(selectedMonth, today) ?? 0),
+  };
+}
+
+interface BudgetTabHeroInput {
+  counts: HeroCounts;
+  planned: number;
+  spent: number;
+  unbudgeted: number;
+  incomeLeft: number | undefined;
+  incomeOver: boolean;
+  selectedMonth: string;
+  today: string;
+}
+
+function buildBudgetTabHero({
+  counts,
+  planned,
+  spent,
+  unbudgeted,
+  incomeLeft,
+  incomeOver,
+  selectedMonth,
+  today,
+}: BudgetTabHeroInput): BudgetTabHeroVM | undefined {
+  if (counts.rows === 0) return undefined;
+  const lifecycle = resolveMonthLifecycle(selectedMonth, today.slice(0, 7));
+  const over = computeBudgetHealth(spent, planned) === 'over';
+  const used = wholePercent(spent, planned);
+  const figure = budgetHeroFigure(remainingLabel(planned - spent).magnitude, over);
+  const bar = budgetHeroBar(spent, planned, over);
+  const code = CURRENCY_CONFIG[Currency.EGP].code;
+  const { tickPct, captionStart, captionEnd } = heroCalendar(lifecycle, used, selectedMonth, today);
+  const setsIncome = incomeLeft === undefined;
+
+  return {
+    frame: {
+      title: over
+        ? ''
+        : lifecycle === 'completed'
+          ? Strings.budgetHeroLeftUnspent
+          : Strings.budgetHeroLeftToSpend,
+      monthLabel: fullMonthName(selectedMonth),
+      amount: figure.amountValue,
+      currencyCode: over ? Strings.budgetCategoryDetailHeroOverCode(code) : code,
+      amountAccessibilityLabel: figure.amountAccessibilityLabel,
+      amountColor: over ? Colors.dark.negative : undefined,
+      rail: {
+        pct: bar.share * 100,
+        color: bar.color,
+        accessibilityLabel: Strings.budgetCategoriesSummaryUsed(used),
+        tickPct,
+      },
+      counters: heroCounters(lifecycle, counts),
+    },
+    columns: {
+      budgeted: {
+        label: Strings.budgetSummaryBudgeted,
+        value: formatAmount(planned),
+        align: 'left',
+        polarity: 'neutral',
+      },
+      spent: {
+        label: Strings.budgetSummarySpent,
+        value: formatAmount(spent),
+        align: 'center',
+        polarity: 'neutral',
+      },
+      unbudgeted: {
+        label: Strings.budgetHeroUnbudgeted,
+        value: formatAmount(unbudgeted),
+        align: 'center',
+        polarity: 'neutral',
+        valueColor: unbudgeted > 0 ? Colors.dark.budgetWatch : undefined,
+      },
+      incomeLeft: {
+        label: incomeOver
+          ? Strings.budgetCategoriesSummaryOverIncome
+          : Strings.budgetCategoriesSummaryIncomeLeft,
+        value: incomeLeftValue(incomeLeft, incomeOver),
+        align: 'right',
+        polarity: 'neutral',
+        valueColor: incomeOver ? Colors.dark.negative : undefined,
+        accessibilityLabel: setsIncome ? Strings.budgetCategoriesSetIncome : undefined,
+      },
+    },
+    setsIncome,
+    captionStart,
+    captionEnd,
+  };
+}
+
+export function buildBudgetHeroListModel(
+  hero: BudgetTabHeroVM,
+  onSetIncome: () => void,
+): ListHeroModel {
+  const { budgeted, spent, unbudgeted, incomeLeft } = hero.columns;
+  return {
+    ...hero.frame,
+    mode: 'loaded',
+    columns: [
+      budgeted,
+      spent,
+      unbudgeted,
+      hero.setsIncome ? { ...incomeLeft, onPress: onSetIncome } : incomeLeft,
+    ],
+  };
+}
+
 export function buildBudgetCategoriesSummary({
   rows,
   expectedIncome,
@@ -366,6 +563,16 @@ export function buildBudgetCategoriesSummary({
             },
           ]
         : [],
+    hero: buildBudgetTabHero({
+      counts: { rows: rows.length, over: overCount, watch: watchCount, onTrack: onTrackCount },
+      planned,
+      spent,
+      unbudgeted,
+      incomeLeft,
+      incomeOver,
+      selectedMonth,
+      today,
+    }),
   };
 }
 
