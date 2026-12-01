@@ -10,7 +10,6 @@ import type {
   BudgetMonthGroupMap,
   SpendingPlanWithCategories,
 } from '@/modules/budget/entities/budget.entity';
-import { currentYearMonth } from '@/modules/budget/repositories/budget.repository';
 import {
   buildBudgetCategoriesSummary,
   buildBudgetCopyRows,
@@ -38,6 +37,7 @@ import { useBudgetStore } from '@/modules/budget/store/budget.store';
 import { useCategoryStore } from '@/modules/categories/store/category.store';
 import { formatMonthYear, toLocalDateString } from '@/utils/format_date';
 import { runAfterInteractions } from '@/utils/run_after_interactions';
+import { useLocalToday } from '@/utils/use_local_today.hook';
 
 const EMPTY_BUDGET_ROWS: Budget[] = [];
 const EMPTY_SPENDING_PLANS: SpendingPlanWithCategories[] = [];
@@ -179,7 +179,7 @@ export function useBudget() {
     }, [loadCategories, load]),
   );
 
-  const today = toLocalDateString(new Date());
+  const today = useLocalToday(toLocalDateString(new Date()), true);
   const hasMatchingBudgetSnapshot = budgetLoaded && loadedMonth === selectedMonth;
   const activeBudgetRows = hasMatchingBudgetSnapshot ? budgetRows : EMPTY_BUDGET_ROWS;
   const activeSpendByMonth = hasMatchingBudgetSnapshot ? spendByMonth : EMPTY_SPEND_BY_MONTH;
@@ -347,14 +347,6 @@ export function useBudget() {
     }
   }, [copyRows, copySheetVisible, hasMatchingCopyPreview, setCopySelectedBudgetIds]);
 
-  const daysLeft = useMemo(() => {
-    const [y, m] = selectedMonth.split('-').map(Number);
-    const lastDay = new Date(y, m, 0).getDate();
-    const today = new Date();
-    const isCurrent = currentYearMonth(today) === selectedMonth;
-    return isCurrent ? Math.max(0, lastDay - today.getDate()) : 0;
-  }, [selectedMonth]);
-
   const goToCategory = (categoryId: string) => {
     router.push({
       pathname: '/(app)/(tabs)/budget/[id]',
@@ -514,7 +506,6 @@ export function useBudget() {
       editingPlan,
       spendingPlansSummary,
       month: selectedMonth,
-      daysLeft,
       hasBudgets: rows.length > 0,
       hasSpendingPlans: spendingPlanRows.length > 0,
       budgetableCategories,
