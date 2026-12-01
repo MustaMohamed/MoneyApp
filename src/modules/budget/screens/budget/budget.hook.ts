@@ -456,14 +456,6 @@ export function useBudget() {
     [removeSpendingPlan, selectedMonth],
   );
 
-  const openPlanTool = useCallback(() => {
-    if (lensTab === 'plans') {
-      openAddPlan();
-      return;
-    }
-    setLensTab('plans');
-  }, [lensTab, setLensTab]);
-
   const openPlanDetails = useCallback(
     (planId: string) => {
       router.push({
@@ -555,7 +547,6 @@ export function useBudget() {
     openEdit: (budgetId: string) => openSetBudgetEdit(BUDGET_TAB_SHEET_OWNER, budgetId),
     openAddPlan,
     openEditPlan,
-    openPlanTool,
     openPlanDetails,
     openIncomeSheet,
     openMonthlyIncome: openIncomeSheet,

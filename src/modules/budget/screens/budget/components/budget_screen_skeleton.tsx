@@ -1,19 +1,50 @@
 import { Card, SkeletonGroup } from 'heroui-native';
 import { View } from 'react-native';
 
+import { ListCard } from '@/components/ui/list_card';
+import { ListHero, type ListHeroModel } from '@/components/ui/list_hero';
 import { ScaledBar } from '@/components/ui/skeleton_bar';
 import { BudgetGroup } from '@/constants/enums';
 import { Strings } from '@/constants/strings';
-import { Size, Spacing, Type } from '@/constants/theme';
+import { Colors, Size, Spacing, Type } from '@/constants/theme';
 import type { BudgetRuleLensVM } from '@/modules/budget/screens/budget/budget_buckets.helpers';
-import type { CategoryBudgetRowVM } from '@/modules/budget/screens/budget/budget_categories.types';
+import { BUDGET_HEALTH_ICONS } from '@/modules/budget/utils/budget_hero';
+
+const HERO_SKELETON_COLUMN = { label: '', value: '', polarity: 'neutral' } as const;
+
+const HERO_SKELETON_COUNTER = {
+  icon: BUDGET_HEALTH_ICONS['on-track'],
+  color: Colors.dark.text2,
+  value: '',
+  accessibilityLabel: Strings.loadingBudgetA11y,
+} as const;
+
+const BUDGET_HERO_SKELETON: ListHeroModel = {
+  mode: 'skeleton',
+  title: '',
+  monthLabel: '',
+  amount: '',
+  currencyCode: '',
+  amountAccessibilityLabel: Strings.loadingBudgetA11y,
+  columns: [
+    { ...HERO_SKELETON_COLUMN, align: 'left' },
+    { ...HERO_SKELETON_COLUMN, align: 'center' },
+    { ...HERO_SKELETON_COLUMN, align: 'center' },
+    { ...HERO_SKELETON_COLUMN, align: 'right' },
+  ],
+  rail: { pct: 0, tone: 'gold', accessibilityLabel: Strings.loadingBudgetA11y },
+  counters: [HERO_SKELETON_COUNTER, HERO_SKELETON_COUNTER, HERO_SKELETON_COUNTER],
+};
+
+const RING_ROW_SKELETON_COUNT = 6;
+
+const RING_SKELETON_STYLE = { width: Size.budgetCardRing, height: Size.budgetCardRing } as const;
+
+const NO_CAPTION = () => null;
 
 interface BudgetScreenSkeletonProps {
   variant?: 'categories' | 'plans' | 'fiftythirty';
   preserveLayout?: boolean;
-  categorySummaryHasPlan?: boolean;
-  categoryRows?: CategoryBudgetRowVM[];
-  expandedCategoryId?: string;
   planRowCount?: number;
   ruleLens?: BudgetRuleLensVM;
   expandedBudgetGroup?: BudgetGroup;
@@ -22,9 +53,6 @@ interface BudgetScreenSkeletonProps {
 export function BudgetScreenSkeleton({
   variant = 'categories',
   preserveLayout = false,
-  categorySummaryHasPlan = true,
-  categoryRows = [],
-  expandedCategoryId,
   planRowCount = 0,
   ruleLens,
   expandedBudgetGroup,
@@ -43,103 +71,40 @@ export function BudgetScreenSkeleton({
     );
   }
 
-  const hasKnownLayout = preserveLayout || categoryRows.length > 0;
-  const renderedRows = hasKnownLayout ? categoryRows : [];
-  const hasPlan = hasKnownLayout ? categorySummaryHasPlan : true;
-
   return (
     <View testID="budget-screen-skeleton" accessibilityLabel={Strings.loadingBudgetA11y}>
+      <ListHero model={BUDGET_HERO_SKELETON} renderCaption={NO_CAPTION} testID="budget-hero" />
       <SkeletonGroup isLoading isSkeletonOnly>
-        <Card
-          testID="categories-summary-skeleton"
-          className="bg-surface border-border mx-4 mt-3 rounded-2xl border p-0"
-          style={{ boxShadow: 'none' }}
-        >
-          <Card.Body className="px-2 py-1.5">
-            <ScaledBar height={13} className="w-[38%] rounded-lg" />
-            <View className="mt-0.5 flex-row items-center justify-between gap-3">
-              <ScaledBar height={hasPlan ? 31 : 18} className="w-[45%] rounded-lg" />
-              <ScaledBar height={13} className="w-[22%] rounded-lg" />
-            </View>
-            {hasPlan ? (
-              <View testID="categories-summary-plan-skeleton">
-                <View className="mt-0.5 flex-row items-center justify-between gap-3">
-                  <ScaledBar height={15} className="w-1/2 rounded-lg" />
-                  <ScaledBar height={15} className="w-[18%] rounded-lg" />
-                </View>
-                <SkeletonGroup.Item className="mt-1 h-1 w-full rounded-full" />
-              </View>
-            ) : null}
-            <View className="border-border mt-1.5 flex-row items-stretch border-t pt-1">
-              {[0, 1, 2].map((metric) => (
-                <View key={metric} className="flex-1 items-center justify-center gap-0.5 px-1">
-                  <ScaledBar height={11.5} className="w-[45%] rounded-lg" />
-                  <ScaledBar height={15} className="w-[68%] rounded-lg" />
-                </View>
-              ))}
-            </View>
-            {hasPlan ? (
-              <View
-                testID="categories-summary-status-skeleton"
-                className="mt-1.5 flex-row items-center"
-              >
-                {[0, 1, 2].map((status) => (
-                  <View
-                    key={status}
-                    className="min-h-8 flex-1 flex-row items-center justify-center gap-0.5"
-                  >
-                    <SkeletonGroup.Item className="h-4 w-4 rounded-full" />
-                    <ScaledBar height={13} className="w-10 rounded-lg" />
-                  </View>
-                ))}
-              </View>
-            ) : null}
-          </Card.Body>
-        </Card>
-
-        <View className="mx-4 mt-2 flex-row gap-2">
-          <ScaledBar height={36} className="flex-1 rounded-lg" />
-          <ScaledBar height={36} className="flex-1 rounded-lg" />
-        </View>
-
         <ScaledBar height={11} className="mx-4 mt-4 mb-1 w-28 rounded-md" />
-        {!hasKnownLayout ? (
-          <ColdContentSkeleton />
-        ) : renderedRows.length === 0 ? (
-          <View testID="budget-empty-state-skeleton" className="min-h-80 items-center pt-16">
-            <SkeletonGroup.Item className="h-16 w-16 rounded-full" />
-            <ScaledBar height={18} className="mt-4 w-40 rounded-lg" />
-            <ScaledBar height={14} className="mt-2 w-56 rounded-lg" />
-          </View>
-        ) : (
-          renderedRows.map((row, index) => {
-            const categoryRow = typeof row === 'number' ? undefined : row;
-            const isExpanded = categoryRow?.categoryId === expandedCategoryId;
-            return (
-              <View key={categoryRow?.categoryId ?? index}>
-                <CategoryRowSkeleton index={index} />
-                {categoryRow && isExpanded
-                  ? categoryRow.budgets.map((budget) => <NamedBudgetRowSkeleton key={budget.id} />)
-                  : null}
-                {categoryRow && isExpanded && categoryRow.unassignedSpend > 0 ? (
-                  <NamedBudgetRowSkeleton />
-                ) : null}
-                {isExpanded ? (
-                  <View
-                    testID="category-details-row-skeleton"
-                    className="min-h-11 flex-row items-center gap-2 px-4"
-                  >
-                    <View className="items-center" style={{ width: Size.budgetCategoryColumn }}>
-                      <SkeletonGroup.Item className="h-8 w-8 rounded-full" />
-                    </View>
-                    <ScaledBar height={11} className="w-36 rounded-md" />
-                  </View>
-                ) : null}
-              </View>
-            );
-          })
-        )}
+        <ListCard className="mx-4">
+          {Array.from({ length: RING_ROW_SKELETON_COUNT }, (_row, index) => (
+            <View key={index} className={index > 0 ? 'border-separator border-t' : undefined}>
+              <RingRowSkeleton index={index} />
+            </View>
+          ))}
+        </ListCard>
       </SkeletonGroup>
+    </View>
+  );
+}
+
+function RingRowSkeleton({ index }: { index: number }): React.ReactElement {
+  return (
+    <View
+      testID="budget-row-skeleton"
+      className="flex-row items-center gap-3 px-4 py-2"
+      // Runtime token: an arbitrary Tailwind value cannot carry `ms()` scaling.
+      style={{ minHeight: Size.listRowHeight }}
+    >
+      <SkeletonGroup.Item className="rounded-full" style={RING_SKELETON_STYLE} />
+      <View className="flex-1 gap-1.5">
+        <ScaledBar
+          height={15}
+          className={index % 2 === 0 ? 'w-36 rounded-md' : 'w-28 rounded-md'}
+        />
+        <ScaledBar height={11} className="w-40 rounded-md" />
+      </View>
+      <ScaledBar height={16} className="w-14 rounded-md" />
     </View>
   );
 }
@@ -278,52 +243,6 @@ function RuleLensSkeleton({
   );
 }
 
-function CategoryRowSkeleton({ index }: { index: number }): React.ReactElement {
-  return (
-    <View
-      testID="budget-row-skeleton"
-      className="border-separator flex-row items-center gap-2.5 border-b px-4 py-2"
-      // Runtime token: an arbitrary Tailwind value cannot carry `ms()` scaling.
-      style={{ minHeight: Size.listRowHeight }}
-    >
-      <View className="items-center" style={{ width: Size.budgetCategoryColumn }}>
-        <SkeletonGroup.Item className="h-[42px] w-[42px] rounded-full" />
-      </View>
-      <View className="flex-1 gap-1.5">
-        <ScaledBar
-          height={15}
-          className={index % 2 === 0 ? 'w-36 rounded-md' : 'w-28 rounded-md'}
-        />
-        <ScaledBar height={11} className="w-40 rounded-md" />
-      </View>
-      <View className="items-end gap-1">
-        <ScaledBar height={16} className="w-14 rounded-md" />
-        <ScaledBar height={10} className="w-10 rounded-md" />
-      </View>
-      <SkeletonGroup.Item className="h-4 w-4 rounded-md" />
-    </View>
-  );
-}
-
-function NamedBudgetRowSkeleton(): React.ReactElement {
-  return (
-    <View
-      testID="named-budget-row-skeleton"
-      className="border-separator min-h-13 flex-row items-center gap-2.5 border-b px-4 py-1.5"
-    >
-      <View className="items-center" style={{ width: Size.budgetCategoryColumn }}>
-        <SkeletonGroup.Item className="h-[34px] w-[34px] rounded-full" />
-      </View>
-      <View className="flex-1 gap-1">
-        <ScaledBar height={12} className="w-28 rounded-md" />
-        <ScaledBar height={10} className="w-36 rounded-md" />
-      </View>
-      <ScaledBar height={13} className="w-12 rounded-md" />
-      <SkeletonGroup.Item className="h-11 w-11 rounded-md" />
-    </View>
-  );
-}
-
 function PlansSkeleton({ rowCount }: { rowCount: number | undefined }): React.ReactElement {
   const rows = Array.from({ length: rowCount ?? 0 }, (_, index) => index);
   return (
@@ -366,10 +285,6 @@ function PlansSkeleton({ rowCount }: { rowCount: number | undefined }): React.Re
             </View>
           </Card.Body>
         </Card>
-
-        <View className="mx-4 mt-3">
-          <ScaledBar height={38} className="w-full rounded-lg" />
-        </View>
 
         {rowCount === undefined ? (
           <ColdContentSkeleton />

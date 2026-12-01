@@ -4,20 +4,25 @@ import React, { useCallback } from 'react';
 import { RefreshControl, View } from 'react-native';
 
 import { EmptyState } from '@/components/ui/empty_state';
+import { ErrorState } from '@/components/ui/error_state';
+import { HeaderIconAction } from '@/components/ui/header_icon_action';
 import { ListCard } from '@/components/ui/list_card';
+import { ListRail } from '@/components/ui/list_rail';
+import { LIST_RAIL, LIST_RAIL_STYLE } from '@/components/ui/list_rail.geometry';
 import { LoadErrorAlert } from '@/components/ui/load_error_alert';
+import { TAB_FLOATING_ALERT_PROPS } from '@/components/ui/load_error_alert.geometry';
 import { MonthFilter } from '@/components/ui/month_filter';
 import { Screen, ScreenScroll } from '@/components/ui/screen';
 import { SectionHeader } from '@/components/ui/section_header';
+import type { SegmentFilterOption } from '@/components/ui/segment_filter';
 import { closeAllRows } from '@/components/ui/swipeable_row';
-import { SegmentedTabs } from '@/components/ui/tabs';
 import { Strings } from '@/constants/strings';
 import { Colors, Size } from '@/constants/theme';
+import { CoreTokens } from '@/constants/theme_tokens';
 import { useBudget } from '@/modules/budget/screens/budget/budget.hook';
 import { BudgetCopySheet } from '@/modules/budget/screens/budget/components/budget_copy_sheet';
 import { BudgetHero } from '@/modules/budget/screens/budget/components/budget_hero';
 import { BudgetScreenSkeleton } from '@/modules/budget/screens/budget/components/budget_screen_skeleton';
-import { BudgetToolRail } from '@/modules/budget/screens/budget/components/budget_tool_rail';
 import { CategoryBudgetRow } from '@/modules/budget/screens/budget/components/category_budget_row';
 import { FiftyThirtyTwentyLens } from '@/modules/budget/screens/budget/components/fifty_thirty_twenty';
 import { IncomeSheet } from '@/modules/budget/screens/budget/components/income_sheet';
@@ -25,13 +30,26 @@ import { SetBudgetSheet } from '@/modules/budget/screens/budget/components/set_b
 import { SpendingPlanDeleteConfirmSheet } from '@/modules/budget/screens/budget/components/spending_plan_delete_confirm_sheet';
 import { SpendingPlansLens } from '@/modules/budget/screens/budget/components/spending_plans_lens';
 import { SpendingPlanSheet } from '@/modules/budget/screens/budget/spending_plan_sheet';
+import type { LensTab } from '@/modules/budget/store/budget.state';
 import { BUDGET_TAB_SHEET_OWNER } from '@/modules/budget/store/set_budget_sheet.state';
 import { useConfirmAction } from '@/utils/use_confirm_action.hook';
 
-const LENS_SEGMENTS = [
-  { value: 'categories' as const, label: Strings.budget5030TabCategories },
-  { value: 'plans' as const, label: Strings.budgetPlansTab },
-  { value: 'fiftythirty' as const, label: Strings.budget5030TabLens },
+const BUDGET_LENS_FILTERS: ReadonlyArray<SegmentFilterOption<LensTab>> = [
+  {
+    value: 'categories',
+    label: Strings.budgetLensBudgets,
+    icon: { name: 'chart-pie', color: Colors.dark.text2 },
+  },
+  {
+    value: 'plans',
+    label: Strings.budgetPlansTab,
+    icon: { name: 'calendar-blank-outline', color: Colors.dark.text2 },
+  },
+  {
+    value: 'fiftythirty',
+    label: Strings.budget5030TabLens,
+    icon: { name: 'shape-outline', color: Colors.dark.text2 },
+  },
 ];
 
 export default function BudgetScreen() {
@@ -39,7 +57,6 @@ export default function BudgetScreen() {
     state,
     openAdd,
     openAddPlan,
-    openPlanTool,
     setLensTab,
     setSelectedMonth,
     openCopy,
@@ -95,30 +112,52 @@ export default function BudgetScreen() {
           className="flex-row items-center justify-between gap-2"
           style={{ minHeight: Size.headerHeight }}
         >
-          <Typography.Heading type="h3" weight="bold" truncate className="font-sora">
+          <Typography.Heading
+            type="h3"
+            weight="bold"
+            truncate
+            className="font-sora"
+            style={{ flexShrink: 1 }}
+          >
             {Strings.budgetTitle}
           </Typography.Heading>
+          {state.presentation === 'coldError' ? null : (
+            <HeaderIconAction
+              icon="content-copy"
+              iconSize={Size.headerActionIcon}
+              iconColor={CoreTokens.text1}
+              accessibilityLabel={Strings.budgetCopyBudgetsA11y}
+              onPress={openCopy}
+            />
+          )}
         </View>
       </Surface>
       <Separator />
 
-      <View className="px-4 pt-2">
-        <MonthFilter selectedMonth={state.month} onSelectedMonthChange={setSelectedMonth} />
-      </View>
-
-      <SegmentedTabs
-        segments={LENS_SEGMENTS}
-        value={state.lensTab}
-        onValueChange={setLensTab}
-        listClassName="mx-4 mt-2 mb-2 self-stretch"
-      />
+      {state.presentation === 'coldError' ? (
+        <View className="px-4" style={LIST_RAIL_STYLE}>
+          <MonthFilter
+            selectedMonth={state.month}
+            onSelectedMonthChange={setSelectedMonth}
+            rowHitSlop={LIST_RAIL.monthRowHitSlop}
+          />
+        </View>
+      ) : (
+        <ListRail
+          testID="budget-rail"
+          selectedMonth={state.month}
+          onSelectedMonthChange={setSelectedMonth}
+          selectedFilter={state.lensTab}
+          onSelectedFilterChange={setLensTab}
+          filters={BUDGET_LENS_FILTERS}
+          accessibilityLabel={Strings.budgetLensAccessibility}
+        />
+      )}
 
       {state.presentation === 'contentWithError' ? (
         <LoadErrorAlert
-          mode="floating"
-          floatingOffset="tabBar"
-          minHeight={Size.statusRailMinHeight}
-          title={Strings.budgetLoadError}
+          {...TAB_FLOATING_ALERT_PROPS}
+          title={Strings.budgetRefreshError}
           retryLabel={Strings.budgetLoadRetry}
           onRetry={() => void refresh()}
           testID="budget-load-error"
@@ -126,14 +165,17 @@ export default function BudgetScreen() {
       ) : null}
 
       {state.presentation === 'coldError' ? (
-        <LoadErrorAlert
-          mode="fill"
-          fillPadding="wide"
-          title={Strings.budgetLoadError}
-          retryLabel={Strings.budgetLoadRetry}
-          onRetry={() => void refresh()}
-          testID="budget-load-error"
+        <ErrorState
+          edges={[]}
+          flat
           clearsFab
+          iconName="alert-circle-outline"
+          title={Strings.budgetLoadError}
+          description={Strings.budgetLoadErrorDescription}
+          actionLabel={Strings.budgetLoadRetry}
+          actionAccessibilityLabel={Strings.budgetLoadRetry}
+          onAction={() => void refresh()}
+          testID="budget-load-error"
         />
       ) : state.presentation === 'coldLoading' ? (
         <ScreenScroll
@@ -143,9 +185,6 @@ export default function BudgetScreen() {
           <BudgetScreenSkeleton
             variant={state.lensTab}
             preserveLayout={false}
-            categorySummaryHasPlan={state.categoriesSummary.hasPlan}
-            categoryRows={state.rows}
-            expandedCategoryId={state.expandedCategoryId}
             planRowCount={state.spendingPlanRows.length}
             ruleLens={state.ruleLens}
             expandedBudgetGroup={state.expandedBudgetGroup}
@@ -159,18 +198,6 @@ export default function BudgetScreen() {
           {state.categoriesSummary.hero !== undefined ? (
             <BudgetHero hero={state.categoriesSummary.hero} onSetIncome={openIncomeSheet} />
           ) : null}
-          <View className="mx-4 mt-2">
-            <BudgetToolRail
-              variant="categories"
-              onCopy={openCopy}
-              onAddCategory={openAdd}
-              onPlan={openPlanTool}
-              copyDisabled={false}
-              addCategoryDisabled={state.budgetableCategories.length === 0}
-              planDisabled={false}
-            />
-          </View>
-
           {state.hasBudgets ? (
             <>
               <SectionHeader title={state.categoriesSummary.categoryCountLabel} />
@@ -204,17 +231,6 @@ export default function BudgetScreen() {
           <SpendingPlansLens
             rows={state.spendingPlanRows}
             summary={state.spendingPlansSummary}
-            summaryFooter={
-              <BudgetToolRail
-                variant="plans"
-                onCopy={openCopy}
-                onAddCategory={openAdd}
-                onPlan={openPlanTool}
-                copyDisabled={false}
-                addCategoryDisabled={state.budgetableCategories.length === 0}
-                planDisabled={false}
-              />
-            }
             onCreate={openAddPlan}
             onOpenDetails={openPlanDetails}
             onDelete={requestPlanDelete}

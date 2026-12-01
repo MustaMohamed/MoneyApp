@@ -182,7 +182,6 @@ const NAMED_ROWS = [
       BUDGET_INDEX,
       `${BUDGET}/components/budget_hero.tsx`,
       `${BUDGET}/components/budget_bar.tsx`,
-      `${BUDGET}/components/budget_tool_rail.tsx`,
       `${BUDGET}/components/category_budget_row.tsx`,
       `${BUDGET}/components/budget_screen_skeleton.tsx`,
       `${BUDGET}/components/income_sheet.tsx`,
@@ -326,8 +325,9 @@ const NAMED_ROWS = [
   },
   {
     files: [BUDGET_INDEX],
-    required: [tag('BudgetToolRail')],
-    needs: 'budget actions go through `BudgetToolRail`',
+    required: [tag('ListRail'), tag('HeaderIconAction')],
+    needs:
+      'the budget tab draws its month and segment rows through `ListRail` and its copy action through `HeaderIconAction`',
   },
   {
     files: [LAYOUT],

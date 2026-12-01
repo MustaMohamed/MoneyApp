@@ -16,7 +16,6 @@ import type {
 interface SpendingPlansLensProps {
   rows: SpendingPlanRowVM[];
   summary: SpendingPlansSummaryVM;
-  summaryFooter?: React.ReactNode;
   onCreate: () => void;
   onOpenDetails: (id: string) => void;
   onDelete: (plan: { id: string; name: string }) => void;
@@ -25,7 +24,6 @@ interface SpendingPlansLensProps {
 export function SpendingPlansLens({
   rows,
   summary,
-  summaryFooter,
   onCreate,
   onOpenDetails,
   onDelete,
@@ -34,7 +32,6 @@ export function SpendingPlansLens({
     <View>
       <View className="mt-3 px-4">
         <SpendingPlansSummary summary={summary} />
-        {summaryFooter}
       </View>
 
       {rows.length > 0 ? (
