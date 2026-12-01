@@ -24,6 +24,7 @@ import {
 import type { NamedBudgetVM } from '@/modules/budget/screens/budget/budget_categories.types';
 import { buildBudgetCategoriesSummary } from '@/modules/budget/screens/budget/budget_categories_summary.helpers';
 import { useIncomeSheetState } from '@/modules/budget/screens/budget/components/income_sheet.state';
+import { buildEmptyMonthPreview } from '@/modules/budget/screens/budget/empty_month_preview.helpers';
 import { buildSpendingPlanRows } from '@/modules/budget/screens/budget/spending_plans.helpers';
 import { computeSpendingPlansSummary } from '@/modules/budget/screens/budget/spending_plans_summary.helpers';
 import { openBudgetTabAddPlan, useBudgetState } from '@/modules/budget/store/budget.state';
@@ -203,6 +204,17 @@ export function useBudget() {
     [activeBudgetRows, activeSpendByBudgetId, activeSpendByMonth, categories, selectedMonth, today],
   );
   const rows = categoryLedger.rows;
+  const hasBudgets = rows.length > 0;
+  const emptyMonthPreview = useMemo(
+    () =>
+      buildEmptyMonthPreview({
+        hasBudgets,
+        budgets: activeBudgetRows,
+        categories,
+        selectedMonth,
+      }),
+    [activeBudgetRows, categories, hasBudgets, selectedMonth],
+  );
   const hasConfiguredIncome = hasBudgetRuleIncome(activeExpectedIncome);
 
   const categoriesSummary = useMemo(
@@ -526,7 +538,8 @@ export function useBudget() {
       editingPlan,
       spendingPlansSummary,
       month: selectedMonth,
-      hasBudgets: rows.length > 0,
+      hasBudgets,
+      emptyMonthPreview,
       hasSpendingPlans: spendingPlanRows.length > 0,
       budgetableCategories,
       budgetSheetGroupByCategoryId,

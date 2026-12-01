@@ -64,7 +64,7 @@ export function BudgetCopyRow({
           className="border-accent/70 bg-surface size-5 border"
         />
       </View>
-      <View style={[styles.tile, { backgroundColor: presentation.tileFill }]}>
+      <View style={[budgetCopyRowFaceStyles.tile, { backgroundColor: presentation.tileFill }]}>
         <MaterialCommunityIcons
           accessible={false}
           name={presentation.glyphName}
@@ -104,9 +104,9 @@ export function BudgetCopyRow({
           {presentation.caption}
         </Text>
       </View>
-      <View style={styles.amount}>
-        <Text style={styles.amountText}>{presentation.amountText}</Text>
-        <Text style={styles.amountCode}>{presentation.amountCode}</Text>
+      <View style={budgetCopyRowFaceStyles.amount}>
+        <Text style={budgetCopyRowFaceStyles.amountText}>{presentation.amountText}</Text>
+        <Text style={budgetCopyRowFaceStyles.amountCode}>{presentation.amountCode}</Text>
       </View>
     </PressableFeedback>
   );
@@ -117,6 +117,33 @@ export const budgetCopyRowSeparatorStyle = {
   borderTopColor: Colors.dark.border,
 } as const;
 
+export const budgetCopyRowFaceStyles = StyleSheet.create({
+  tile: {
+    width: Size.spendingPlanLimitTile,
+    height: Size.spendingPlanLimitTile,
+    borderRadius: Radius.sm,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  amount: {
+    flexDirection: 'row',
+    alignItems: 'baseline',
+    gap: Spacing.xxs,
+  },
+  amountText: {
+    fontFamily: FontFamily.soraRegular,
+    fontSize: BUDGET_COPY_PREVIEW_ROW_TITLE_FONT_SIZE,
+    lineHeight: lineHeightFor(BUDGET_COPY_PREVIEW_ROW_TITLE_FONT_SIZE),
+    color: Colors.dark.text1,
+  },
+  amountCode: {
+    fontFamily: FontFamily.interRegular,
+    fontSize: BUDGET_COPY_PREVIEW_ROW_META_FONT_SIZE,
+    lineHeight: lineHeightFor(BUDGET_COPY_PREVIEW_ROW_META_FONT_SIZE),
+    color: Colors.dark.text2,
+  },
+});
+
 const styles = StyleSheet.create({
   row: {
     flexDirection: 'row',
@@ -124,13 +151,6 @@ const styles = StyleSheet.create({
     gap: Spacing.sm,
     paddingHorizontal: BUDGET_COPY_ROW_PADDING_X,
     paddingVertical: BUDGET_COPY_PREVIEW_ROW_PADDING_Y,
-  },
-  tile: {
-    width: Size.spendingPlanLimitTile,
-    height: Size.spendingPlanLimitTile,
-    borderRadius: Radius.sm,
-    alignItems: 'center',
-    justifyContent: 'center',
   },
   center: {
     flex: 1,
@@ -157,22 +177,5 @@ const styles = StyleSheet.create({
     fontFamily: FontFamily.interRegular,
     color: Colors.dark.text2,
     marginTop: BUDGET_COPY_PREVIEW_ROW_META_MARGIN_TOP,
-  },
-  amount: {
-    flexDirection: 'row',
-    alignItems: 'baseline',
-    gap: Spacing.xxs,
-  },
-  amountText: {
-    fontFamily: FontFamily.soraRegular,
-    fontSize: BUDGET_COPY_PREVIEW_ROW_TITLE_FONT_SIZE,
-    lineHeight: lineHeightFor(BUDGET_COPY_PREVIEW_ROW_TITLE_FONT_SIZE),
-    color: Colors.dark.text1,
-  },
-  amountCode: {
-    fontFamily: FontFamily.interRegular,
-    fontSize: BUDGET_COPY_PREVIEW_ROW_META_FONT_SIZE,
-    lineHeight: lineHeightFor(BUDGET_COPY_PREVIEW_ROW_META_FONT_SIZE),
-    color: Colors.dark.text2,
   },
 });

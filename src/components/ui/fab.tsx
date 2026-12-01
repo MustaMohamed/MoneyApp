@@ -16,6 +16,7 @@ import Animated, {
   withDelay,
 } from 'react-native-reanimated';
 
+import { useFabMenuBack } from '@/components/ui/fab_menu_back.hook';
 import { Text } from '@/components/ui/text';
 import { Strings } from '@/constants/strings';
 import { Colors, FontFamily, Radius, Size, Spacing, Type, lineHeightFor } from '@/constants/theme';
@@ -54,6 +55,7 @@ export function FAB({
   primaryAction,
 }: FABProps) {
   const [menuOpen, setMenuOpen] = useState(false);
+  const [menuClosing, setMenuClosing] = useState(false);
 
   const rotation = useSharedValue(0);
   const scrimOpacity = useSharedValue(0);
@@ -107,6 +109,7 @@ export function FAB({
   }, []); // oxlint-disable-line react-hooks/exhaustive-deps
 
   const closeMenu = useCallback(() => {
+    setMenuClosing(true);
     rotation.value = withTiming(0, { duration: 200 });
     scrimOpacity.value = withTiming(0, { duration: 200 });
     itemAnimValues.forEach(({ translateY, opacity }, index) => {
@@ -118,9 +121,15 @@ export function FAB({
       opacity.value = withDelay(reverseIndex * 40, withTiming(0, { duration: 150 }));
     });
     // Delay state change to let close animation finish (see `CLOSE_DURATION_MS`).
-    setTimeout(() => setMenuOpen(false), CLOSE_DURATION_MS);
+    setTimeout(() => {
+      setMenuOpen(false);
+      setMenuClosing(false);
+    }, CLOSE_DURATION_MS);
     // `useSharedValue` values are stable refs, so an empty deps array is correct.
   }, []); // oxlint-disable-line react-hooks/exhaustive-deps
+
+  // Back closes only a visible menu that is not already closing, so the next Back navigates.
+  useFabMenuBack(menuOpen && !menuClosing && !hidden, closeMenu);
 
   const onLongPress = useCallback(
     (event: HandlerStateChangeEvent<LongPressGestureHandlerEventPayload>) => {
@@ -249,7 +258,6 @@ const styles = StyleSheet.create({
   },
   scrim: {
     backgroundColor: Colors.shared.midnightBlue,
-    zIndex: -1,
   },
   container: {
     position: 'absolute',

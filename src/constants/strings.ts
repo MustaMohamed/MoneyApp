@@ -831,6 +831,12 @@ export const Strings = {
   budgetCopyStatusNew: 'New',
   budgetCopyStatusWillReplace: 'Will replace',
   budgetCopyToggleA11y: (name: string) => `Toggle ${name}`,
+  budgetEmptyMonthTitle: (month: string) => `${month} has no budgets yet`,
+  budgetEmptyMonthBody: (previousMonth: string) =>
+    `Here is what ${previousMonth} used. Keep it, or start empty.`,
+  budgetEmptyMonthCardTitle: (previousMonth: string) => `${previousMonth}'s budgets`,
+  budgetEmptyMonthMore: (names: readonly string[]) =>
+    `and ${names.length} more: ${names.join(', ')}`,
   loadingBudgetA11y: 'Loading budget',
 
   // Budget: 50/30/20 lens

@@ -67,9 +67,7 @@ const BUDGET_COPY_TAG_COLORS = resolveBadgeColors({
   inkShare: 1,
 });
 
-export interface BudgetCopyRowPresentation {
-  caption: string;
-  tag: { label: string; fill: string; foreground: string };
+export interface BudgetCopyRowFace {
   tileFill: string;
   glyphColor: string;
   glyphName: ReturnType<typeof toIconName>;
@@ -77,9 +75,26 @@ export interface BudgetCopyRowPresentation {
   amountCode: string;
 }
 
+export interface BudgetCopyRowPresentation extends BudgetCopyRowFace {
+  caption: string;
+  tag: { label: string; fill: string; foreground: string };
+}
+
+/** The tile, glyph and amount a copy row draws; the empty-month preview draws the same. */
+export function resolveBudgetCopyRowFace(
+  row: Pick<BudgetCopyRowVM, 'amount' | 'color' | 'icon'>,
+): BudgetCopyRowFace {
+  const amount = formatCurrencyParts(row.amount, Currency.EGP);
+  return {
+    ...resolveCategoryTileColors(row.color),
+    glyphName: toIconName(row.icon, 'tag-outline'),
+    amountText: amount.value,
+    amountCode: amount.code,
+  };
+}
+
 export function resolveBudgetCopyRowPresentation(row: BudgetCopyRowVM): BudgetCopyRowPresentation {
   const group = resolveBudgetGroupRowValue(row.group);
-  const amount = formatCurrencyParts(row.amount, Currency.EGP);
   return {
     caption: sameBudgetName(row.name, row.categoryName)
       ? group
@@ -89,10 +104,7 @@ export function resolveBudgetCopyRowPresentation(row: BudgetCopyRowVM): BudgetCo
         row.status === 'new' ? Strings.budgetCopyStatusNew : Strings.budgetCopyStatusWillReplace,
       ...BUDGET_COPY_TAG_COLORS,
     },
-    ...resolveCategoryTileColors(row.color),
-    glyphName: toIconName(row.icon, 'tag-outline'),
-    amountText: amount.value,
-    amountCode: amount.code,
+    ...resolveBudgetCopyRowFace(row),
   };
 }
 
