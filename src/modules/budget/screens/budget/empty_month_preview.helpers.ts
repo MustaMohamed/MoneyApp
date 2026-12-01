@@ -5,22 +5,19 @@ import {
   buildBudgetCopyRows,
   previousYearMonth,
 } from '@/modules/budget/screens/budget/budget.helpers';
-import { resolveCategoryTileColors } from '@/modules/budget/screens/budget/spending_plans.helpers';
+import {
+  type BudgetCopyRowFace,
+  resolveBudgetCopyRowFace,
+} from '@/modules/budget/screens/budget/components/budget_copy_sheet.helpers';
 import type { Category } from '@/modules/categories/entities/category.entity';
-import { formatCurrencyAmount, formatCurrencyParts } from '@/utils/format_amount';
-import { toIconName } from '@/utils/icon_name_guard';
+import { formatCurrencyAmount } from '@/utils/format_amount';
 import { fullMonthName } from '@/utils/year_month';
 
-export const EMPTY_MONTH_PREVIEW_ROW_LIMIT = 6;
+const EMPTY_MONTH_PREVIEW_ROW_LIMIT = 6;
 
-export interface EmptyMonthPreviewRowVM {
+export interface EmptyMonthPreviewRowVM extends BudgetCopyRowFace {
   id: string;
   name: string;
-  amountText: string;
-  amountCode: string;
-  tileFill: string;
-  glyphColor: string;
-  glyphName: ReturnType<typeof toIconName>;
 }
 
 export interface EmptyMonthPreviewVM {
@@ -70,17 +67,7 @@ export function buildEmptyMonthPreview({
       Currency.EGP,
     ),
     count: sourceRows.length,
-    rows: shown.map((row) => {
-      const amount = formatCurrencyParts(row.amount, Currency.EGP);
-      return {
-        id: row.id,
-        name: row.name,
-        amountText: amount.value,
-        amountCode: amount.code,
-        ...resolveCategoryTileColors(row.color),
-        glyphName: toIconName(row.icon, 'tag-outline'),
-      };
-    }),
+    rows: shown.map((row) => ({ id: row.id, name: row.name, ...resolveBudgetCopyRowFace(row) })),
     overflowLabel:
       rest.length > 0 ? Strings.budgetEmptyMonthMore(rest.map((row) => row.name)) : undefined,
   };

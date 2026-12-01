@@ -13,6 +13,7 @@ import type {
 } from '@/modules/budget/screens/budget/empty_month_preview.helpers';
 import { ms } from '@/utils/responsive';
 
+import { budgetCopyRowFaceStyles } from './budget_copy_row';
 import {
   BUDGET_COPY_PREVIEW_ROW_META_FONT_SIZE,
   BUDGET_COPY_PREVIEW_ROW_PADDING_Y,
@@ -70,7 +71,7 @@ function EmptyMonthPreviewRow({
 }) {
   return (
     <View className={separated ? 'border-separator border-t' : undefined} style={styles.row}>
-      <View style={[styles.tile, { backgroundColor: row.tileFill }]}>
+      <View style={[budgetCopyRowFaceStyles.tile, { backgroundColor: row.tileFill }]}>
         <MaterialCommunityIcons
           accessible={false}
           name={row.glyphName}
@@ -81,13 +82,13 @@ function EmptyMonthPreviewRow({
       <Text
         numberOfLines={nameLine.numberOfLines}
         allowFontScaling={nameLine.allowFontScaling}
-        style={[styles.name, nameLine.style]}
+        style={[styles.name, styles.dim, nameLine.style]}
       >
         {row.name}
       </Text>
-      <View style={styles.amount}>
-        <Text style={styles.amountText}>{row.amountText}</Text>
-        <Text style={styles.amountCode}>{row.amountCode}</Text>
+      <View style={[budgetCopyRowFaceStyles.amount, styles.amount]}>
+        <Text style={[budgetCopyRowFaceStyles.amountText, styles.dim]}>{row.amountText}</Text>
+        <Text style={budgetCopyRowFaceStyles.amountCode}>{row.amountCode}</Text>
       </View>
     </View>
   );
@@ -119,38 +120,17 @@ const styles = StyleSheet.create({
     paddingHorizontal: BUDGET_COPY_ROW_PADDING_X,
     paddingVertical: BUDGET_COPY_PREVIEW_ROW_PADDING_Y,
   },
-  tile: {
-    width: Size.spendingPlanLimitTile,
-    height: Size.spendingPlanLimitTile,
-    borderRadius: Radius.sm,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
   name: {
     flex: 1,
     minWidth: 0,
     fontFamily: FontFamily.interMedium,
     color: Colors.dark.text1,
+  },
+  dim: {
     opacity: EMPTY_MONTH_PREVIEW_DIM_OPACITY,
   },
   amount: {
-    flexDirection: 'row',
-    alignItems: 'baseline',
     flexShrink: 0,
-    gap: Spacing.xxs,
-  },
-  amountText: {
-    fontFamily: FontFamily.soraRegular,
-    fontSize: BUDGET_COPY_PREVIEW_ROW_TITLE_FONT_SIZE,
-    lineHeight: lineHeightFor(BUDGET_COPY_PREVIEW_ROW_TITLE_FONT_SIZE),
-    color: Colors.dark.text1,
-    opacity: EMPTY_MONTH_PREVIEW_DIM_OPACITY,
-  },
-  amountCode: {
-    fontFamily: FontFamily.interRegular,
-    fontSize: BUDGET_COPY_PREVIEW_ROW_META_FONT_SIZE,
-    lineHeight: lineHeightFor(BUDGET_COPY_PREVIEW_ROW_META_FONT_SIZE),
-    color: Colors.dark.text2,
   },
   overflow: {
     flex: 1,

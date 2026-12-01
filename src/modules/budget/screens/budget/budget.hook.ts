@@ -204,15 +204,16 @@ export function useBudget() {
     [activeBudgetRows, activeSpendByBudgetId, activeSpendByMonth, categories, selectedMonth, today],
   );
   const rows = categoryLedger.rows;
+  const hasBudgets = rows.length > 0;
   const emptyMonthPreview = useMemo(
     () =>
       buildEmptyMonthPreview({
-        hasBudgets: rows.length > 0,
+        hasBudgets,
         budgets: activeBudgetRows,
         categories,
         selectedMonth,
       }),
-    [activeBudgetRows, categories, rows.length, selectedMonth],
+    [activeBudgetRows, categories, hasBudgets, selectedMonth],
   );
   const hasConfiguredIncome = hasBudgetRuleIncome(activeExpectedIncome);
 
@@ -537,7 +538,7 @@ export function useBudget() {
       editingPlan,
       spendingPlansSummary,
       month: selectedMonth,
-      hasBudgets: rows.length > 0,
+      hasBudgets,
       emptyMonthPreview,
       hasSpendingPlans: spendingPlanRows.length > 0,
       budgetableCategories,

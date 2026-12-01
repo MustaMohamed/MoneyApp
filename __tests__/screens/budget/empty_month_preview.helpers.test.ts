@@ -184,25 +184,18 @@ describe('buildEmptyMonthPreview: frame A2', () => {
 });
 
 describe('buildEmptyMonthPreview: glyph contrast', () => {
-  it.each([
-    '#E08456',
-    '#5FB58C',
-    '#E0A04A',
-    '#4A88C4',
-    '#A87AB5',
-    '#E8A848',
-    '#A87AB5',
-    '#4CAF82',
-    '#5A2D55',
-  ])('clears 3:1 for the glyph on its tile with category colour %s', (color) => {
-    const rows =
-      preview([budget('b-one', 'one', 'One', 1000)], [category('one', 'One', color)])?.rows ?? [];
+  it.each(['#E08456', '#5FB58C', '#E0A04A', '#4A88C4', '#A87AB5', '#E8A848', '#4CAF82', '#5A2D55'])(
+    'clears 3:1 for the glyph on its tile with category colour %s',
+    (color) => {
+      const rows =
+        preview([budget('b-one', 'one', 'One', 1000)], [category('one', 'One', color)])?.rows ?? [];
 
-    expect(rows).toHaveLength(1);
-    for (const row of rows) {
-      expect(contrastRatio(row.glyphColor, row.tileFill)).toBeGreaterThanOrEqual(
-        NON_TEXT_MIN_CONTRAST_RATIO,
-      );
-    }
-  });
+      expect(rows).toHaveLength(1);
+      for (const row of rows) {
+        expect(contrastRatio(row.glyphColor, row.tileFill)).toBeGreaterThanOrEqual(
+          NON_TEXT_MIN_CONTRAST_RATIO,
+        );
+      }
+    },
+  );
 });
