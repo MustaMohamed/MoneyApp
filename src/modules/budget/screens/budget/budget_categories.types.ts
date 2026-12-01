@@ -43,36 +43,13 @@ export interface CategoryBudgetRowVM {
 
 export interface BudgetCategoriesSummaryVM {
   hasPlan: boolean;
-  emptyLabel: string | undefined;
   planned: number;
   spent: number;
   left: number;
-  usedPct: number | undefined;
   incomeLeft: number | undefined;
   incomeOver: boolean;
   unbudgetedSpend: number;
-  eyebrowLabel: string;
   categoryCountLabel: string;
-  balanceAmountLabel: string;
-  balanceMetaLabel: string;
-  balanceColor: string;
-  barColor: string;
-  spentPlannedLabel: string;
-  usedLabel: string | undefined;
-  plannedLabel: string;
-  incomeLeftLabel: string;
-  incomeLeftValueLabel: string;
-  unbudgetedSpendLabel: string;
-  lifecycleLabel: string;
-  onTrackCount: number;
-  watchCount: number;
-  overCount: number;
-  statusItems: Array<{
-    key: BudgetHealth;
-    label: string;
-    icon: 'check-circle-outline' | 'alert-circle-outline' | 'alert-octagon-outline';
-    color: string;
-  }>;
   /** `undefined` exactly when the month has no budget rows. */
   hero: BudgetTabHeroVM | undefined;
 }

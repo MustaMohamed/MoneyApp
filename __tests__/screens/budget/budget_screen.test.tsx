@@ -143,10 +143,14 @@ jest.mock('@/modules/budget/screens/budget/components/budget_screen_skeleton', (
     );
   },
 }));
-jest.mock('@/modules/budget/screens/budget/components/summary_card', () => ({
-  SummaryCard: () => {
-    const { Text } = jest.requireActual<typeof import('react-native')>('react-native');
-    return <Text>summary-card</Text>;
+jest.mock('@/modules/budget/screens/budget/components/budget_hero', () => ({
+  BudgetHero: ({ onSetIncome }: { onSetIncome: () => void }) => {
+    const { Pressable, Text } = jest.requireActual<typeof import('react-native')>('react-native');
+    return (
+      <Pressable onPress={onSetIncome}>
+        <Text>budget-hero</Text>
+      </Pressable>
+    );
   },
 }));
 jest.mock('@/modules/budget/screens/budget/components/budget_tool_rail', () => ({
@@ -390,32 +394,44 @@ const baseState: BudgetScreenState = {
   rows: [],
   categoriesSummary: {
     hasPlan: false,
-    emptyLabel: 'No budget set',
     planned: 0,
     spent: 0,
     left: 0,
-    usedPct: undefined,
     incomeLeft: undefined,
     incomeOver: false,
     unbudgetedSpend: 0,
-    eyebrowLabel: '0 category budgets in July 2026',
     categoryCountLabel: '0 category budgets',
-    balanceAmountLabel: '0',
-    balanceMetaLabel: 'EGP left',
-    balanceColor: Colors.dark.positive,
-    barColor: Colors.dark.budgetUnder,
-    spentPlannedLabel: '0 spent of 0',
-    usedLabel: undefined,
-    plannedLabel: '0',
-    incomeLeftLabel: 'Income left',
-    incomeLeftValueLabel: 'Set income',
-    unbudgetedSpendLabel: '0',
-    lifecycleLabel: '12 days left',
-    onTrackCount: 0,
-    watchCount: 0,
-    overCount: 0,
-    statusItems: [],
-    hero: undefined,
+    hero: {
+      frame: {
+        title: 'Left to spend',
+        monthLabel: 'July',
+        amount: '0',
+        currencyCode: 'EGP',
+        amountAccessibilityLabel: '0 EGP',
+        amountColor: undefined,
+        rail: {
+          pct: 0,
+          color: Colors.dark.budgetUnder,
+          accessibilityLabel: '0% used',
+          tickPct: 42,
+        },
+        counters: [],
+      },
+      columns: {
+        budgeted: { label: 'Budgeted', value: '0', align: 'left', polarity: 'neutral' },
+        spent: { label: 'Spent', value: '0', align: 'center', polarity: 'neutral' },
+        unbudgeted: { label: 'Unbudgeted', value: '0', align: 'center', polarity: 'neutral' },
+        incomeLeft: {
+          label: 'Income left',
+          value: 'Set income',
+          align: 'right',
+          polarity: 'neutral',
+        },
+      },
+      setsIncome: true,
+      captionStart: '0% used · 42% of the month gone',
+      captionEnd: '18 days left',
+    },
   },
   spendingPlanRows: [],
   editingRow: undefined,
@@ -609,7 +625,7 @@ describe('BudgetScreen', () => {
 
     expect(getByTestId('budget-screen-skeleton')).toBeTruthy();
     expect(getByText('skeleton:categories')).toBeTruthy();
-    expect(queryByText('summary-card')).toBeNull();
+    expect(queryByText('budget-hero')).toBeNull();
   });
 
   it('uses the plans skeleton footprint while the plans tab is loading', async () => {
@@ -656,7 +672,7 @@ describe('BudgetScreen', () => {
     const { getByText, getByTestId } = await render(<BudgetScreen />);
 
     expect(getByTestId('refresh-error-alert')).toBeTruthy();
-    expect(getByText('summary-card')).toBeTruthy();
+    expect(getByText('budget-hero')).toBeTruthy();
     await fireEvent.press(getByText('Try again'));
     expect(hook.refresh).toHaveBeenCalledTimes(1);
   });
@@ -698,7 +714,7 @@ describe('BudgetScreen', () => {
     const { getByText, queryByLabelText, queryByTestId } = await render(<BudgetScreen />);
 
     expect(queryByTestId('budget-screen-skeleton')).toBeNull();
-    expect(getByText('summary-card')).toBeTruthy();
+    expect(getByText('budget-hero')).toBeTruthy();
     expect(getByText('copy-disabled:false')).toBeTruthy();
     expect(getByText('category-disabled:false')).toBeTruthy();
     expect(queryByLabelText('plan budget')).toBeNull();
@@ -720,7 +736,7 @@ describe('BudgetScreen', () => {
     await render(<BudgetScreen />);
 
     expect(screen.queryByTestId('budget-screen-skeleton')).toBeNull();
-    expect(screen.getByText('summary-card')).toBeTruthy();
+    expect(screen.getByText('budget-hero')).toBeTruthy();
     expect(latestRefreshControl).toBeTruthy();
     expect(latestRefreshControl?.props.refreshing).toBe(true);
     latestRefreshControl?.props.onRefresh();
@@ -874,7 +890,7 @@ describe('BudgetScreen', () => {
     expect(queryByLabelText('copy budget')).toBeNull();
     expect(queryByLabelText('add budget category')).toBeNull();
     expect(queryByTestId('budget-screen-skeleton')).toBeNull();
-    expect(queryByText('summary-card')).toBeNull();
+    expect(queryByText('budget-hero')).toBeNull();
     expect(queryByText('Temporary budgets')).toBeNull();
   });
 

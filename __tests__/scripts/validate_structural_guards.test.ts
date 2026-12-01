@@ -16,7 +16,7 @@ const SCREEN = 'src/components/ui/screen.tsx';
 const EMPTY_STATE = 'src/components/ui/empty_state.tsx';
 const ERROR_STATE = 'src/components/ui/error_state.tsx';
 const FILTER_ACCORDION = 'src/components/ui/filter_accordion.tsx';
-const SUMMARY_CARD = `${BUDGET}/components/summary_card.tsx`;
+const BUDGET_HERO = `${BUDGET}/components/budget_hero.tsx`;
 const BUDGET_SKELETON = `${BUDGET}/components/budget_screen_skeleton.tsx`;
 const CATEGORY_DETAIL_SKELETON = `${BUDGET}/category_detail/components/category_detail_skeleton.tsx`;
 const BUDGET_INDEX = `${BUDGET}/index.tsx`;
@@ -262,13 +262,13 @@ interface RequiredSeed {
 const BANNED: BannedSeed[] = [
   {
     guard: 'StyleSheet in a budget presentation file',
-    target: SUMMARY_CARD,
+    target: BUDGET_HERO,
     text: STYLESHEET_SEED,
     token: 'StyleSheet',
   },
   {
     guard: 'StyleSheet reached through a namespace in a budget presentation file',
-    target: SUMMARY_CARD,
+    target: BUDGET_HERO,
     text: 'const s = RN.StyleSheet.create({});',
     token: 'StyleSheet',
   },
@@ -662,11 +662,11 @@ describe('validate-structural-guards.js, named files', () => {
     'reports %s as not in the tree when it is gone, and still lists another file',
     (rel) => {
       remove(rel);
-      const sheetLine = appendLine(SUMMARY_CARD, STYLESHEET_SEED);
+      const sheetLine = appendLine(BUDGET_HERO, STYLESHEET_SEED);
 
       expectReported(runGuard(), [
         lineFor(rel, 'not in the tree'),
-        lineAt(SUMMARY_CARD, sheetLine, 'StyleSheet'),
+        lineAt(BUDGET_HERO, sheetLine, 'StyleSheet'),
       ]);
     },
   );
@@ -904,14 +904,14 @@ describe('validate-structural-guards.js, root layout', () => {
 
   it('lists a named-file row, a tree row and a layout violation in one run', () => {
     const stateFile = locate(isStateFile);
-    const sheetLine = appendLine(SUMMARY_CARD, STYLESHEET_SEED);
+    const sheetLine = appendLine(BUDGET_HERO, STYLESHEET_SEED);
     const asyncLine = appendLine(stateFile, ASYNC_SEED);
     const host = hostTag();
     replaceOnce(LAYOUT, host, `${host}\n${host}`);
     const hostLine = lineOf(LAYOUT, host, 'last');
 
     expectReported(runGuard(), [
-      lineAt(SUMMARY_CARD, sheetLine, 'StyleSheet'),
+      lineAt(BUDGET_HERO, sheetLine, 'StyleSheet'),
       lineAt(stateFile, asyncLine, 'async'),
       lineAt(LAYOUT, hostLine, 'PortalHost'),
     ]);

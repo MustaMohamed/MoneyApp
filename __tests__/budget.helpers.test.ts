@@ -146,25 +146,7 @@ describe('budget categories ledger view models', () => {
     });
 
     expect(result.hasPlan).toBe(false);
-    expect(result.emptyLabel).toBe('No budget set');
-    expect(result.usedLabel).toBeUndefined();
-    expect(result.statusItems).toEqual([]);
-  });
-
-  it.each([
-    ['2026-06', 'Complete'],
-    ['2026-07', '16 days left'],
-    ['2026-08', 'Planned'],
-  ])('labels %s with its month lifecycle', (selectedMonth, lifecycleLabel) => {
-    const result = buildBudgetCategoriesSummary({
-      rows: [],
-      expectedIncome: null,
-      unbudgetedSpend: 0,
-      selectedMonth,
-      today: '2026-07-15',
-    });
-
-    expect(result.lifecycleLabel).toBe(lifecycleLabel);
+    expect(result.hero).toBeUndefined();
   });
 
   it.each([
@@ -200,12 +182,8 @@ describe('budget categories ledger view models', () => {
         planned: 2500,
         spent: 1900,
         left: 600,
-        usedPct: 0.76,
         incomeLeft: undefined,
         unbudgetedSpend: 450,
-        onTrackCount: 1,
-        watchCount: 0,
-        overCount: 0,
       }),
     );
   });
@@ -586,14 +564,14 @@ describe('colour steps and the 80% warning change exactly on their boundary (MA-
       spendByBudgetId: { meals: spend },
       yearMonth: '2026-07',
     });
-    const { usedLabel, barColor } = buildBudgetCategoriesSummary({
+    const { hero } = buildBudgetCategoriesSummary({
       rows,
       expectedIncome: null,
       unbudgetedSpend,
       selectedMonth: '2026-07',
       today: '2026-07-14',
     });
-    return { usedLabel, barColor };
+    return { usedLabel: hero?.frame.rail.accessibilityLabel, barColor: hero?.frame.rail.color };
   };
 
   it('the summary bar prints 80% used in the 80% colour from exactly 80%, and in the 50 to 79% colour from 79.5%', () => {
@@ -672,7 +650,9 @@ describe('the Categories lens prints whole percents with a half rounded up (MA-1
       145,
     );
 
-    expect(summary.usedLabel).toBe(Strings.budgetCategoriesSummaryUsed(15));
+    expect(summary.hero?.frame.rail.accessibilityLabel).toBe(
+      Strings.budgetCategoriesSummaryUsed(15),
+    );
   });
 
   it('budgets of 145 and 855 in one category give the first 15% of category', () => {
@@ -755,12 +735,14 @@ describe('figures under half a cent and spends that tie their limit to the cent 
       balanceMetaLabel: overMeta,
       ringColor: Colors.dark.budgetOver,
     });
-    expect(over.summary).toMatchObject({
-      balanceMetaLabel: overMeta,
-      balanceColor: Colors.dark.negative,
-      barColor: Colors.dark.budgetOver,
-      overCount: 1,
+    expect(over.summary.hero?.frame).toMatchObject({
+      currencyCode: Strings.budgetCategoryDetailHeroOverCode('EGP'),
+      amountColor: Colors.dark.negative,
+      rail: { color: Colors.dark.budgetOver },
     });
+    expect(over.summary.hero?.frame.counters?.[0]?.value).toBe(
+      Strings.budgetCategoriesStatusCount(1, Strings.budgetCategoriesStatusOver.toLowerCase()),
+    );
 
     const tie = ledger(0.1 + 0.2);
     expect(tie.row).toMatchObject({
@@ -772,12 +754,14 @@ describe('figures under half a cent and spends that tie their limit to the cent 
       balanceMetaLabel: leftMeta,
       ringColor: Colors.dark.budgetNear,
     });
-    expect(tie.summary).toMatchObject({
-      balanceMetaLabel: leftMeta,
-      balanceColor: Colors.dark.positive,
-      barColor: Colors.dark.budgetNear,
-      overCount: 0,
+    expect(tie.summary.hero?.frame).toMatchObject({
+      currencyCode: 'EGP',
+      amountColor: undefined,
+      rail: { color: Colors.dark.budgetNear },
     });
+    expect(tie.summary.hero?.frame.counters?.[0]?.value).toBe(
+      Strings.budgetCategoriesStatusCount(0, Strings.budgetCategoriesStatusOver.toLowerCase()),
+    );
   });
 
   it('no unassigned spend shows for a leftover under half a cent, and 0.01 unassigned is kept', () => {
@@ -873,8 +857,8 @@ describe('Income left keeps its sign and reads Income left, Over income or Set i
 
     expect(summary.incomeLeft).toBe(400);
     expect(summary.incomeOver).toBe(false);
-    expect(summary.incomeLeftLabel).toBe(Strings.budgetCategoriesSummaryIncomeLeft);
-    expect(summary.incomeLeftValueLabel).toBe(formatAmount(400));
+    expect(summary.hero?.columns.incomeLeft.label).toBe(Strings.budgetCategoriesSummaryIncomeLeft);
+    expect(summary.hero?.columns.incomeLeft.value).toBe(formatAmount(400));
   });
 
   it('budgets equal to income leave 0 under Income left', () => {
@@ -882,8 +866,8 @@ describe('Income left keeps its sign and reads Income left, Over income or Set i
 
     expect(summary.incomeLeft).toBe(0);
     expect(summary.incomeOver).toBe(false);
-    expect(summary.incomeLeftLabel).toBe(Strings.budgetCategoriesSummaryIncomeLeft);
-    expect(summary.incomeLeftValueLabel).toBe(formatAmount(0));
+    expect(summary.hero?.columns.incomeLeft.label).toBe(Strings.budgetCategoriesSummaryIncomeLeft);
+    expect(summary.hero?.columns.incomeLeft.value).toBe(formatAmount(0));
   });
 
   it('budgets a cent above income read Over income with the difference as a positive amount', () => {
@@ -891,16 +875,16 @@ describe('Income left keeps its sign and reads Income left, Over income or Set i
 
     expect(summary.incomeOver).toBe(true);
     expect(summary.incomeLeft).toBeLessThan(0);
-    expect(summary.incomeLeftLabel).toBe(Strings.budgetCategoriesSummaryOverIncome);
-    expect(summary.incomeLeftValueLabel).toBe(formatAmount(0.01));
+    expect(summary.hero?.columns.incomeLeft.label).toBe(Strings.budgetCategoriesSummaryOverIncome);
+    expect(summary.hero?.columns.incomeLeft.value).toBe(formatAmount(0.01));
   });
 
   it('budgets under a cent above income are not over and read 0', () => {
     const summary = summaryWith(1000, 1000.004);
 
     expect(summary.incomeOver).toBe(false);
-    expect(summary.incomeLeftLabel).toBe(Strings.budgetCategoriesSummaryIncomeLeft);
-    expect(summary.incomeLeftValueLabel).toBe(formatAmount(0));
+    expect(summary.hero?.columns.incomeLeft.label).toBe(Strings.budgetCategoriesSummaryIncomeLeft);
+    expect(summary.hero?.columns.incomeLeft.value).toBe(formatAmount(0));
   });
 
   it('no expected income leaves the figure undefined and reads Set income', () => {
@@ -908,8 +892,8 @@ describe('Income left keeps its sign and reads Income left, Over income or Set i
 
     expect(summary.incomeLeft).toBeUndefined();
     expect(summary.incomeOver).toBe(false);
-    expect(summary.incomeLeftLabel).toBe(Strings.budgetCategoriesSummaryIncomeLeft);
-    expect(summary.incomeLeftValueLabel).toBe(Strings.budgetCategoriesSetIncome);
+    expect(summary.hero?.columns.incomeLeft.label).toBe(Strings.budgetCategoriesSummaryIncomeLeft);
+    expect(summary.hero?.columns.incomeLeft.value).toBe(Strings.budgetCategoriesSetIncome);
   });
 });
 
