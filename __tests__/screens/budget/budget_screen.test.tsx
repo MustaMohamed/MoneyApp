@@ -199,38 +199,49 @@ jest.mock('@/modules/budget/screens/budget/components/budget_tool_rail', () => (
     );
   },
 }));
+jest.mock('@/components/ui/list_card', () => ({
+  ListCard: ({ children }: { children?: ReactNode }) => {
+    const { View } = jest.requireActual<typeof import('react-native')>('react-native');
+    return <View>{children}</View>;
+  },
+}));
 jest.mock('@/modules/budget/screens/budget/components/category_budget_row', () => ({
   CategoryBudgetRow: ({
     row,
-    onEdit,
-    onDelete,
+    isOpen,
+    onPress,
+    onViewDetails,
   }: {
     row: {
+      categoryId: string;
       name: string;
       budgets?: Array<{ id: string; name: string; planned: number }>;
     };
-    onEdit: (id: string) => void;
-    onDelete: (payload: { id: string; name: string }) => void;
+    isOpen?: boolean;
+    onPress?: (categoryId: string) => void;
+    onViewDetails?: (categoryId: string) => void;
   }) => {
     const { Pressable, Text, View } =
       jest.requireActual<typeof import('react-native')>('react-native');
     return (
       <View>
         <Text>{`category:${row.name}:${row.budgets?.length ?? 0}`}</Text>
+        <Text>{`open:${row.name}:${String(isOpen)}`}</Text>
         {row.budgets?.map((budget) => (
-          <View key={budget.id}>
-            <Text>{`budget:${budget.name}:${budget.planned}`}</Text>
-            <Pressable accessibilityLabel={`edit ${budget.name}`} onPress={() => onEdit(budget.id)}>
-              <Text>edit</Text>
-            </Pressable>
-            <Pressable
-              accessibilityLabel={`delete ${budget.name}`}
-              onPress={() => onDelete({ id: budget.id, name: budget.name })}
-            >
-              <Text>delete</Text>
-            </Pressable>
-          </View>
+          <Text key={budget.id}>{`budget:${budget.name}:${budget.planned}`}</Text>
         ))}
+        <Pressable
+          accessibilityLabel={`press ${row.name}`}
+          onPress={() => onPress?.(row.categoryId)}
+        >
+          <Text>press</Text>
+        </Pressable>
+        <Pressable
+          accessibilityLabel={`details ${row.name}`}
+          onPress={() => onViewDetails?.(row.categoryId)}
+        >
+          <Text>details</Text>
+        </Pressable>
       </View>
     );
   },
@@ -560,6 +571,14 @@ function categoryRow(
     unassignedSpendLabel: `${spent} EGP`,
     budgets,
     accessibilityLabel: name,
+    tag: undefined,
+    caption: `${spent} of ${planned}`,
+    amountCode: 'EGP',
+    amountWord: 'left',
+    amountWordColor: Colors.dark.text2,
+    expands: budgets.length >= 2,
+    ringRows: [],
+    unassigned: undefined,
   };
 }
 
@@ -597,10 +616,10 @@ function mockUseBudget(state: Partial<BudgetScreenState> = {}) {
     setCopySourceMonth: jest.fn(),
     retryCopyPreview: jest.fn(),
     copySelectedBudgets: jest.fn(),
-    removeBudgetForMonth: jest.fn(),
     removeSpendingPlanForMonth: jest.fn(),
     setSpendingPlan: jest.fn(),
     removeSpendingPlan: jest.fn(),
+    pressCategoryRow: jest.fn(),
     refresh: jest.fn(),
     goToCategory: jest.fn(),
   };
@@ -837,7 +856,6 @@ describe('BudgetScreen', () => {
       clearCopySelection: jest.fn(),
       setCopySourceMonth: jest.fn(),
       copySelectedBudgets: jest.fn(),
-      removeBudgetForMonth: jest.fn(),
       removeSpendingPlanForMonth: jest.fn(),
       openAddPlan: jest.fn(),
       openEditPlan: jest.fn(),
@@ -932,7 +950,6 @@ describe('BudgetScreen', () => {
       clearCopySelection: jest.fn(),
       setCopySourceMonth: jest.fn(),
       copySelectedBudgets: jest.fn(),
-      removeBudgetForMonth: jest.fn(),
       removeSpendingPlanForMonth: jest.fn(),
       setSpendingPlan: jest.fn(),
       removeSpendingPlan: jest.fn(),
@@ -972,7 +989,6 @@ describe('BudgetScreen', () => {
       clearCopySelection: jest.fn(),
       setCopySourceMonth: jest.fn(),
       copySelectedBudgets: jest.fn(),
-      removeBudgetForMonth: jest.fn(),
       removeSpendingPlanForMonth: jest.fn(),
       setSpendingPlan: jest.fn(),
       removeSpendingPlan: jest.fn(),
@@ -1012,7 +1028,6 @@ describe('BudgetScreen', () => {
       clearCopySelection: jest.fn(),
       setCopySourceMonth: jest.fn(),
       copySelectedBudgets: jest.fn(),
-      removeBudgetForMonth: jest.fn(),
       removeSpendingPlanForMonth,
       setSpendingPlan: jest.fn(),
       removeSpendingPlan: jest.fn(),
@@ -1075,7 +1090,6 @@ describe('BudgetScreen', () => {
       clearCopySelection: jest.fn(),
       setCopySourceMonth,
       copySelectedBudgets: jest.fn(),
-      removeBudgetForMonth: jest.fn(),
       removeSpendingPlanForMonth: jest.fn(),
       setSpendingPlan: jest.fn(),
       removeSpendingPlan: jest.fn(),
@@ -1091,32 +1105,30 @@ describe('BudgetScreen', () => {
     expect(setCopySourceMonth).toHaveBeenCalledWith('2026-05');
   });
 
-  it('routes child budget edit and delete actions by budget id', async () => {
-    const openEdit = jest.fn();
-    mockUseBudget({
+  it('hands a category row press to the hook and its details row to category detail, with only the stored row open (MA-299)', async () => {
+    const value = mockUseBudget({
       hasLoaded: true,
       hasBudgets: true,
+      expandedCategoryId: 'food',
       rows: [
         categoryRow('food', 'Food', 6500, 1200, [
           namedBudget('budget-monthly-food', 'Monthly Food', 5000),
           namedBudget('budget-trip-food', 'Alexandria Trip Food', 1500),
         ]),
+        categoryRow('car', 'Car', 1200, 300, [namedBudget('budget-car', 'Fuel', 1200)]),
       ],
     });
-    mockedUseBudget.mockReturnValue({
-      ...mockedUseBudget(),
-      openEdit,
-    });
 
-    const { getByLabelText } = await render(<BudgetScreen />);
+    const { getByLabelText, getByText } = await render(<BudgetScreen />);
 
-    await fireEvent.press(getByLabelText('edit Alexandria Trip Food'));
-    await fireEvent.press(getByLabelText('delete Alexandria Trip Food'));
+    await fireEvent.press(getByLabelText('press Food'));
+    await fireEvent.press(getByLabelText('press Car'));
+    await fireEvent.press(getByLabelText('details Food'));
 
-    expect(openEdit).toHaveBeenCalledWith('budget-trip-food');
-    expect(mockRequestDelete).toHaveBeenCalledWith({
-      id: 'budget-trip-food',
-      name: 'Alexandria Trip Food',
-    });
+    expect(value.pressCategoryRow).toHaveBeenNthCalledWith(1, 'food');
+    expect(value.pressCategoryRow).toHaveBeenNthCalledWith(2, 'car');
+    expect(value.goToCategory).toHaveBeenCalledWith('food');
+    expect(getByText('open:Food:true')).toBeTruthy();
+    expect(getByText('open:Car:false')).toBeTruthy();
   });
 });

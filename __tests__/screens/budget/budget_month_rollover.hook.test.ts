@@ -5,6 +5,7 @@ import { Strings } from '@/constants/strings';
 import type { Account } from '@/modules/accounts/entities/account.entity';
 import type { Budget } from '@/modules/budget/entities/budget.entity';
 import { BUDGET_GROUP_OPTIONS } from '@/modules/budget/screens/budget/components/set_budget_sheet.helpers';
+import { BUDGET_LIMIT_TAGS } from '@/modules/budget/utils/budget_hero';
 import type { Category } from '@/modules/categories/entities/category.entity';
 import { attachMockSelectorStore } from '@/test_helpers/mock_zustand_selectors';
 import { formatAmount, formatDisplayAmountParts } from '@/utils/format_amount';
@@ -375,6 +376,27 @@ describe('useBudget — month rollover', () => {
     expect(capturedFocusCallback).toBe(initialFocusCallback);
     expect(mockInteractionTasks).toHaveLength(1);
     expect(loadBudgetMock).toHaveBeenCalledTimes(1);
+  });
+
+  it('drops the Watch tag from a watch row with no reload when the day crosses the selected month end (MA-299)', async () => {
+    jest.setSystemTime(new Date('2026-05-31T12:00:00'));
+    categoriesState = [category('cat-1')];
+    budgetRowsState = [budget('budget-may', 'Monthly Food')];
+    spendByMonthState = { 'cat-1': { '2026-05': 820 } };
+    spendByBudgetIdState = { 'budget-may': 820 };
+
+    const { result } = await renderHook(() => useBudget());
+    expect(result.current.state.rows[0]?.tag).toBe(BUDGET_LIMIT_TAGS.watch);
+
+    loadBudgetMock.mockClear();
+    jest.setSystemTime(new Date('2026-06-01T00:00:01'));
+    await act(async () => {
+      emitLocalDay('2026-06-01');
+    });
+
+    expect(result.current.state.month).toBe('2026-05');
+    expect(result.current.state.rows[0]?.tag).toBeUndefined();
+    expect(loadBudgetMock).not.toHaveBeenCalled();
   });
 });
 
