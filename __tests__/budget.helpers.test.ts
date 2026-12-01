@@ -951,7 +951,7 @@ describe('the budget tab hero (MA-346)', () => {
     const ledger = buildCategoryBudgetRows({
       categories: [...ids.map((id) => category(id, id)), category('taxi', 'Taxi')],
       budgets: limits.map((limit, index) =>
-        row(ids[index], limit, '2026-01', 'Monthly', `b-${ids[index]}`),
+        row(ids[index], limit, month, 'Monthly', `b-${ids[index]}`),
       ),
       spendByMonth,
       spendByBudgetId,
