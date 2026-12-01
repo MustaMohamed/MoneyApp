@@ -6,7 +6,7 @@ import { ListCard } from '@/components/ui/list_card';
 import { SectionHeader } from '@/components/ui/section_header';
 import { Text } from '@/components/ui/text';
 import { resolveOneLineTextProps, scaledTextStyle } from '@/components/ui/text_scale.geometry';
-import { Colors, FontFamily, Radius, Size, Spacing, Type, lineHeightFor } from '@/constants/theme';
+import { Colors, FontFamily, Size, Spacing, Type, lineHeightFor } from '@/constants/theme';
 import type {
   EmptyMonthPreviewRowVM,
   EmptyMonthPreviewVM,
