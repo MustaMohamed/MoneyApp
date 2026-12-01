@@ -1,145 +1,122 @@
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
-import { Accordion, Chip, PressableFeedback, Typography } from 'heroui-native';
+import { Accordion, PressableFeedback } from 'heroui-native';
 import React from 'react';
 import { View } from 'react-native';
 
 import { BudgetRing } from '@/components/ui/budget_ring';
+import { Text } from '@/components/ui/text';
 import { Strings } from '@/constants/strings';
-import { Colors, Size, Spacing, Type, lineHeightFor } from '@/constants/theme';
+import { Colors, Size, Type, lineHeightFor } from '@/constants/theme';
+import { BudgetLimitRowBody } from '@/modules/budget/components/budget_limit_row_body';
 import type { CategoryBudgetRowVM } from '@/modules/budget/screens/budget/budget_categories.types';
-import { NamedBudgetRow } from '@/modules/budget/screens/budget/components/named_budget_row';
-import { TitleWithChip } from '@/modules/budget/screens/budget/components/title_with_chip';
-import { UnassignedSpendingRow } from '@/modules/budget/screens/budget/components/unassigned_spending_row';
+import {
+  CategoryBudgetRingRow,
+  CategoryUnassignedRow,
+} from '@/modules/budget/screens/budget/category_detail/components/category_budget_ring_row';
+import {
+  CATEGORY_BUDGET_NESTED_ROW_STYLE,
+  CATEGORY_BUDGET_ROW_STYLE,
+} from '@/modules/budget/screens/budget/category_detail/components/category_budget_row.geometry';
 import { toIconName } from '@/utils/icon_name_guard';
+
+const DETAILS_TEXT = { flex: 1, fontSize: Type.caption, lineHeight: lineHeightFor(Type.caption) };
 
 export interface CategoryBudgetRowProps {
   row: CategoryBudgetRowVM;
-  isExpanded: boolean;
-  onExpandedChange: (categoryId: string | undefined) => void;
+  isOpen: boolean;
+  onPress: (categoryId: string) => void;
   onViewDetails: (categoryId: string) => void;
-  onEdit: (budgetId: string) => void;
-  onDelete: (payload: { id: string; name: string }) => void;
 }
 
-function CategoryBudgetRowComponent(props: CategoryBudgetRowProps) {
-  const { row } = props;
+function RowHead({ row }: { row: CategoryBudgetRowVM }) {
+  return (
+    <>
+      <BudgetRing pct={row.usedPct} color={row.ringColor} size={Size.budgetCardRing}>
+        <MaterialCommunityIcons
+          name={toIconName(row.icon, 'tag-outline')}
+          size={Size.iconSm}
+          color={row.color}
+        />
+      </BudgetRing>
+      <BudgetLimitRowBody
+        name={row.name}
+        tag={row.tag}
+        caption={row.caption}
+        amountLabel={row.balanceAmountLabel}
+        amountCode={row.amountCode}
+        amountWord={row.amountWord}
+        amountWordColor={row.amountWordColor}
+        amountMinWidth={Size.budgetDetailAmountColumn}
+      />
+    </>
+  );
+}
+
+function CategoryBudgetRowComponent({
+  row,
+  isOpen,
+  onPress,
+  onViewDetails,
+}: CategoryBudgetRowProps) {
+  if (!row.expands) {
+    return (
+      <PressableFeedback
+        accessibilityRole="button"
+        accessibilityLabel={row.accessibilityLabel}
+        onPress={() => onPress(row.categoryId)}
+        style={CATEGORY_BUDGET_ROW_STYLE}
+      >
+        <RowHead row={row} />
+      </PressableFeedback>
+    );
+  }
+
   return (
     <Accordion
       selectionMode="single"
-      value={props.isExpanded ? row.categoryId : ''}
-      onValueChange={(value: string | undefined) =>
-        props.onExpandedChange(value === row.categoryId ? row.categoryId : undefined)
-      }
+      value={isOpen ? row.categoryId : ''}
+      onValueChange={() => onPress(row.categoryId)}
       hideSeparator
-      className="border-separator border-b"
     >
       <Accordion.Item value={row.categoryId}>
         <Accordion.Trigger
           accessibilityLabel={row.accessibilityLabel}
-          accessibilityState={{ expanded: props.isExpanded }}
-          className="gap-0 px-4 py-2"
-          style={{ paddingHorizontal: Spacing.md, paddingVertical: Spacing.xs, gap: 0 }}
+          accessibilityState={{ expanded: isOpen }}
+          style={CATEGORY_BUDGET_ROW_STYLE}
         >
-          <View className="flex-row items-center gap-2.5" style={{ flex: 1 }}>
-            <View className="items-center" style={{ width: Size.budgetCategoryColumn }}>
-              <BudgetRing pct={row.usedPct} color={row.ringColor} size={Size.budgetCategoryRing}>
-                <MaterialCommunityIcons
-                  name={toIconName(row.icon, 'tag-outline')}
-                  size={Size.iconXs}
-                  color={row.color}
-                />
-              </BudgetRing>
-            </View>
-            <View style={{ flex: 1 }}>
-              <TitleWithChip name={row.name} titleFontSize={Type.body}>
-                <Chip
-                  size="sm"
-                  variant="soft"
-                  color={row.statusChipColor}
-                  className="min-h-5 py-0"
-                  accessibilityRole="text"
-                  accessibilityLabel={row.statusLabel}
-                >
-                  <Chip.Label
-                    numberOfLines={1}
-                    style={{
-                      color: row.ringColor,
-                      fontSize: Type.chipMeta,
-                      lineHeight: lineHeightFor(Type.chipMeta),
-                    }}
-                    className="font-inter-bold uppercase"
-                  >
-                    {row.statusLabel}
-                  </Chip.Label>
-                </Chip>
-              </TitleWithChip>
-              <Typography
-                style={{ fontSize: Type.micro, lineHeight: lineHeightFor(Type.micro) }}
-                className="font-inter text-muted mt-0.5"
-              >
-                {row.spentPlannedUsedLabel}
-              </Typography>
-            </View>
-            <View className="items-end">
-              <Typography
-                style={{
-                  color: row.ringColor,
-                  fontSize: Type.bodyStrong,
-                  lineHeight: lineHeightFor(Type.bodyStrong),
-                }}
-                className="font-sora-bold"
-              >
-                {row.balanceAmountLabel}
-              </Typography>
-              <Typography
-                style={{ fontSize: Type.chip, lineHeight: lineHeightFor(Type.chip) }}
-                className="font-inter text-muted"
-              >
-                {row.balanceMetaLabel}
-              </Typography>
-            </View>
-            <Accordion.Indicator isAnimatedStyleActive={false}>
-              <MaterialCommunityIcons
-                name={props.isExpanded ? 'chevron-up' : 'chevron-down'}
-                size={Size.iconXs}
-                color={Colors.dark.text2}
-              />
-            </Accordion.Indicator>
-          </View>
-        </Accordion.Trigger>
-        <Accordion.Content className="bg-background/30 px-0 pb-0" style={{ padding: 0 }}>
-          {row.budgets.map((budget) => (
-            <NamedBudgetRow
-              key={budget.id}
-              budget={budget}
-              onEdit={props.onEdit}
-              onDelete={props.onDelete}
+          <RowHead row={row} />
+          <Accordion.Indicator isAnimatedStyleActive={false}>
+            <MaterialCommunityIcons
+              name={isOpen ? 'chevron-up' : 'chevron-down'}
+              size={Size.iconXs}
+              color={Colors.dark.text2}
             />
+          </Accordion.Indicator>
+        </Accordion.Trigger>
+        <Accordion.Content
+          className="bg-background/45 border-separator border-t"
+          style={{ padding: 0 }}
+        >
+          {row.ringRows.map((ringRow, index) => (
+            <View key={ringRow.id} className={index > 0 ? 'border-separator border-t' : undefined}>
+              <CategoryBudgetRingRow row={ringRow} nested />
+            </View>
           ))}
-          {row.unassignedSpend > 0 ? (
-            <UnassignedSpendingRow amountLabel={row.unassignedSpendLabel} />
+          {row.unassigned ? (
+            <View className="border-separator border-t">
+              <CategoryUnassignedRow row={row.unassigned} nested />
+            </View>
           ) : null}
           <PressableFeedback
             accessibilityRole="button"
             accessibilityLabel={Strings.budgetViewCategoryDetailsA11y(row.name)}
-            onPress={() => props.onViewDetails(row.categoryId)}
-            className="min-h-11 flex-row items-center gap-2 px-4"
+            onPress={() => onViewDetails(row.categoryId)}
+            className="border-separator border-t"
+            style={CATEGORY_BUDGET_NESTED_ROW_STYLE}
           >
-            <View className="items-center" style={{ width: Size.budgetCategoryColumn }}>
-              <View className="border-border bg-default h-8 w-8 items-center justify-center rounded-full border">
-                <MaterialCommunityIcons
-                  name="chart-box-outline"
-                  size={Size.iconXs}
-                  color={Colors.dark.text2}
-                />
-              </View>
-            </View>
-            <Typography
-              style={{ fontSize: Type.micro, lineHeight: lineHeightFor(Type.micro) }}
-              className="font-inter-semibold text-foreground flex-1"
-            >
+            <Text className="font-inter-medium text-accent" style={DETAILS_TEXT}>
               {Strings.budgetViewCategoryDetails(row.name)}
-            </Typography>
+            </Text>
             <MaterialCommunityIcons
               name="chevron-right"
               size={Size.iconXs}

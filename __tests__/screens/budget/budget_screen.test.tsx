@@ -537,10 +537,8 @@ function namedBudget(id: string, name: string, planned: number): NamedBudgetVM {
     planned,
     limit: planned,
     left: planned,
-    spentPlannedLabel: `0 / ${planned} spent`,
     balanceAmountLabel: String(planned),
     accessibilityLabel: name,
-    menuAccessibilityLabel: `Actions for ${name}`,
   });
 }
 
@@ -561,14 +559,9 @@ function categoryRow(
     left: planned - spent,
     usedPct: planned > 0 ? spent / planned : 0,
     status: 'on-track',
-    statusLabel: 'On track',
-    statusChipColor: 'default',
-    spentPlannedUsedLabel: `${spent} / ${planned} spent`,
     balanceAmountLabel: String(planned - spent),
-    balanceMetaLabel: 'EGP left',
     ringColor: Colors.dark.positive,
     unassignedSpend: spent,
-    unassignedSpendLabel: `${spent} EGP`,
     budgets,
     accessibilityLabel: name,
     tag: undefined,

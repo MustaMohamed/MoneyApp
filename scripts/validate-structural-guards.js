@@ -184,8 +184,6 @@ const NAMED_ROWS = [
       `${BUDGET}/components/budget_bar.tsx`,
       `${BUDGET}/components/budget_tool_rail.tsx`,
       `${BUDGET}/components/category_budget_row.tsx`,
-      `${BUDGET}/components/named_budget_row.tsx`,
-      `${BUDGET}/components/unassigned_spending_row.tsx`,
       `${BUDGET}/components/budget_screen_skeleton.tsx`,
       `${BUDGET}/components/income_sheet.tsx`,
       `${BUDGET}/components/set_budget_sheet.tsx`,

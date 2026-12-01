@@ -120,7 +120,6 @@ describe('budget categories ledger view models', () => {
         usedPct: 0.76,
         status: 'on-track',
         unassignedSpend: 200,
-        unassignedSpendLabel: '200 EGP',
       }),
     );
     expect(result.rows[0].budgets).toEqual([
@@ -128,13 +127,11 @@ describe('budget categories ledger view models', () => {
         planned: 2000,
         spent: 1400,
         left: 600,
-        shareLabel: Strings.budgetCategoriesShare(80),
       }),
       expect.objectContaining({
         planned: 500,
         spent: 300,
         left: 200,
-        shareLabel: Strings.budgetCategoriesShare(20),
       }),
     ]);
     for (const budget of result.rows[0].budgets) {
@@ -626,7 +623,7 @@ describe('the Categories lens prints whole percents with a half rounded up (MA-1
     );
 
     expect(categoryRow).toMatchObject({
-      spentPlannedUsedLabel: Strings.budgetCategoriesSpentPlannedUsed('145', '1,000', 15),
+      caption: Strings.budgetCategoriesSpentPlannedUsed('145', '1,000', 15),
       accessibilityLabel: Strings.budgetCategoriesCategoryA11y(
         'Food & Dining',
         '145',
@@ -661,21 +658,6 @@ describe('the Categories lens prints whole percents with a half rounded up (MA-1
 
     expect(summary.hero?.frame.rail.accessibilityLabel).toBe(
       Strings.budgetCategoriesSummaryUsed(15),
-    );
-  });
-
-  it('budgets of 145 and 855 in one category give the first 15% of category', () => {
-    const { row: categoryRow } = ledger(
-      [
-        row('food', 145, '2026-07', 'Dining out', 'dining'),
-        row('food', 855, '2026-07', 'Monthly meals', 'meals'),
-      ],
-      {},
-      0,
-    );
-
-    expect(categoryRow.budgets.find((budget) => budget.id === 'dining')?.shareLabel).toBe(
-      Strings.budgetCategoriesShare(15),
     );
   });
 });
@@ -732,19 +714,13 @@ describe('figures under half a cent and spends that tie their limit to the cent 
   };
 
   it('the category row, its named budget and the summary read left at the tie and over 0.01 past it', () => {
-    const leftMeta = Strings.budgetCategoriesBalanceMeta('left');
-    const overMeta = Strings.budgetCategoriesBalanceMeta('over');
-
     const over = ledger(0.31);
     expect(over.row).toMatchObject({
       status: 'over',
-      statusChipColor: 'danger',
-      balanceMetaLabel: overMeta,
+      amountWord: Strings.budgetCategoryDetailBudgetOver,
     });
-    expect(over.budget).toMatchObject({
-      balanceMetaLabel: overMeta,
-      ringColor: Colors.dark.budgetOver,
-    });
+    expect(over.budget).toMatchObject({ ringColor: Colors.dark.budgetOver });
+    expect(over.row.ringRows[0].amountWord).toBe(Strings.budgetCategoryDetailBudgetOver);
     expect(over.summary.hero?.frame).toMatchObject({
       currencyCode: Strings.budgetCategoryDetailHeroOverCode('EGP'),
       amountColor: Colors.dark.negative,
@@ -757,13 +733,10 @@ describe('figures under half a cent and spends that tie their limit to the cent 
     const tie = ledger(0.1 + 0.2);
     expect(tie.row).toMatchObject({
       status: 'watch',
-      statusChipColor: 'default',
-      balanceMetaLabel: leftMeta,
+      amountWord: Strings.budgetCategoryDetailBudgetLeft,
     });
-    expect(tie.budget).toMatchObject({
-      balanceMetaLabel: leftMeta,
-      ringColor: Colors.dark.budgetNear,
-    });
+    expect(tie.budget).toMatchObject({ ringColor: Colors.dark.budgetNear });
+    expect(tie.row.ringRows[0].amountWord).toBe(Strings.budgetCategoryDetailBudgetLeft);
     expect(tie.summary.hero?.frame).toMatchObject({
       currencyCode: 'EGP',
       amountColor: undefined,

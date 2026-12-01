@@ -235,6 +235,7 @@ export function useCategoryDetail() {
       spendByMonth,
       spendByBudgetId,
       month,
+      currentMonth,
       budgetId: targetBudgetId,
       group: categoryGroup,
     });
@@ -242,6 +243,7 @@ export function useCategoryDetail() {
     budgetRows,
     category,
     categoryGroup,
+    currentMonth,
     hasLoaded,
     month,
     spendByBudgetId,

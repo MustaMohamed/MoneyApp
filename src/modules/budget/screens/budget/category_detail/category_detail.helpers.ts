@@ -5,27 +5,27 @@ import type { SwipeAction } from '@/components/ui/swipeable_row';
 import { CURRENCY_CONFIG } from '@/constants/currency';
 import { type BudgetGroup, Currency } from '@/constants/enums';
 import { Strings } from '@/constants/strings';
-import { Colors } from '@/constants/theme';
-import { AcctTokens, CoreTokens } from '@/constants/theme_tokens';
+import { CoreTokens } from '@/constants/theme_tokens';
 import type { Account } from '@/modules/accounts/entities/account.entity';
 import type { Budget } from '@/modules/budget/entities/budget.entity';
 import {
   type MonthLifecycle,
+  buildBudgetRingRow,
   buildCategoryBudgetRows,
   computeBudgetHealth,
   getBudgetsForCategoryMonth,
   remainingLabel,
+  resolveBudgetRowTag,
   resolveMonthLifecycle,
 } from '@/modules/budget/screens/budget/budget.helpers';
 import type { BudgetEditTargetVM } from '@/modules/budget/screens/budget/budget.hook';
 import type {
   BudgetHealth,
-  NamedBudgetVM,
+  CategoryBudgetRingRowVM,
+  CategoryUnassignedRowVM,
 } from '@/modules/budget/screens/budget/budget_categories.types';
 import { resolveBudgetGroupRowValue } from '@/modules/budget/screens/budget/components/set_budget_sheet.helpers';
 import {
-  BUDGET_LIMIT_TAGS,
-  type BudgetLimitTag,
   budgetHeroBar,
   budgetHeroFigure,
   budgetStatusHeroTag,
@@ -33,7 +33,6 @@ import {
 import { sameBudgetName } from '@/modules/budget/utils/budget_name';
 import type { Category } from '@/modules/categories/entities/category.entity';
 import {
-  type RowGlyph,
   type TransactionRowPresentation,
   buildTransactionRowPresentation,
   resolveCategoryGlyph,
@@ -190,33 +189,6 @@ function resolveHeroTag(health: BudgetHealth, lifecycle: MonthLifecycle): Detail
   return health === 'watch' ? HERO_TAGS.watch : HERO_TAGS.onTrack;
 }
 
-export interface CategoryBudgetRingRowVM {
-  id: string;
-  name: string;
-  ringShare: number;
-  ringColor: string;
-  usedLabel: string;
-  caption: string;
-  amountLabel: string;
-  amountCode: string;
-  amountWord: string;
-  amountWordColor: string;
-  tag?: BudgetLimitTag;
-  accessibilityLabel: string;
-}
-
-export interface CategoryUnassignedRowVM {
-  name: string;
-  caption: string;
-  glyphName: RowGlyph['glyphName'];
-  glyphColor: string;
-  amountLabel: string;
-  amountCode: string;
-  amountWord: string;
-  amountWordColor: string;
-  accessibilityLabel: string;
-}
-
 export interface CategoryBudgetsCardVM {
   count: number;
   rows: CategoryBudgetRingRowVM[];
@@ -251,14 +223,19 @@ export function buildCategoryBudgetsCard({
     spendByMonth,
     spendByBudgetId,
     yearMonth: month,
+    currentMonth,
   });
   const lifecycle = resolveMonthLifecycle(month, currentMonth);
-  const ringRows = (rows[0]?.budgets ?? []).map((budget) => toRingRow(budget, lifecycle));
-  const unassignedSpend = rows[0]?.unassignedSpend ?? 0;
+  const ringRows = (rows[0]?.budgets ?? []).map((budget) =>
+    buildBudgetRingRow(
+      budget,
+      resolveBudgetRowTag(computeBudgetHealth(budget.spent, budget.planned), lifecycle),
+    ),
+  );
   return {
     count: ringRows.length,
     rows: ringRows,
-    unassigned: unassignedSpend > 0 ? toUnassignedRow(category, unassignedSpend) : undefined,
+    unassigned: rows[0]?.unassigned,
     emptyLine:
       ringRows.length === 0
         ? Strings.budgetCategoryDetailNoBudgets(fullMonthName(month))
@@ -273,6 +250,8 @@ interface CategoryBudgetEditTargetInput {
   spendByBudgetId: Record<string, number>;
   /** The selected month, `YYYY-MM`. */
   month: string;
+  /** The local month, `YYYY-MM`. */
+  currentMonth: string;
   budgetId: string | undefined;
   group: BudgetGroup | undefined;
 }
@@ -283,6 +262,7 @@ export function buildCategoryBudgetEditTarget({
   spendByMonth,
   spendByBudgetId,
   month,
+  currentMonth,
   budgetId,
   group,
 }: CategoryBudgetEditTargetInput): BudgetEditTargetVM | undefined {
@@ -293,6 +273,7 @@ export function buildCategoryBudgetEditTarget({
     spendByMonth,
     spendByBudgetId,
     yearMonth: month,
+    currentMonth,
   }).rows.at(0);
   const budget = row?.budgets.find((candidate) => candidate.id === budgetId);
   if (!row || !budget) return undefined;
@@ -328,54 +309,6 @@ export function buildCategoryBudgetRowActions(
       onPress: () => onRemove(budgetId),
     },
   ];
-}
-
-function toUnassignedRow(category: Category, spend: number): CategoryUnassignedRowVM {
-  const amountLabel = formatAmount(spend);
-  return {
-    name: Strings.budgetCategoriesUnassignedSpending,
-    caption: Strings.budgetCategoriesUnassignedExplanation,
-    glyphName: resolveCategoryGlyph(category).glyphName,
-    glyphColor: AcctTokens.graphite.soft,
-    amountLabel,
-    amountCode: CURRENCY_CONFIG[Currency.EGP].code,
-    amountWord: Strings.budgetPlansSpentStatus,
-    amountWordColor: Colors.dark.text2,
-    accessibilityLabel: Strings.budgetCategoryDetailUnassignedA11y(amountLabel),
-  };
-}
-
-function toRingRow(budget: NamedBudgetVM, lifecycle: MonthLifecycle): CategoryBudgetRingRowVM {
-  const health = computeBudgetHealth(budget.spent, budget.planned);
-  const over = health === 'over';
-  return {
-    id: budget.id,
-    name: budget.name,
-    ringShare: budget.usedPct ?? 0,
-    ringColor: budget.ringColor,
-    usedLabel: budget.usedLabel,
-    caption: Strings.budgetCategoryDetailBudgetSpentOf(
-      formatAmount(budget.spent),
-      formatAmount(budget.planned),
-    ),
-    amountLabel: budget.balanceAmountLabel,
-    amountCode: CURRENCY_CONFIG[Currency.EGP].code,
-    amountWord: over
-      ? Strings.budgetCategoryDetailBudgetOver
-      : Strings.budgetCategoryDetailBudgetLeft,
-    amountWordColor: over ? Colors.dark.negative : Colors.dark.text2,
-    tag: resolveBudgetRowTag(health, lifecycle),
-    accessibilityLabel: budget.accessibilityLabel,
-  };
-}
-
-function resolveBudgetRowTag(
-  health: BudgetHealth,
-  lifecycle: MonthLifecycle,
-): BudgetLimitTag | undefined {
-  if (health === 'over') return BUDGET_LIMIT_TAGS.over;
-  if (health === 'watch' && lifecycle !== 'completed') return BUDGET_LIMIT_TAGS.watch;
-  return undefined;
 }
 
 export interface CategorySpendingRowVM {
