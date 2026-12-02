@@ -1,10 +1,10 @@
 # Question record
 
-A skill that cannot answer a question in an unattended run parks it as a question record, one issue comment that stands alone. `/land` parks any question it cannot rule, in any run. A session that never saw the run answers the record from its text and the code. `/issue-review`, `/prep`, `/land` and `/queue asks` write and read records. `scripts/board.sh questions` and `scripts/board_next.mjs` count them.
+A skill that cannot answer a question in an unattended run parks it as a question record, one issue comment that a session that never saw the run can answer from its text and the code. `/issue-review`, `/prep`, `/land` and `/queue asks` write and read records, and `scripts/board.sh questions` and `scripts/board_next.mjs` count them.
 
 ## Unattended runs
 
-A run is unattended when its task prompt holds the line `Run: unattended`. Any other run is typed. A typed run asks in the session as it always has, except `/land`, which parks in a typed run too.
+A run is unattended when its task prompt holds the line `Run: unattended`. Any other run is typed. A typed run asks in the session, except `/land`, which parks any question it cannot rule in either kind of run.
 
 ## The record
 
@@ -37,8 +37,8 @@ The first line is the state, and scripts read it from that line alone. A record 
 gh api -X PATCH repos/MustaMohamed/MoneyApp/issues/comments/<id> -f body="$BODY"
 ```
 
-The edit sets the first line to `Question: answered <yyyy-mm-dd>`. It inserts a new second line: `Answer: <option letter>` when the user chose, or `Answered by #<pr>` when the code had already answered it. Every other line stays as it was. `bash scripts/board.sh questions <n>` prints `<comment id> <html_url>` per open record on issue `<n>`.
+The edit sets the first line to `Question: answered <yyyy-mm-dd>` and inserts a new second line: `Answer: <option letter>` when the user chose, or `Answered by #<pr>` when the code had already answered it. Every other line stays as it was. `bash scripts/board.sh questions <n>` prints `<comment id> <html_url>` per open record on issue `<n>`.
 
 ## Restatement check
 
-A record must read the same to a session that never saw the run. Before `gh issue comment`, give one fresh subagent (`subagent_type: general-purpose`) the record text alone, nothing else. Have it restate the question and its options in its own words. Compare the restatement with the `Asks:` line and the option list. A restatement that names another question or another set of options fails. Rewrite the record once and check again. Park a record that fails twice anyway, with `Unclear: <restatement>` as its last line.
+Before `gh issue comment`, give one fresh subagent (`subagent_type: general-purpose`) the record text and nothing else. Have it restate the question and its options in its own words. A restatement that names another question or another set of options than the `Asks:` line and the option list fails. Rewrite the record once and check again. Park a record that fails twice anyway, with `Unclear: <restatement>` as its last line.
