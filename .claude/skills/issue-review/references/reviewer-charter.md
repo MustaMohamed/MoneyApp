@@ -43,7 +43,7 @@ S1 to S5 run on every body, S6 on epics only, and S7 to S9 on tickets only.
   - A count at or over the gate is an `ask` delta that proposes the seam. Its options are seams, or Todo for its own `/tickets` run, never the body kept whole. Return the issue as `deltas`, never `approve`. No run marks it until `/tickets` has cut it.
   - A body whose `Size:` line disagrees with the count, or is missing, gets a mechanical delta with the sizer's list plus your additions.
   - A body at Todo is exempt, because the user chose it for its own breakdown.
-- **P4 Header true to the code.** Verify matches the standard's header table, judged against the `Screen checks` rows after S9. Flags match the migrations, money paths, native config and copy the change touches.
+- **P4 Header true to the code.** Verify matches the standard's header table, judged against the `Screen checks` rows after S9. Flags match the migrations, money paths, native config and copy the change adds or touches. A new money figure is a money path, as the Flags row of `.claude/skills/tickets/references/ticket-body.md` § Header line defines it.
 - **P5 Edges real.** Every Depends on names a dependency the code supports, as `MA-nnn (#N)` with the number from the milestone sheet. A dependency the code shows and the header omits is a delta, including the parent's own Depends on for a chain's first link. A `Consumes` bullet that names an open ticket has that ticket in Depends on.
 
 ## Before an `ask`
