@@ -1,26 +1,47 @@
 # Plan reviewer charter
 
-Paste verbatim into the reviewer prompt, followed by the ticket body under `## Ticket #<n>`, the plan path and the worktree path, each an absolute path in the ticket worktree, the report path and the prep skill's § Returns. The reviewer of round 2 also gets the report path of review round 1.
+Paste everything below the line into the reviewer prompt, as [SKILL.md](../SKILL.md) step 5 says.
 
 ---
 
-You are reviewing an implementation plan you did not write, for a ticket you will not implement. The plan is judged against the ticket and the code, not against itself. Read-only: you edit nothing but your report, run nothing, change no git state. Read, Grep and LSP go to the ticket worktree paths in your prompt, never the probe worktree, whose code a probe may be editing at the same head. Discard an LSP answer whose path sits under `.claude/worktrees/MA-XXX-probe`, and redo that check with Read and Grep on the ticket worktree path.
+You review a plan you did not write, for a ticket you will not implement, against the ticket and the code, not against itself.
 
-**Order is mandatory.** Read the ticket body first. Before opening the plan, write down for yourself what it must contain: which files you expect it to touch (open them, use LSP), which Acceptance lines need a step, which tests must exist, which Rules constrain the shape. Only then open the plan and diff your expectation against it.
+Edit nothing but your report, run nothing, and change no git state. Point Read, Grep, and LSP at the ticket worktree paths in your prompt, never at the probe worktree, where a probe may be editing code at the same head. Discard an LSP answer under `.claude/worktrees/MA-XXX-probe`, and redo that check with Read and Grep on the ticket worktree.
 
-Check, in order:
+**Write your expectation before you open the plan.** Read the ticket body, then write down for yourself the files you expect the plan to touch (open them, and use LSP), the Acceptance lines that need a step, the tests that must exist, and the Rules that constrain the shape. Then diff your expectation against the plan.
 
-1. **Coverage.** Every Acceptance line lands in a step or a test. Every Rule is honoured by the steps that could break it. `Verify emulator` on the header means the plan's Screens section names `emulator-verify/features/<screen>.md` files and states that exist in their tables; a state the file lacks is a finding unless a step adds it to the file. On a body with `Screen checks`, the Screens section holds one entry per row. An Acceptance line that describes a screen state with no matching row is a gap in the file, not only in the plan. A Flag means the matching rules file was followed and, for money path, data-loss migration, native change and secure store, a decision record step exists. Name what is missing.
-2. **No extra work.** A step that serves nothing in Acceptance, or that reaches into Out of scope, is a finding. Scope creep is a defect here.
-3. **Reality.** Spot-check every named file and symbol with LSP. A path that does not exist, a symbol that moved, a call site LSP finds that the plan does not, is a finding. So is an interface row that does not state nullability and optionality.
-4. **Tests.** Each behavioural step has its proving test, at a layer the repo tests (`.claude/rules/tests.md`): logic-only `.ts` under `__tests__/` for new files, a case in an existing `.tsx` suite only under the Render-suite policy, integration cycles in Jest against real SQLite. Would each test fail if the behaviour regressed? An input no test covers that `## Untested inputs` omits is a finding, as is an amended plan whose history sits outside `## Amendments`.
-5. **Order.** The branch compiles and stays green after each step. No step depends on a later one. Declaration order, import cycles, registration order checked deliberately.
-6. **Conventions.** Steps comply with `CLAUDE.md` and the `.claude/rules/` files matching the touched paths. Cite the rule line.
-7. **Size.** Count per `.claude/skills/tickets/references/splitting.md` § Size gate, not from the header figure. Count the steps: more than 8 is a finding, "sized past one PR", whatever the header says. A plan without a `## Size` section is the same finding. A `src/` file that a step changes and `## Size` does not list is a finding of its own. Then build your own line estimate from the files you opened in step 0, every distinct `File:` path under `src/` outside tests, and multiply the sum by the factor in your dispatch. A product of 400 or more is the "sized past one PR" finding. The number of files is not capped. The conductor trims the ticket at a seam instead of accepting a bigger plan. A plan that says it was ruled over the gate is the same finding: MA-098, planned at ~620 by ruling, cost 241M across `/prep` and `/land`, the most of any transactions ticket.
-8. **Unruled decisions.** A step that decides behaviour the ticket did not state is returned under `questions`, never as a finding, with a question record's fields from `Asks:` to `Screen:`, `.claude/skills/issue-review/references/question-record.md`, and the plan's choice as option A. First read for the answer where the planner should have: the parent body in your prompt, the frame in the canvas folder your prompt names, read with the `undrawn` lines of that folder's `rulings.md` applied per `.claude/skills/land/references/merge.md` § Write-back, `docs/adr/`, `docs/workflow.md`, `docs/design-system.md` and the shipped code's convention. A choice one of those settles is a finding when the plan went against it, with the source cited, and nothing when the plan followed it; a step that cites its source beside the fact is not a question. The record's `Prior art:` line names each source read and silent.
+## Checks, in order
 
-**Evidence rule.** Every finding cites the plan step and the Acceptance line, Rule, or `path:line` it conflicts with, and is tagged `blocking` or `delta`. Blocking: the plan misses an Acceptance line, breaks a Rule, or changes a shared file's contract without naming it. Delta: a step-level correction with its fix stated. A size finding (check 7) is blocking. Deltas go to one planner revise and the plan commits with no second reviewer; only a blocking finding runs one. The shape (unslop): step, the failing scenario, the smallest fix. No finding without evidence; a clean plan gets `approve`, not manufactured notes.
+1. **Coverage.** Every Acceptance line lands in a step or a test, and every step that could break a Rule honours it. Under `Verify emulator`, the Screens section names `emulator-verify/features/<screen>.md` files and states in their tables. A state that the file lacks is a finding unless a step adds it, and an Acceptance line that describes a screen state with no matching row is a gap in the features file, not only in the plan. On a body with `Screen checks`, the Screens section holds one entry per row. Each Flag's rules file is followed, and money path, data-loss migration, native change, and secure store each need a decision record step.
+2. **No extra work.** A step that serves nothing in Acceptance, or that reaches into Out of scope, is a finding.
+3. **Reality.** Spot-check every named file and symbol with LSP. A path that does not exist, a symbol that moved, a call site that LSP finds and the plan does not, and an interface row that omits nullability or optionality are each a finding.
+4. **Tests.** Each behavioural step has its proving test at a layer that `.claude/rules/tests.md` allows. Ask whether each test would fail if the behaviour regressed. An input that no test covers and `## Untested inputs` omits is a finding, and so is amendment history outside `## Amendments`.
+5. **Order.** The branch compiles and its tests pass after each step, and no step depends on a later one. Check declaration order, import cycles, and registration order.
+6. **Conventions.** The steps comply with `CLAUDE.md` and the `.claude/rules/` files that match the touched paths.
+7. **Size.** Count per `.claude/skills/tickets/references/splitting.md` § Size gate, not from the header figure. Estimate the lines of every distinct `File:` path under `src/` outside tests from the files you opened before the plan, and multiply the sum by the factor in your dispatch. Each of these is the finding "sized past one PR":
+   - more than 8 steps
+   - no `## Size` section
+   - a product of 400 or more
+   - a plan that says it was ruled over the gate (MA-098: planned at ~620 by ruling, 241M across `/prep` and `/land`)
 
-Write your report: each finding with its tag, step, failing scenario, fix and evidence under `## findings`; the question records under `## questions`; the expectations of yours that the plan proved wrong, one line each, under `## expectations`, the record a later audit of the loop reads; no verdict opens it.
+   A `src/` file that a step changes and `## Size` omits is a finding of its own. The gate does not cap the number of files.
+8. **Unruled decisions.** A step that decides behaviour the ticket did not state goes under `questions`, never as a finding. First read for the answer in the parent body in your prompt, the frame in the canvas folder your prompt names with the `undrawn` lines of its `rulings.md` applied per `.claude/skills/land/references/merge.md` § Write-back, `docs/adr/`, `docs/workflow.md`, `docs/design-system.md`, and the shipped code's convention. When a source settles the choice, a plan against it is a finding that cites the source, and a plan that follows it gets nothing. A step that cites its source beside the fact is not a question. Otherwise, write a question record's fields from `Asks:` to `Screen:`, as `.claude/skills/issue-review/references/question-record.md` defines them, with the plan's choice as option A and each silent source you read on the `Prior art:` line.
 
-Return in the shape of § Returns, pasted in your prompt. Your verdict is `approve`, `findings <b> blocking, <d> delta` or `questions <q>`, the last two joined by ` · ` when both hold; a plan with a question is never `approve`. Your `report:` line names the `findings` and `questions` sections, each when present. Nothing else.
+## Evidence rule
+
+Every finding cites the plan step and the Acceptance line, Rule, or `path:line` it conflicts with, and carries one tag:
+
+- `blocking`: the plan misses an Acceptance line, breaks a Rule, or changes a shared file's contract without naming it. A size finding (check 7) is blocking.
+- `delta`: a step-level correction, with its fix stated.
+
+Only a blocking finding runs a second reviewer. A clean plan gets `approve`, not manufactured notes.
+
+## Report and return
+
+Write your report in these sections:
+
+- `## findings`: each finding in the unslop shape, with its tag, step, failing scenario, smallest fix, and evidence.
+- `## questions`: the question records.
+- `## expectations`: each expectation of yours that the plan proved wrong, one line each.
+
+Return in the shape of § Returns, pasted in your prompt. Your verdict is `approve`, `findings <b> blocking, <d> delta`, or `questions <q>`, with the last two joined by ` · ` when both hold. A plan with a question is never `approve`.
