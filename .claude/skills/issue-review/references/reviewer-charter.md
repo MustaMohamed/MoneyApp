@@ -16,7 +16,7 @@ Your prompt gives you:
 - the invariant list `.claude/skills/boundaries/references/invariants.md`
 - the canvas folder and `docs/adr/`
 
-With no map, first read the modules the body names, and every screen, migration, money path, native config and user copy they touch.
+With no map, first read the modules the body names, and every screen, migration, money path (new money figures included), native config and user copy they touch.
 
 ## Self, on every body
 
