@@ -64,7 +64,7 @@ Load each phase's file on entry, and read [references/returns.md](references/ret
 2. Battery, [battery.md](references/battery.md).
 3. Triage and fix, [triage.md](references/triage.md).
 4. Re-check, [recheck.md](references/recheck.md).
-5. Merge summary, [merge.md](references/merge.md).
+5. Blind check and merge summary, [merge.md](references/merge.md) and [blind.md](references/blind.md).
 
 Record a phase with nothing to do as vacuous (`P4: vacuous, no fixes`). Never skip one silently.
 
@@ -73,14 +73,15 @@ Record a phase with nothing to do as vacuous (`P4: vacuous, no fixes`). Never sk
 `~/.ship/MoneyApp/MA-XXX/` is outside every repo and worktree. The merge summary, `~/.ship/MoneyApp/queue/ship-<n>-summary.md`, sits beside the run log and stays.
 
 ```
-issue.md                         # the ticket body at entry; every dispatch gets this path
-plan.md                          # the plan as committed on the branch; every dispatch gets this path
+issue.md                         # the ticket body at entry; every dispatch but the blind check's gets this path
+plan.md                          # the plan as committed on the branch; every dispatch but the blind check's gets this path
 pr.md                            # the PR body, written at phase 2, completed at phase 5
 state.md                         # phase state, one Log line per phase, written when its dispatch goes and completed when it ends; the only resume point
 findings/cycle-<n>.md            # each triage's consolidated list, what the re-check verifies against
 findings/<role>-<sha>[-<k>].md   # each dispatch's report, references/returns.md
 findings/chain-<sha>.log         # the implementer's parity chain output
 findings/render/                 # render pass and render lens screenshots, and the invariant pass's bounds dumps
+findings/blind/<head7>/          # each blind check's rows file, and the blind walk's walk and shots, one folder per head
 features/<screen>.md             # the conductor's cut of each features file, emulator-verify/features/README.md § The rule
 ```
 
@@ -133,7 +134,7 @@ With unpushed commits, push them, re-point the review worktree, and continue. Wi
 
 1. **Subagents never touch the issue or the PR, never push, and never merge.** Only you run `gh`, `git push` and the built-in `code-review`, and only the human merges.
 2. **Reviewers never write code.** The implementer fixes findings and commits.
-3. **Lenses read only.** Each lens works in the review worktree and writes only its report. The render lens alone runs the app from the implementation worktree, since a symlinked `node_modules` resolves zero routes, and edits nothing there. Otherwise that worktree is the implementer's.
+3. **Lenses read only.** Each lens works in the review worktree and writes only its report. The render lens and the blind walk alone run the app from the implementation worktree, since a symlinked `node_modules` resolves zero routes. The render lens edits nothing there, and the blind walk edits only a source force, which it reverts. Otherwise that worktree is the implementer's.
 4. **The run asks the user nothing.** Rule every dispute per § Rulings, and park what you cannot rule per § Parking.
 5. **One branch, one PR, targeting main, opened with `Closes #<n>`.** Never stack PRs.
 6. **Workflow artifacts never reach main.** The one workflow output that merges is a decision record under `docs/adr/`, written through a plan step.
