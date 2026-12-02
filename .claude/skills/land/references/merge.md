@@ -28,6 +28,8 @@ The run ends in this order:
    ```
 
    It prints `recorded #<pr>`, or `kept #<pr>` when the ledger holds the PR already. The ledger keeps each PR's first verdict, while item 7 shows this summary's. Then write the Log line `- <date> blind: <verdict line> at <head7>`. With no check, write `- <date> blind: none at <head7>` and record nothing.
+
+   A red line from the test map's CI wait counts as a red check of step 1. Below the cap, it goes back through phase 3 and nothing below runs. At the cap, it is an item 1 finding, and the test map runs.
 4. Run `bash scripts/board.sh status <n> "Awaiting Human"`.
 5. Write the merge summary below to `~/.ship/MoneyApp/queue/ship-<n>-summary.md`.
 6. Append the summary file from item 1 on, without the PR URL line, to the three phase 2 lines of `pr.md`, then run `gh pr edit <pr-url> --body-file ~/.ship/MoneyApp/MA-XXX/pr.md`.
@@ -45,7 +47,7 @@ The PR URL heads the summary, then these ten items in order. An empty item reads
 2. Decisions that reached "smallest change": the `## Decisions` lines of `state.md` whose who reads `conductor, smallest change`, each with its cost if wrong.
 3. The header Flags, verbatim, and the `REBUILD` line from the Log of `state.md`.
 4. In this order:
-   - CI as step 1 read it: green, or a non-green check explained.
+   - CI as step 1 read it, or as the test map's wait printed it when one ran: green, or a non-green check explained.
    - The commits after the last re-check, named: the plan removal with its `--stat`, and anything else. Never present an unreviewed head as reviewed.
    - Each lens whose `state.md` line reads `LSP: not used`.
    - The size flag: the `Delivered:` line of `node .claude/skills/land/scripts/pr_size.mjs <pr>`, flagged `over 400` with `planned ~<n>` from the plan header beside it when its lines under `src/` pass 400, and `none` otherwise.

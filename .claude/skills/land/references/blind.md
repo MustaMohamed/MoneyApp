@@ -32,22 +32,34 @@ Each dispatch follows [SKILL.md § Dispatch recipe](../SKILL.md), with the input
 
 - the rows file
 - the features folder, `.claude/skills/emulator-verify/features/` in the implementation worktree
-- from that folder, `README.md` and each file the `Screen checks` rows name, or every file in it when the rows file has no `Screen checks` section, to read whole
+- from that folder, `README.md` and each file the `Screen checks` rows name, to read whole. With no `Screen checks` section, the files are those the § Files table of `README.md` maps to a screen the Acceptance lines name, since the whole folder is too much for one walker to read.
 - the canvas folder `~/.ship/MoneyApp/canvas/`, with its `rulings.md`
 - the implementation worktree, its Metro port, the shots folder `findings/blind/<head7>/` and the report path
 
+Before the dispatch, save the implementation worktree's `git status --short`, so that the restore after the walk touches only what the walker changed:
+
+```bash
+git status --short > ~/.ship/MoneyApp/MA-XXX/findings/blind/<head7>/status-before.txt
+```
+
 On a `build: REBUILD` return, record nothing. Have the implementer build as [battery.md](battery.md) item 5 describes for the render lens, then dispatch a fresh walker.
 
-When the walker returns, run `git status --short` in the implementation worktree to catch any force the walker left behind. Each line it prints is a two-letter status, a space and a path. Restore a tracked path with `git checkout -- <path>`. Remove an untracked path, status `??`, with `rm -r <path>`. For each path, write the Log line `- <date> blind: force left in <path>, restored`. Commit nothing.
+When the walker returns, print the status lines the first read did not hold, to catch any force the walker left behind:
 
-**Test map.** The test map needs CI settled at the head. Wait until no check is pending, for at most 30 minutes:
+```bash
+git status --short | grep -vxF -f ~/.ship/MoneyApp/MA-XXX/findings/blind/<head7>/status-before.txt
+```
+
+Each line is a two-letter status, a space and a path. Skip a line whose path the first read also printed, since a path that was there before the walk is not the walker's. Restore a tracked path with `git checkout -- <path>`. Remove an untracked path, status `??`, with `rm -r <path>`. For each path, write the Log line `- <date> blind: force left in <path>, restored`. Commit nothing.
+
+**Test map.** The test map needs CI settled at the head. Wait until no check is pending, for at most 25 minutes, so the wait ends inside the Bash tool's 30-minute background default:
 
 ```bash
 # Bash tool, run_in_background: true. The touch keeps the lease live.
-for i in $(seq 30); do gh pr checks <pr-url> --json bucket --jq '.[].bucket' | grep -q pending || break; touch ~/.ship/MoneyApp/queue/leases/<n>; sleep 60; done; gh pr checks <pr-url> --json name,bucket --jq '.[] | [.name, .bucket] | join(" ")'
+for i in $(seq 25); do gh pr checks <pr-url> --json bucket --jq '.[].bucket' | grep -q pending || break; touch ~/.ship/MoneyApp/queue/leases/<n>; sleep 60; done; gh pr checks <pr-url> --json name,bucket --jq '.[] | [.name, .bucket] | join(" ")'
 ```
 
-When any line the wait prints ends `pending`, dispatch nothing, and the verdict line is `unwalked, CI pending`. Otherwise dispatch a fresh `general-purpose` agent with the test map charter and these inputs:
+Then act on the lines the wait printed. With no line, or a line ending `pending`, dispatch nothing, and the verdict line is `unwalked, CI pending`. With a line ending `fail`, follow step 3 of [merge.md § Present for merge](merge.md). Otherwise, dispatch a fresh `general-purpose` agent with the test map charter and these inputs:
 
 - the rows file
 - the PR's test files, from `gh pr diff <pr-url> --name-only | grep '^__tests__/' | head -40`, as paths in the review worktree re-pointed at the head ([SKILL.md § Worktrees](../SKILL.md))
