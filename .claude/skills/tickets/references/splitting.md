@@ -59,7 +59,9 @@ The count is the last bullet of the ticket's Context. It names every file on the
 
 ## Combining
 
-Every ticket runs the full review battery, about 17M tokens before its first line, however small it is. Across 32 PRs under ~100 lines, those tickets took 25% of ship tokens for 8% of delivered lines. So `/tickets` cuts by outcome and bundles nothing, and the combine pass of `/issue-review` folds a small ticket, the guest, into another ticket, its host. A fold is a mechanical delta, never an `ask`.
+Every ticket runs the full review battery, about 17M tokens before its first line, however small it is. Across 32 PRs under ~100 lines, those tickets took 25% of ship tokens for 8% of delivered lines. So `/tickets` cuts by outcome and bundles nothing, and the combine pass of `/issue-review` folds a small ticket, the guest, into another ticket, its host. A fold is a mechanical delta, never an `ask`, and step 8 of `/issue-review` is the only step that folds. A `folded into` answer to a question does nothing but name the host that step tries first.
+
+A ticket's epic is its top ancestor, the issue you reach by following `parent` until an issue has none. Tier 4 below and `promote`'s hold both use it.
 
 ### When two tickets combine
 
@@ -68,7 +70,7 @@ A guest and a host combine when every line holds:
 - The guest counts under 150 lines, so two tickets of 150 or more never combine.
 - The two counted figures sum under 400, and a fresh sizer's recount of the bundle body returns `within`, which means under 400 lines and at most 8 plan steps. A host takes another guest while its recount stays `within`.
 - Neither ticket gains a wait. With each removed from the other's Depends on, their open Depends on are the same set.
-- The host has no plan yet. It is an open leaf at Defined with a `Reviewed` date, or at Ready For Development, with a `Size:` line, no open question record and no lease another run holds. A parent never hosts. A host never folds, and a folded guest hosts nothing.
+- The host has no plan yet. It is either another passing leaf under review in the same run, or an open leaf on the milestone with no open question record and no lease. That open leaf sits at Defined with a `Reviewed` date or at Ready For Development, and has a `Size:` line. A parent never hosts. A ticket that took a guest never folds itself, and a folded guest hosts nothing.
 
 ### Host order
 
@@ -89,7 +91,11 @@ Try hosts tier by tier, lowest MA first inside a tier. A host in tiers 1 to 3 ca
    p=$(gh api repos/MustaMohamed/MoneyApp/issues/<m>/parent --jq .number) && bash scripts/board.sh promote "$p"
    ```
 
-3. In every open ticket on the milestone whose Depends on names the guest, replace the guest with the host, whatever the ticket's column. `promote` reads a closed guest as done, so a dependent that still named it would move early.
+3. In every open ticket whose Depends on names the guest, on any milestone and in any column, replace the guest with the host. `promote` reads a closed guest as done, so a dependent that still named it would move early. This lists them:
+
+   ```bash
+   gh issue list --state open --limit 1000 --json number,body --jq '.[] | select(.body | split("\n")[0] | contains("(#<m>)")) | .number'
+   ```
 
 A host at Ready For Development stays there with its `Reviewed` date. The close is `--reason completed` because `promote` closes a parent only when every child closed as completed (`scripts/board.sh:185`). A fold closed as not planned holds its parent open, as #880 held #833 and #785 on 2026-10-28. The board's Item closed workflow moves the guest's row to Done. The reply names each fold and what its `promote` printed.
 
