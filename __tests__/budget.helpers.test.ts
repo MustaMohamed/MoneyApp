@@ -1267,6 +1267,19 @@ describe('the budget tab hero (MA-346)', () => {
         expect(model.counters?.map((counter) => counter.icon)).toEqual(icons);
       },
     );
+
+    it('lays the loaded hero columns out in the skeleton order, both read from HERO_COLUMN_KEYS (MA-302)', () => {
+      const hero = heroOf(
+        summaryFor({ month: '2026-11', today: '2026-11-14', spent: [500], limits: [1000] }),
+      );
+
+      const loaded = buildBudgetHeroListModel(hero, jest.fn()).columns.map((c) => c.label);
+      const skeleton = buildBudgetHeroSkeletonModel('2026-11', '2026-11-14').columns.map(
+        (c) => c.label,
+      );
+
+      expect(loaded).toEqual(skeleton);
+    });
   });
 });
 

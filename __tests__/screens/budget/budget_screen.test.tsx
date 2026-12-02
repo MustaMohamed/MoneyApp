@@ -11,6 +11,7 @@ import type {
   NamedBudgetVM,
 } from '@/modules/budget/screens/budget/budget_categories.types';
 import type { EmptyMonthPreviewVM } from '@/modules/budget/screens/budget/empty_month_preview.helpers';
+import { buildBudgetStateChips } from '@/modules/budget/screens/budget/filter/filter.helpers';
 import { makeTestBudgetEditTarget } from '@/test_helpers/budget';
 
 interface RefreshControlTestProps {
@@ -133,9 +134,61 @@ jest.mock('@/components/ui/tabs', () => ({
   },
 }));
 jest.mock('@/components/ui/empty_state', () => ({
-  EmptyState: ({ variant }: { variant: string }) => {
-    const { Text } = jest.requireActual<typeof import('react-native')>('react-native');
-    return <Text>{`empty:${variant}`}</Text>;
+  EmptyState: ({ variant, onAction }: { variant: string; onAction?: () => void }) => {
+    const { Pressable, Text } = jest.requireActual<typeof import('react-native')>('react-native');
+    return (
+      <Pressable accessibilityLabel={`empty action ${variant}`} onPress={onAction}>
+        <Text>{`empty:${variant}`}</Text>
+      </Pressable>
+    );
+  },
+}));
+jest.mock('@/components/ui/chip_row', () => ({
+  ChipRow: ({
+    chips,
+    onToggle,
+    testID,
+  }: {
+    chips: Array<{ id: string | undefined; label: string }>;
+    onToggle: (id: string | undefined) => void;
+    testID: string;
+  }) => {
+    const { Pressable, Text, View } =
+      jest.requireActual<typeof import('react-native')>('react-native');
+    return (
+      <View testID={testID}>
+        {chips.map((chip) => (
+          <Pressable
+            key={chip.id ?? 'all'}
+            accessibilityLabel={`chip ${chip.id ?? 'all'}`}
+            onPress={() => onToggle(chip.id)}
+          >
+            <Text>{chip.label}</Text>
+          </Pressable>
+        ))}
+      </View>
+    );
+  },
+}));
+jest.mock('@/components/ui/search_filter_row', () => ({
+  SearchFilterRow: ({
+    value,
+    placeholder,
+    onChangeText,
+  }: {
+    value: string;
+    placeholder: string;
+    onChangeText: (value: string) => void;
+  }) => {
+    const { TextInput } = jest.requireActual<typeof import('react-native')>('react-native');
+    return (
+      <TextInput
+        testID="budget-search-field"
+        value={value}
+        placeholder={placeholder}
+        onChangeText={onChangeText}
+      />
+    );
   },
 }));
 jest.mock('@/modules/budget/screens/budget/components/empty_month_preview', () => ({
@@ -175,6 +228,7 @@ jest.mock('@/modules/budget/screens/budget/components/budget_screen_skeleton', (
       </View>
     );
   },
+  CategoryRowsSkeleton: () => null,
 }));
 jest.mock('@/modules/budget/screens/budget/components/budget_hero', () => ({
   BudgetHero: ({ onSetIncome }: { onSetIncome: () => void }) => {
@@ -449,6 +503,11 @@ const baseState: BudgetScreenState = {
   month: '2026-07',
   hasBudgets: false,
   emptyMonthPreview: undefined,
+  stateChips: [],
+  searchQuery: '',
+  shownRows: [],
+  sectionHeader: { title: '', meta: undefined },
+  activeFilterCount: 0,
   hasSpendingPlans: false,
   budgetableCategories: [],
   budgetSheetGroupByCategoryId: {},
@@ -603,6 +662,10 @@ function mockUseBudget(state: Partial<BudgetScreenState> = {}) {
     pressCategoryRow: jest.fn(),
     refresh: jest.fn(),
     goToCategory: jest.fn(),
+    toggleStateChip: jest.fn(),
+    setSearchQuery: jest.fn(),
+    resetFilters: jest.fn(),
+    openFilter: jest.fn(),
   };
   mockedUseBudget.mockReturnValue(value);
   return value;
@@ -670,11 +733,15 @@ describe('BudgetScreen', () => {
   });
 
   it('keeps the content under the floating refresh alert when a refresh fails (S03)', async () => {
+    const rows = [
+      categoryRow('food', 'Food', 3000, 500, [namedBudget('budget-food', 'Food', 3000)]),
+    ];
     const hook = mockUseBudget({
       hasLoaded: true,
       loadError: true,
       hasBudgets: true,
-      rows: [categoryRow('food', 'Food', 3000, 500, [namedBudget('budget-food', 'Food', 3000)])],
+      rows,
+      shownRows: rows,
     });
 
     const { getByText, getByTestId } = await render(<BudgetScreen />);
@@ -753,6 +820,9 @@ describe('BudgetScreen', () => {
   });
 
   it('renders the compact monthly workspace after data loads', async () => {
+    const rows = [
+      categoryRow('food', 'Food', 3000, 500, [namedBudget('budget-food', 'Food', 3000)]),
+    ];
     mockUseBudget({
       hasLoaded: true,
       hasBudgets: true,
@@ -783,7 +853,8 @@ describe('BudgetScreen', () => {
           group: undefined,
         },
       ],
-      rows: [categoryRow('food', 'Food', 3000, 500, [namedBudget('budget-food', 'Food', 3000)])],
+      rows,
+      shownRows: rows,
     });
 
     const { getByText, queryByTestId } = await render(<BudgetScreen />);
@@ -816,6 +887,12 @@ describe('BudgetScreen', () => {
   });
 
   it('renders multiple named budgets inside one category and opens copy from the header action', async () => {
+    const rows = [
+      categoryRow('food', 'Food', 6500, 1200, [
+        namedBudget('budget-monthly-food', 'Monthly Food', 5000),
+        namedBudget('budget-trip-food', 'Alexandria Trip Food', 1500),
+      ]),
+    ];
     const budget = mockUseBudget({
       hasLoaded: true,
       hasBudgets: true,
@@ -833,12 +910,8 @@ describe('BudgetScreen', () => {
           updated_at: '',
         },
       ],
-      rows: [
-        categoryRow('food', 'Food', 6500, 1200, [
-          namedBudget('budget-monthly-food', 'Monthly Food', 5000),
-          namedBudget('budget-trip-food', 'Alexandria Trip Food', 1500),
-        ]),
-      ],
+      rows,
+      shownRows: rows,
     });
 
     const { getByLabelText, getByText } = await render(<BudgetScreen />);
@@ -1064,17 +1137,19 @@ describe('BudgetScreen', () => {
   });
 
   it('hands a category row press to the hook and its details row to category detail, with only the stored row open (MA-299)', async () => {
+    const rows = [
+      categoryRow('food', 'Food', 6500, 1200, [
+        namedBudget('budget-monthly-food', 'Monthly Food', 5000),
+        namedBudget('budget-trip-food', 'Alexandria Trip Food', 1500),
+      ]),
+      categoryRow('car', 'Car', 1200, 300, [namedBudget('budget-car', 'Fuel', 1200)]),
+    ];
     const value = mockUseBudget({
       hasLoaded: true,
       hasBudgets: true,
       expandedCategoryId: 'food',
-      rows: [
-        categoryRow('food', 'Food', 6500, 1200, [
-          namedBudget('budget-monthly-food', 'Monthly Food', 5000),
-          namedBudget('budget-trip-food', 'Alexandria Trip Food', 1500),
-        ]),
-        categoryRow('car', 'Car', 1200, 300, [namedBudget('budget-car', 'Fuel', 1200)]),
-      ],
+      rows,
+      shownRows: rows,
     });
 
     const { getByLabelText, getByText } = await render(<BudgetScreen />);
@@ -1088,5 +1163,130 @@ describe('BudgetScreen', () => {
     expect(value.goToCategory).toHaveBeenCalledWith('food');
     expect(getByText('open:Food:true')).toBeTruthy();
     expect(getByText('open:Car:false')).toBeTruthy();
+  });
+
+  describe('state chips and search (MA-302)', () => {
+    const stateChips = buildBudgetStateChips('provisional', undefined);
+    const filterRows = [
+      categoryRow('food', 'Food', 3000, 500, [namedBudget('budget-food', 'Food', 3000)]),
+      categoryRow('car', 'Car', 1200, 300, [namedBudget('budget-car', 'Fuel', 1200)]),
+    ];
+
+    it('draws the filtered empty state in place of the row card when no row matches, and its action clears the filters', async () => {
+      const value = mockUseBudget({
+        hasLoaded: true,
+        hasBudgets: true,
+        stateChips,
+        searchQuery: 'zzz',
+        rows: filterRows,
+        shownRows: [],
+      });
+
+      const { getByLabelText, getByTestId, getByText, queryByText } = await render(
+        <BudgetScreen />,
+      );
+
+      expect(getByText('empty:filtered')).toBeTruthy();
+      expect(queryByText('category:Food:1')).toBeNull();
+      expect(queryByText('category:Car:1')).toBeNull();
+      expect(getByTestId('budget-state-chips')).toBeTruthy();
+      expect(getByTestId('budget-search-field')).toBeTruthy();
+      await fireEvent.press(getByLabelText('empty action filtered'));
+      expect(value.resetFilters).toHaveBeenCalledTimes(1);
+    });
+
+    it('draws no chip row and no search field over the empty-month preview', async () => {
+      mockUseBudget({
+        hasLoaded: true,
+        lensTab: 'categories',
+        stateChips,
+        emptyMonthPreview,
+        categoriesSummary: { ...baseState.categoriesSummary, hero: undefined },
+      });
+
+      const { getByTestId, queryByTestId } = await render(<BudgetScreen />);
+
+      expect(getByTestId('empty-month-preview')).toBeTruthy();
+      expect(queryByTestId('budget-state-chips')).toBeNull();
+      expect(queryByTestId('budget-search-field')).toBeNull();
+    });
+
+    it('draws no chip row and no search field over the budget empty state', async () => {
+      mockUseBudget({
+        hasLoaded: true,
+        lensTab: 'categories',
+        stateChips,
+        emptyMonthPreview: undefined,
+        categoriesSummary: { ...baseState.categoriesSummary, hero: undefined },
+      });
+
+      const { getByText, queryByTestId } = await render(<BudgetScreen />);
+
+      expect(getByText('empty:budget')).toBeTruthy();
+      expect(queryByTestId('budget-state-chips')).toBeNull();
+      expect(queryByTestId('budget-search-field')).toBeNull();
+    });
+
+    it('draws no chip row and no search field when the first load fails (S02)', async () => {
+      mockUseBudget({ loadError: true, stateChips });
+
+      const { getByText, queryByTestId } = await render(<BudgetScreen />);
+
+      expect(getByText(Strings.budgetLoadError)).toBeTruthy();
+      expect(queryByTestId('budget-state-chips')).toBeNull();
+      expect(queryByTestId('budget-search-field')).toBeNull();
+    });
+
+    it('hands a press on the Over chip to the hook as over, over the filtered header and rows', async () => {
+      const value = mockUseBudget({
+        hasLoaded: true,
+        hasBudgets: true,
+        stateChips,
+        rows: filterRows,
+        shownRows: [filterRows[0]],
+        sectionHeader: { title: 'filtered-title', meta: 'filtered-meta' },
+      });
+
+      const { getByLabelText, getByText, queryByText } = await render(<BudgetScreen />);
+
+      expect(getByText('filtered-title')).toBeTruthy();
+      expect(getByText('filtered-meta')).toBeTruthy();
+      expect(getByText('category:Food:1')).toBeTruthy();
+      expect(queryByText('category:Car:1')).toBeNull();
+      await fireEvent.press(getByLabelText('chip over'));
+      expect(value.toggleStateChip).toHaveBeenCalledWith('over');
+    });
+
+    it('keeps one search field mounted from the first-load skeleton to the loaded rows', async () => {
+      mockUseBudget({ stateChips });
+      const { getByTestId, rerender } = await render(<BudgetScreen />);
+      const skeletonField = getByTestId('budget-search-field');
+
+      mockUseBudget({
+        hasLoaded: true,
+        hasBudgets: true,
+        stateChips,
+        rows: filterRows,
+        shownRows: filterRows,
+      });
+      await rerender(<BudgetScreen />);
+
+      expect(getByTestId('budget-search-field')).toBe(skeletonField);
+    });
+
+    it('hands the typed search text to the hook', async () => {
+      const value = mockUseBudget({
+        hasLoaded: true,
+        hasBudgets: true,
+        stateChips,
+        rows: filterRows,
+        shownRows: filterRows,
+      });
+
+      const { getByPlaceholderText } = await render(<BudgetScreen />);
+
+      await fireEvent.changeText(getByPlaceholderText(Strings.budgetSearchPlaceholder), 'fuel');
+      expect(value.setSearchQuery).toHaveBeenCalledWith('fuel');
+    });
   });
 });

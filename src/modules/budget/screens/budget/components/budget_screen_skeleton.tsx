@@ -1,16 +1,19 @@
 import { Card, SkeletonGroup } from 'heroui-native';
 import { View } from 'react-native';
 
+import { ROW_PADDING_BOTTOM, ROW_PADDING_TOP } from '@/components/ui/chip_row.geometry';
+import { HERO_SHELL_MARGIN_BOTTOM } from '@/components/ui/hero_shell.geometry';
 import { ListCard } from '@/components/ui/list_card';
 import { ListHero } from '@/components/ui/list_hero';
 import { ScaledBar } from '@/components/ui/skeleton_bar';
 import { BudgetGroup } from '@/constants/enums';
 import { Strings } from '@/constants/strings';
-import { Colors, Size, Spacing, Type } from '@/constants/theme';
+import { Size, Spacing, Type } from '@/constants/theme';
 import type { BudgetRuleLensVM } from '@/modules/budget/screens/budget/budget_buckets.helpers';
 import { buildBudgetHeroSkeletonModel } from '@/modules/budget/screens/budget/budget_categories_summary.helpers';
 import { useBudgetState } from '@/modules/budget/store/budget.state';
 import { toLocalDateString } from '@/utils/format_date';
+import { ms } from '@/utils/responsive';
 import { useLocalToday } from '@/utils/use_local_today.hook';
 
 const RING_ROW_SKELETON_COUNT = 6;
@@ -19,12 +22,27 @@ const RING_SKELETON_STYLE = { width: Size.budgetCardRing, height: Size.budgetCar
 
 const NO_CAPTION = () => null;
 
+/** Budgets skeleton frame S01: the pill outlines' widths, in order, and the gap between them. */
+const CHIP_PILL_WIDTHS = [44, 66, 72, 84].map((width) => ms(width));
+const CHIP_PILL_GAP = ms(6);
+
+const CHIP_PILL_ROW_STYLE = {
+  flexDirection: 'row',
+  marginTop: -HERO_SHELL_MARGIN_BOTTOM,
+  paddingTop: ROW_PADDING_TOP,
+  paddingBottom: ROW_PADDING_BOTTOM,
+  paddingHorizontal: Spacing.md,
+  columnGap: CHIP_PILL_GAP,
+} as const;
+
 interface BudgetScreenSkeletonProps {
   variant?: 'categories' | 'plans' | 'fiftythirty';
   preserveLayout?: boolean;
   planRowCount?: number;
   ruleLens?: BudgetRuleLensVM;
   expandedBudgetGroup?: BudgetGroup;
+  /** Pill outlines the categories variant draws under its hero; omitted, none. */
+  chipCount?: number;
 }
 
 export function BudgetScreenSkeleton({
@@ -33,6 +51,7 @@ export function BudgetScreenSkeleton({
   planRowCount = 0,
   ruleLens,
   expandedBudgetGroup,
+  chipCount = 0,
 }: BudgetScreenSkeletonProps): React.ReactElement {
   if (variant === 'plans') {
     return (
@@ -51,6 +70,15 @@ export function BudgetScreenSkeleton({
   return (
     <View testID="budget-screen-skeleton" accessibilityLabel={Strings.loadingBudgetA11y}>
       <CategoriesHeroSkeleton />
+      {chipCount > 0 ? <ChipRowSkeleton count={chipCount} /> : null}
+    </View>
+  );
+}
+
+/** The Budgets lens's first-load rows, drawn by the screen under its search row. */
+export function CategoryRowsSkeleton(): React.ReactElement {
+  return (
+    <View testID="budget-rows-skeleton" accessibilityLabel={Strings.loadingBudgetA11y}>
       <SkeletonGroup isLoading isSkeletonOnly>
         <ScaledBar height={11} className="mx-4 mt-4 mb-1 w-28 rounded-md" />
         <ListCard className="mx-4">
@@ -74,6 +102,22 @@ function CategoriesHeroSkeleton(): React.ReactElement {
       renderCaption={NO_CAPTION}
       testID="budget-hero"
     />
+  );
+}
+
+function ChipRowSkeleton({ count }: { count: number }): React.ReactElement {
+  return (
+    <SkeletonGroup isLoading isSkeletonOnly>
+      <View testID="budget-chip-row-skeleton" style={CHIP_PILL_ROW_STYLE}>
+        {CHIP_PILL_WIDTHS.slice(0, count).map((width, index) => (
+          <SkeletonGroup.Item
+            key={index}
+            className="rounded-full"
+            style={{ width, height: Size.compactChipHeight }}
+          />
+        ))}
+      </View>
+    </SkeletonGroup>
   );
 }
 

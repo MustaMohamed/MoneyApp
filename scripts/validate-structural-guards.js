@@ -249,6 +249,14 @@ const NAMED_ROWS = [
     rule: 'in a filter component; it holds no React hook, no filter helper, store or hook import, no `Colors.dark` and no inline copy',
   },
   {
+    files: [`${BUDGET}/budget.helpers.ts`],
+    banned: [
+      specifier(`[^'"]*budget_categories_summary\\.helpers`),
+      specifier(`[^'"]*spending_plans_summary\\.helpers`),
+    ],
+    rule: 'in the budget helpers; the summary helpers import from `budget.helpers.ts`, never the reverse',
+  },
+  {
     files: [TRANSACTIONS_INDEX],
     banned: ['useConfirmAction', 'useTransactionFormState', 'useTransactionStore'].map(identifier),
     rule: 'in the transactions template; its hook owns confirm, form and store access',

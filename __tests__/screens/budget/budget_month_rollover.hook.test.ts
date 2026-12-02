@@ -18,8 +18,6 @@ jest.mock('@/components/ui/toast', () => ({
   useToast: () => ({ toast: mockToast, isToastVisible: false }),
 }));
 
-jest.mock('zustand/react/shallow', () => ({ useShallow: (sel: any) => sel }));
-
 let capturedFocusCallback: (() => void | (() => void)) | null = null;
 let mockRouteMonth: string | undefined;
 const mockInteractionTasks: Array<{ callback: () => void; cancel: jest.Mock }> = [];
@@ -118,6 +116,7 @@ let budgetGroupByCategoryIdState: Record<string, BudgetGroup>;
 
 import { useBudget } from '@/modules/budget/screens/budget/budget.hook';
 import { useCategoryDetail } from '@/modules/budget/screens/budget/category_detail/category_detail.hook';
+import { useBudgetFilterStore } from '@/modules/budget/screens/budget/filter/filter.store';
 import { useBudgetTabLoadState } from '@/modules/budget/store/budget_tab_load.state';
 import { useSetBudgetSheetState } from '@/modules/budget/store/set_budget_sheet.state';
 
@@ -269,6 +268,7 @@ beforeEach(() => {
   setupStores();
   useSetBudgetSheetState.getState().reset();
   useBudgetTabLoadState.getState().reset();
+  useBudgetFilterStore.getState().resetFilters();
   mockRouteMonth = undefined;
 });
 
@@ -431,6 +431,37 @@ describe('useBudget — month rollover', () => {
     expect(result.current.state.month).toBe('2026-05');
     expect(result.current.state.rows[0]?.tag).toBeUndefined();
     expect(loadBudgetMock).not.toHaveBeenCalled();
+  });
+
+  it('turns the chip set to All, Over, Within limit with All lit when the day makes the open month past (MA-302)', async () => {
+    jest.setSystemTime(new Date('2026-05-31T12:00:00'));
+    categoriesState = [category('cat-1')];
+    budgetRowsState = [budget('budget-may', 'Monthly Food')];
+    spendByMonthState = { 'cat-1': { '2026-05': 820 } };
+    spendByBudgetIdState = { 'budget-may': 820 };
+
+    const { result } = await renderHook(() => useBudget());
+    await act(() => result.current.toggleStateChip('watch'));
+    expect(result.current.state.stateChips.map((chip) => chip.id)).toEqual([
+      undefined,
+      'over',
+      'watch',
+      'on-track',
+    ]);
+    expect(result.current.state.stateChips.find((chip) => chip.selected)?.id).toBe('watch');
+
+    jest.setSystemTime(new Date('2026-06-01T00:00:01'));
+    await act(async () => {
+      emitLocalDay('2026-06-01');
+    });
+
+    expect(result.current.state.month).toBe('2026-05');
+    expect(result.current.state.stateChips.map((chip) => [chip.id, chip.selected])).toEqual([
+      [undefined, true],
+      ['over', false],
+      ['withinLimit', false],
+    ]);
+    expect(useBudgetFilterStore.getState().stateChip).toBeUndefined();
   });
 });
 

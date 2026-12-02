@@ -3,6 +3,8 @@ import { Separator, Surface, Typography } from 'heroui-native';
 import React, { useCallback } from 'react';
 import { RefreshControl, View } from 'react-native';
 
+import { ChipRow } from '@/components/ui/chip_row';
+import { CHIP_ROW_ROOM_BELOW } from '@/components/ui/chip_row.geometry';
 import { EmptyState } from '@/components/ui/empty_state';
 import { ErrorState } from '@/components/ui/error_state';
 import { HeaderIconAction } from '@/components/ui/header_icon_action';
@@ -11,6 +13,7 @@ import { ListRail } from '@/components/ui/list_rail';
 import { LoadErrorAlert } from '@/components/ui/load_error_alert';
 import { TAB_FLOATING_ALERT_PROPS } from '@/components/ui/load_error_alert.geometry';
 import { Screen, ScreenScroll } from '@/components/ui/screen';
+import { SearchFilterRow } from '@/components/ui/search_filter_row';
 import { SectionHeader } from '@/components/ui/section_header';
 import type { SegmentFilterOption } from '@/components/ui/segment_filter';
 import { closeAllRows } from '@/components/ui/swipeable_row';
@@ -20,7 +23,10 @@ import { CoreTokens } from '@/constants/theme_tokens';
 import { useBudget } from '@/modules/budget/screens/budget/budget.hook';
 import { BudgetCopySheet } from '@/modules/budget/screens/budget/components/budget_copy_sheet';
 import { BudgetHero } from '@/modules/budget/screens/budget/components/budget_hero';
-import { BudgetScreenSkeleton } from '@/modules/budget/screens/budget/components/budget_screen_skeleton';
+import {
+  BudgetScreenSkeleton,
+  CategoryRowsSkeleton,
+} from '@/modules/budget/screens/budget/components/budget_screen_skeleton';
 import { CategoryBudgetRow } from '@/modules/budget/screens/budget/components/category_budget_row';
 import { EmptyMonthPreview } from '@/modules/budget/screens/budget/components/empty_month_preview';
 import { FiftyThirtyTwentyLens } from '@/modules/budget/screens/budget/components/fifty_thirty_twenty';
@@ -75,7 +81,24 @@ export default function BudgetScreen() {
     refresh,
     goToCategory,
     pressCategoryRow,
+    toggleStateChip,
+    setSearchQuery,
+    resetFilters,
+    openFilter,
   } = useBudget();
+
+  const isColdLoading = state.presentation === 'coldLoading';
+  const searchRow = (
+    <SearchFilterRow
+      value={state.searchQuery}
+      placeholder={Strings.budgetSearchPlaceholder}
+      onChangeText={setSearchQuery}
+      onOpenFilter={openFilter}
+      activeFilterCount={state.activeFilterCount}
+      filterBadgeTestID="budget-filter-badge"
+      topRoom={CHIP_ROW_ROOM_BELOW}
+    />
+  );
 
   const refreshControl = (
     <RefreshControl
@@ -174,7 +197,7 @@ export default function BudgetScreen() {
           onAction={() => void refresh()}
           testID="budget-load-error"
         />
-      ) : state.presentation === 'coldLoading' ? (
+      ) : isColdLoading && state.lensTab !== 'categories' ? (
         <ScreenScroll
           contentContainerStyle={{ paddingBottom: Size.tabScreenBottomClearance }}
           refreshControl={refreshControl}
@@ -192,28 +215,49 @@ export default function BudgetScreen() {
           contentContainerStyle={{ paddingBottom: Size.tabScreenBottomClearance }}
           refreshControl={refreshControl}
         >
-          {state.categoriesSummary.hero !== undefined ? (
+          {/* The search row keeps its slot from skeleton to content, so a focused field survives the load. */}
+          {isColdLoading ? (
+            <BudgetScreenSkeleton
+              variant="categories"
+              preserveLayout={false}
+              chipCount={state.stateChips.length}
+            />
+          ) : state.categoriesSummary.hero !== undefined ? (
             <BudgetHero hero={state.categoriesSummary.hero} onSetIncome={openIncomeSheet} />
           ) : null}
-          {state.hasBudgets ? (
-            <>
-              <SectionHeader title={state.categoriesSummary.categoryCountLabel} />
-              <ListCard className="mx-4">
-                {state.rows.map((row, index) => (
-                  <View
-                    key={row.categoryId}
-                    className={index > 0 ? 'border-separator border-t' : undefined}
-                  >
-                    <CategoryBudgetRow
-                      row={row}
-                      isOpen={state.expandedCategoryId === row.categoryId}
-                      onPress={pressCategoryRow}
-                      onViewDetails={goToCategory}
-                    />
-                  </View>
-                ))}
-              </ListCard>
-            </>
+          {!isColdLoading && state.hasBudgets ? (
+            <ChipRow
+              chips={state.stateChips}
+              onToggle={toggleStateChip}
+              testID="budget-state-chips"
+            />
+          ) : null}
+          {isColdLoading || state.hasBudgets ? searchRow : null}
+          {isColdLoading ? (
+            <CategoryRowsSkeleton />
+          ) : state.hasBudgets ? (
+            state.shownRows.length > 0 ? (
+              <>
+                <SectionHeader title={state.sectionHeader.title} meta={state.sectionHeader.meta} />
+                <ListCard className="mx-4">
+                  {state.shownRows.map((row, index) => (
+                    <View
+                      key={row.categoryId}
+                      className={index > 0 ? 'border-separator border-t' : undefined}
+                    >
+                      <CategoryBudgetRow
+                        row={row}
+                        isOpen={state.expandedCategoryId === row.categoryId}
+                        onPress={pressCategoryRow}
+                        onViewDetails={goToCategory}
+                      />
+                    </View>
+                  ))}
+                </ListCard>
+              </>
+            ) : (
+              <EmptyState variant="filtered" placement="inline" onAction={resetFilters} />
+            )
           ) : state.emptyMonthPreview !== undefined ? (
             <EmptyMonthPreview preview={state.emptyMonthPreview} />
           ) : (
