@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Prints a PR's delivered size as splitting.md § Size gate counts it: `pr_size.mjs <pr>`, or `--stdin` with the REST files array.
+// Prints a PR's delivered size as splitting.md § Size gate counts it, app code under src/ only: `pr_size.mjs <pr>`, or `--stdin` with the REST files array.
 import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 
@@ -10,17 +10,19 @@ const WORKFLOW = /^\.work\//;
 
 /** @param {{ filename: string, additions: number }[]} files @returns {string} */
 function delivered(files) {
-  let outsideFiles = 0;
+  let srcFiles = 0;
+  let src = 0;
   let outside = 0;
   let tests = 0;
   for (const f of files) {
     if (TESTS.test(f.filename)) tests += f.additions;
-    else if (!GENERATED.test(f.filename) && !WORKFLOW.test(f.filename)) {
-      outsideFiles += 1;
-      outside += f.additions;
-    }
+    else if (GENERATED.test(f.filename) || WORKFLOW.test(f.filename)) continue;
+    else if (f.filename.startsWith('src/')) {
+      srcFiles += 1;
+      src += f.additions;
+    } else outside += f.additions;
   }
-  return `Delivered: ${outsideFiles} files outside tests, ${outside} lines, ${tests} lines in tests`;
+  return `Delivered: ${srcFiles} files under src/, ${src} lines, ${tests} lines in tests, ${outside} lines outside src/`;
 }
 
 const arg = process.argv[2] ?? '';
