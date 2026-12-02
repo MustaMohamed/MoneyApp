@@ -66,7 +66,7 @@ node scripts/board_next.mjs --format json </dev/null | jq -r '.actions[] | "\(.n
 7. **Apply.** In every run, apply to each issue's body from step 1 every mechanical delta first, then every answer, and write it with `gh issue edit <n> --body "$BODY"`. The lock line and the title stay.
    - Write the sizer's `Size:` line, plus any file P3 added, on every counted leaf, passing or not.
    - Write each answer per [ticket-body.md § Writing an answer](../tickets/references/ticket-body.md#writing-an-answer), its Decisions line naming the step `/issue-review`.
-   - An answer whose `into:` is `#<n> Cut` edits no body. A typed run posts the chosen cut's `writes:` text once with `gh issue comment <n> --body "Cut: <text>"`. An unattended run posts no cut, because [asks.md](../queue/references/asks.md) step 4 posts it. When the cut starts `folded into`, apply none of its option's `writes:` into the host and close nothing. Step 8 tries that host first.
+   - An answer whose `into:` is `#<n> Cut` edits no body. A typed run posts the chosen cut's `writes:` text once with `gh issue comment <n> --body "Cut: <text>"`. An unattended run posts no cut, because [asks.md](../queue/references/asks.md) step 4 posts it. When the cut starts `folded into`, apply none of its option's `writes:` into the host and close nothing. Step 8 tries that host alone for the guest.
    - Write each open record answered at step 6 the way asks.md step 4 writes an answer, on an `into:` sibling whatever its column, and close the record per [question-record.md](references/question-record.md) § State. Its body bullets go in the one edit above, and its cut is the one comment above.
    - Edit an epic body only while it has no tickets. Once they exist, a correction is a comment on the epic plus a Rules edit on the owning ticket.
    - Edit a split parent's body like a leaf's, as the union its children serve. A delta on a parent line lands on the child that owns it, in the same round.
@@ -75,7 +75,7 @@ node scripts/board_next.mjs --format json </dev/null | jq -r '.actions[] | "\(.n
    - Guests are the passing leaves under review that count under 150 lines and have no open record, smallest first, then in MA order.
    - Hosts are the tickets § Combining admits.
    - For each guest, try the hosts in § Combining's order. When a host's counted figure and Depends on fit, dispatch one fresh sizer as at step 2 on the bundle body, the host body with the guest folded in. Before you recount a host outside this run, run its Entry check. If another run holds its lease, skip that host and go on. Otherwise write its lease.
-   - When a guest's last `Cut:` comment, read with step 1's second command, starts `folded into`, try the host it names first, with the same fit rules and recount. If it does not fit, the guest stands alone, and the reply says why.
+   - When a guest's last `Cut:` comment, read with step 1's second command, starts `folded into`, try only the host it names, with the same fit rules and recount. If it does not fit, the guest stands alone, and the reply says why.
    - On `within`, fold per § The fold. Otherwise try the next host.
 
 9. **Mark and promote.**
@@ -86,10 +86,10 @@ node scripts/board_next.mjs --format json </dev/null | jq -r '.actions[] | "\(.n
    - A run the user ended on a deferred question marks nothing. A deferred record stays open and moves nothing.
    - In a typed run, each issue with an `ask` from this run left unanswered, deferred or never reached, reads `Reviewed none` at Defined, wherever it sat. Move it with `bash scripts/board.sh status <n> Defined`.
    - Run `bash scripts/board.sh promote <issue>` once on `<n>`, and once on each parent under it with a child this run marked. When `<n>` is a leaf with a parent, run it on that parent instead. It prints a line for each leaf it skips or holds.
-   - Then promote the leaves elsewhere in the epic that this review stopped holding. Take the epic `<e>` of `<n>` per [splitting.md § Combining](../tickets/references/splitting.md#combining), and run each command this prints:
+   - Then promote the leaves elsewhere in the epic that this review stopped holding. First remove every lease this run wrote, because `board_next.mjs` reports a leased leaf as `lease held`. Take the epic `<e>` of `<n>` per [splitting.md § Combining](../tickets/references/splitting.md#combining), and run `bash scripts/board.sh promote <p>` once for each number this prints. Each number is the parent of a listed leaf, or the leaf itself when it has no parent.
 
      ```bash
-     node scripts/board_next.mjs --format json --scope <e> </dev/null | jq -r '.actions[] | select(.action == "marked, every Depends on closed, promote missed") | .command'
+     node scripts/board_next.mjs --format json --scope <e> </dev/null | jq -r '.actions[] | select(.action == "marked, every Depends on closed, promote missed") | (.parent // .number)' | sort -u
      ```
    - A parent is never pulled. `promote` moves it to Ready For Development with its first child.
    - Create and close nothing here.
