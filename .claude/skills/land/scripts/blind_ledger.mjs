@@ -53,6 +53,9 @@ function agrees(row, finalHead) {
 
 /** @param {string} pr @param {string} ticket @param {string} kind @param {string} verdict @param {string} head */
 function record(pr, ticket, kind, verdict, head) {
+  const lines = readLines();
+  // The first verdict is the one judged against the merge; a later check never overwrites it.
+  if (indexOf(lines, Number(pr)) >= 0) return `kept #${pr}`;
   /** @type {Row} */
   const row = {
     pr: Number(pr),
@@ -64,12 +67,8 @@ function record(pr, ticket, kind, verdict, head) {
     merged_at: null,
     agree: null,
   };
-  const lines = readLines();
-  const at = indexOf(lines, row.pr);
-  if (at < 0) lines.push(JSON.stringify(row));
-  else lines[at] = JSON.stringify(row);
-  writeLines(lines);
-  return `${at < 0 ? 'recorded' : 'replaced'} #${pr}`;
+  writeLines([...lines, JSON.stringify(row)]);
+  return `recorded #${pr}`;
 }
 
 /** @param {string[]} args */

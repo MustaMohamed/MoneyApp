@@ -98,17 +98,34 @@ describe('record', () => {
     expect(rowsOf(ledger)).toEqual([row({})]);
   });
 
-  test('the same PR again replaces its row in place and keeps every other line', () => {
-    const other = JSON.stringify(row({ pr: 1050, ticket: 290 }));
-    const ledger = ledgerWith([other, JSON.stringify(row({})), '{not json']);
-    const r = run(['record', '1061', '302', 'test', 'fail', 'def5678'], ledger);
-    expect(r.stdout.trim()).toBe('replaced #1061');
-    expect(fs.readFileSync(ledger, 'utf8').split('\n').filter(Boolean)).toEqual([
-      other,
-      JSON.stringify(row({ kind: 'test', verdict: 'fail', head: 'def5678' })),
+  test('the same PR again writes nothing and keeps the first verdict', () => {
+    const ledger = ledgerWith([
+      JSON.stringify(row({ pr: 1050, ticket: 290 })),
+      JSON.stringify(row({})),
       '{not json',
     ]);
+    const before = fs.readFileSync(ledger, 'utf8');
+    const r = run(['record', '1061', '302', 'test', 'fail', 'def5678'], ledger);
+    expect(r.stderr).toBe('');
+    expect(r.status).toBe(0);
+    expect(r.stdout.trim()).toBe('kept #1061');
+    expect(fs.readFileSync(ledger, 'utf8')).toBe(before);
   });
+
+  // The re-record at H2 repeats the verdict so that replacing the row would flip the expected answer.
+  test.each([
+    ['pass', 'disagree'],
+    ['fail', 'agree'],
+  ] as const)(
+    '%s at H1, recorded again at H2 after a change, merged at H2: %s',
+    (verdict, answer) => {
+      const ledger = ledgerWith([]);
+      run(['record', '1061', '302', 'screen', verdict, 'abc1234'], ledger);
+      run(['record', '1061', '302', 'screen', verdict, OTHER.slice(0, 7)], ledger);
+      const bin = fakeGh({ merged_at: '2026-12-02T10:00:00Z', head: { sha: OTHER } });
+      expect(run(['merged', '1061'], ledger, bin).stdout.trim()).toBe(`merged #1061: ${answer}`);
+    },
+  );
 
   test.each([
     ['a missing head', ['record', '1061', '302', 'screen', 'pass']],
