@@ -23,18 +23,18 @@ One ticket is one PR. Every step that sizes a ticket counts it the same way: `/t
 
 A ticket fits when both hold:
 
-- at most ~400 counted lines, where a count at 400 is over;
+- fewer than 400 counted lines;
 - at most 8 plan steps.
 
 The number of files is not capped.
 
 ### What counts
 
-Only lines the diff adds under `src/` count. A modified line counts once and a deleted line counts nothing. Tests count nothing: `__tests__/`, `__mocks__/`, `src/test_helpers/` and `jest.setup.js`. Markdown anywhere, `scripts/`, `.claude/`, `docs/`, `.github/` and root files count nothing either. They still go on the Size line, marked `not counted`. `.claude/skills/land/scripts/pr_size.mjs` counts a merged PR the same way.
+Only lines the diff adds under `src/` count. A modified line counts once and a deleted line counts nothing. Tests count nothing: `__tests__/`, `__mocks__/`, `src/test_helpers/` and `jest.setup.js`. Markdown anywhere, `scripts/`, `.claude/`, `docs/`, `.github/` and root files count nothing either. A file outside `src/` that the ticket changes still goes on the Size line, marked `not counted`. Test files stay off the line. `.claude/skills/land/scripts/pr_size.mjs` counts a merged PR the same way.
 
 ### Count
 
-1. Build the file list from the body. Never copy it from the body's `Size:` line. List every file Context names as changing, and every file a Rule or an Acceptance line implies:
+1. Build the file list from the body, not from its `Size:` line, which is the figure you are checking. List every file Context names as changing, and every file a Rule or an Acceptance line implies:
    - a shared constant: its file under `src/constants` and every consumer that reads it;
    - a new component: its file and every file that mounts it;
    - a new or changed string: `src/constants/strings.ts`;
@@ -42,11 +42,11 @@ Only lines the diff adds under `src/` count. A modified line counts once and a d
    - a hook, state or session file changed by one line: that file;
    - `Verify emulator`: `.claude/skills/emulator-verify/features/<screen>.md`, not counted.
 2. Run the reuse scan. For each function, component, hook, resolver or constant the ticket adds, `git grep` `src/` for one that already does the job. When one exists, the ticket shares it, and every file the share touches joins the list.
-3. At `/prep` only, run the compiler pass in the planner charter. Every file it reports joins the list.
+3. At `/prep` only, run the compiler pass that the planner charter describes. Every file it reports joins the list.
 4. Estimate the lines each file adds, from the code as it is today, and mark the file `new` or `changed`.
-5. Sum the `src/` lines and multiply the sum by the factor that `node /Users/musta/Code/projects/practice/MoneyApp/.claude/skills/land/scripts/estimate_ledger.mjs factor` prints. The product is the counted figure. Never type the factor.
+5. Sum the `src/` lines and multiply the sum by the factor that `node /Users/musta/Code/projects/practice/MoneyApp/.claude/skills/land/scripts/estimate_ledger.mjs factor` prints. The product is the counted figure. Read the factor from the script every time, because it changes as the ledger grows.
 
-The factor covers the files no estimate names. Over 38 merged PRs, the files a plan named delivered 1.05 times their estimate at the median, and files it never named added 1,635 of the 10,982 merged lines. Steps 2 and 3 find those files first. The factor is 1.10 until the ledger holds 20 merged tickets, then the median of merged lines over planned lines across the latest 30.
+The factor accounts for the files no estimate names. Over 38 merged PRs, the files a plan named delivered 1.05 times their estimate at the median, and files it never named added 1,635 of the 10,982 merged lines. Steps 2 and 3 find those files first. The factor is 1.10 until the ledger holds 20 merged tickets. After that, it is the median of merged lines over planned lines across the latest 30 tickets.
 
 ### The Size line
 
@@ -56,20 +56,20 @@ The count is the last bullet of the ticket's Context. Every file on the list app
 - Size: <k> files under src/, ~<counted> lines (<raw> × <factor>), at `<sha>`: `<path>` ~<n> changed, `<path>` ~<n> new, `<path>` not counted
 ```
 
-The next step disputes the list, not the number.
+The next skill that counts the ticket checks the file list, not the total.
 
 ### The gate is hard
 
-No step and no ruling waives the gate, the user's included. More scope than the gate holds is another ticket. A plan past the gate is trimmed at a seam, even when a ruling added the extra lines. Scope added at `/land`, whether a ruling, another ticket's Acceptance or a folded ticket, is recounted with the plan's figure, and over the gate it leaves the PR as its own ticket.
+No step and no ruling waives the gate, the user's included. More scope than the gate holds is another ticket. `/prep` trims a plan past the gate at a seam, even when a ruling added the extra lines. `/land` recounts scope added during the PR, whether a ruling, another ticket's Acceptance or a folded ticket, together with the plan's figure. Over the gate, that scope leaves the PR as its own ticket.
 
 The three PRs that went around the gate, #422, #575 and #580, were the three costliest `/land` runs of the 71 merged from 09-06 to 09-26. Each cost 154M to 176M tokens against ~86M for a ticket that fit, and the three spawned 8 follow-up tickets.
 
-Over the gate, each step acts as follows:
+When a ticket is over the gate:
 
 - `/tickets` cuts again before it shows the split, or the user creates the task at Todo for its own run.
 - `/issue-review` returns an `ask` that proposes the seam and leaves the ticket unmarked at Defined for `/tickets`. The answer is a seam or Todo, never the body kept whole.
 - `board.sh promote` refuses a leaf whose `Size:` line is missing or over the gate.
-- `/prep` trims the ticket at one seam, keeps it at Ready For Development and opens the remainder as a sibling at Defined. A gate reached at `/prep` is a miss at the two steps before it.
+- `/prep` trims the ticket at one seam, keeps it at Ready For Development and opens the remainder as a sibling at Defined. When `/prep` finds a ticket over the gate, `/tickets` and `/issue-review` both missed it.
 - `/land` makes the addition its own ticket.
 
 ## Floor

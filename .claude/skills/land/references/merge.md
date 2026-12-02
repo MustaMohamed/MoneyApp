@@ -79,13 +79,13 @@ Two callers run this list: the `/land` session whose watch fired, and `/queue` o
    gh issue comment <issue> --body "$(node /Users/musta/Code/projects/practice/MoneyApp/.claude/skills/land/scripts/pr_size.mjs <pr>) · planned ~<planned> lines"
    ```
 
-   Then add the merge to the estimate ledger, which sets the size factor ([splitting.md § Size gate](../../tickets/references/splitting.md)). Run it even when the comment above was skipped, because the ledger keeps its own record of what it holds:
+   Then add the merge to the estimate ledger, which sets the size factor ([splitting.md § Size gate](../../tickets/references/splitting.md)). Run it even when you skipped the comment above. `record` reads the ledger first and skips a PR it already holds:
 
    ```bash
    node /Users/musta/Code/projects/practice/MoneyApp/.claude/skills/land/scripts/estimate_ledger.mjs record <pr>
    ```
 
-   It prints `recorded <k> rows`, `already recorded`, or a `skipped:` line for a plan written before the per-file `## Size` section. Each outcome is fine. Write it to the step's log.
+   It prints `recorded <k> rows for #<n>`, `already recorded`, or a `skipped:` line: no plan, a plan written before the per-file `## Size` section, an unmerged PR, or a `gh` failure. None of them stops the post-merge list. Write the line to the step's log.
 
 3. `gh issue view <n> --json state` reads closed (`Closes #<n>` did it; close explicitly only if the keyword was missing). Closed is the done signal. The `Board on merge` Action (`.github/workflows/board-on-merge.yml`, needs the `BOARD_TOKEN` repo secret) runs `board.sh status <n> Done` and `promote <parent>` on the server within a minute or two; `bash scripts/board.sh get <n>` reads Done when it has. If it has not (`gh run list --workflow board-on-merge.yml --limit 1` shows a failure), run the two commands here; both are idempotent. `promote` moves the children the close unblocked to Ready For Development and closes a parent whose children are all closed, at every level up.
 4. Final `state.md` line, `P5: merged <sha>, cleaned`, written before any deletion.

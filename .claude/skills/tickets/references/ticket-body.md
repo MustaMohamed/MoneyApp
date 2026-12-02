@@ -38,7 +38,7 @@ One paragraph. What we want to achieve by this task and what it unlocks.
 - Consumes: the contract this task takes from a sibling ticket, and the ticket that ships it; or `none`.
 - Produces: the contract this task hands a sibling ticket, and the ticket that reads it; or `none`.
 - Reuse: the parent epic's Reuse row, copied, for each screen this task owns: screen, shared pieces, path, owner; or `none`.
-- Size: <k> files under src/, ~<counted> lines (<raw> × <factor>), at <sha>: each path with `~<n> new`, `~<n> changed` or `not counted`. Always the last bullet, the list counted per `splitting.md` § Size gate; `/issue-review` recounts it and `/prep` trims a ticket whose list was short. No section other than Context holds a bullet starting `Size:`.
+- Size: <k> files under src/, ~<counted> lines (<raw> × <factor>), at <sha>: each path with `~<n> new`, `~<n> changed` or `not counted`. It is always the last bullet, counted per `splitting.md` § Size gate. `/issue-review` recounts it, and `/prep` trims a ticket whose list was short. No section other than Context holds a bullet starting `Size:`.
 ```
 
 ## Header line
