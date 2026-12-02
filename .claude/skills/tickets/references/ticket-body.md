@@ -38,7 +38,7 @@ One paragraph. What we want to achieve by this task and what it unlocks.
 - Consumes: the contract this task takes from a sibling ticket, and the ticket that ships it; or `none`.
 - Produces: the contract this task hands a sibling ticket, and the ticket that reads it; or `none`.
 - Reuse: the parent epic's Reuse row, copied, for each screen this task owns: screen, shared pieces, path, owner; or `none`.
-- Size: <k> files outside tests, ~<n> lines, at <sha>: <paths>. Always the last bullet, the list counted per `splitting.md` § Size gate; `/issue-review` recounts it and `/prep` trims a ticket whose list was short. No section other than Context holds a bullet starting `Size:`.
+- Size: <k> files under src/, ~<counted> lines (<raw> × <factor>), at <sha>: each path with `~<n> new`, `~<n> changed` or `not counted`. It is always the last bullet, counted per `splitting.md` § Size gate. `/issue-review` recounts it, and `/prep` trims a ticket whose list was short. No section other than Context holds a bullet starting `Size:`.
 ```
 
 ## Header line
@@ -108,7 +108,7 @@ Accounts get a home of their own. Today they are reachable only by scrolling the
 - none
 - Consumes: the populated and empty mockup states, MA-014 (#380).
 - Produces: the `/accounts` route and its list rows, which MA-016, MA-017 and MA-018 build on.
-- Size: 13 files outside tests, ~284 lines, at `91d25998`: `src/app/(app)/accounts/index.tsx`, `src/constants/strings.ts`, `src/constants/theme.ts`, `src/modules/accounts/constants/account_row_a11y_label.ts`, `src/modules/accounts/screens/accounts/list/accounts_list.geometry.ts`, `src/modules/accounts/screens/accounts/list/accounts_list.hook.ts`, `src/modules/accounts/screens/accounts/list/components/account_list_row.tsx`, `src/modules/accounts/screens/accounts/list/index.tsx`, `src/modules/dashboard/screens/dashboard/components/total_balance_strip.tsx`, `src/modules/dashboard/screens/dashboard/dashboard.hook.ts`, `src/modules/dashboard/screens/dashboard/index.tsx`, `src/modules/onboarding/screens/onboarding/more_accounts/components/account_row.tsx`, `src/modules/onboarding/screens/onboarding/more_accounts/more_accounts.geometry.ts`
+- Size: 13 files under src/, ~284 lines (258 × 1.10), at `91d25998`: `src/app/(app)/accounts/index.tsx` ~1 new, `src/constants/strings.ts` ~12 changed, `src/constants/theme.ts` ~10 changed, `src/modules/accounts/constants/account_row_a11y_label.ts` ~18 new, `src/modules/accounts/screens/accounts/list/accounts_list.geometry.ts` ~30 new, `src/modules/accounts/screens/accounts/list/accounts_list.hook.ts` ~45 new, `src/modules/accounts/screens/accounts/list/components/account_list_row.tsx` ~60 new, `src/modules/accounts/screens/accounts/list/index.tsx` ~40 new, `src/modules/dashboard/screens/dashboard/components/total_balance_strip.tsx` ~8 changed, `src/modules/dashboard/screens/dashboard/dashboard.hook.ts` ~6 changed, `src/modules/dashboard/screens/dashboard/index.tsx` ~4 changed, `src/modules/onboarding/screens/onboarding/more_accounts/components/account_row.tsx` ~14 changed, `src/modules/onboarding/screens/onboarding/more_accounts/more_accounts.geometry.ts` ~10 changed
 ```
 
 ## Context on a defect, MA-013
@@ -122,5 +122,5 @@ Accounts get a home of their own. Today they are reachable only by scrolling the
 - Danger: none of migrations, money, onboarding resume, routes or native config. `hero_gradient.ts` is shared by six screens; the fix stays in the tile's own constants. No test asserts the tile's selected background.
 - Consumes: none; the tile reads the `theme.ts` tokens already on main.
 - Produces: none; no sibling ticket reads the tile's selected fill.
-- Size: 2 files outside tests, ~40 lines, at `4ec43423`: `src/modules/accounts/components/account_form/account_type_tile.tsx`, `src/constants/theme.ts`
+- Size: 2 files under src/, ~40 lines (36 × 1.10), at `4ec43423`: `src/modules/accounts/components/account_form/account_type_tile.tsx` ~30 changed, `src/constants/theme.ts` ~6 changed
 ```

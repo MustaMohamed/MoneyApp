@@ -1,4 +1,4 @@
-// The Size line of an issue body: its file count, its planned lines and the paths it names after `at <sha>: `.
+// The Size line of an issue body: its file count, its counted lines and the bare paths it names after `at <sha>: `.
 /** @param {string | null | undefined} body @returns {null | { unparsed: true } | { files: number, lines: number, paths: string[] }} */
 export function bodySize(body) {
   const line = (body ?? '')
@@ -15,7 +15,12 @@ export function bodySize(body) {
     ? named[1]
         .split(';')[0]
         .split(', ')
-        .map((p) => p.replaceAll('`', '').trim())
+        .map((p) =>
+          p
+            .replaceAll('`', '')
+            .trim()
+            .replace(/ (?:~\d+ (?:new|changed)|not counted)$/, ''),
+        )
         .filter(Boolean)
     : [];
   return { files: Number(files[1]), lines: Math.max(...lines), paths };

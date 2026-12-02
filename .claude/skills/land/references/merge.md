@@ -36,7 +36,7 @@ The summary is headed by the PR URL, then ten items in this order, each written 
 1. Findings `not fixed` at the cap of [SKILL.md](../SKILL.md) → Fix loop, each with its `path:line`.
 2. Decisions that reached "smallest change": the `state.md` → `## Decisions` lines whose who reads `conductor, smallest change`, each with its cost if wrong.
 3. The header Flags, verbatim, and the `REBUILD` line from `state.md` → Log.
-4. CI as step 1 read it: green, or a non-green check explained. The commits after the last re-check, the plan removal with its `--stat` and anything else, named; never present an unreviewed head as reviewed. Each lens whose `state.md` line reads `LSP: not used`. Last, the size flag: the `Delivered:` line of `node .claude/skills/land/scripts/pr_size.mjs <pr>`, flagged `over 400` with `planned ~<n>` from the plan header beside it when its lines outside tests pass 400, and `none` otherwise.
+4. CI as step 1 read it: green, or a non-green check explained. The commits after the last re-check, the plan removal with its `--stat` and anything else, named; never present an unreviewed head as reviewed. Each lens whose `state.md` line reads `LSP: not used`. Last, the size flag: the `Delivered:` line of `node .claude/skills/land/scripts/pr_size.mjs <pr>`, flagged `over 400` with `planned ~<n>` from the plan header beside it when its lines under `src/` pass 400, and `none` otherwise. Then the files the plan never named, from `node /Users/musta/Code/projects/practice/MoneyApp/.claude/skills/land/scripts/estimate_ledger.mjs misses <pr>`, one per line, or `none`.
 5. What was built, one line per Acceptance line.
 6. Every other decision, under the heading `## Decisions the ticket or plan did not state`: a table with the columns Decision, Who, Cost if wrong, copy decisions first. It reads the `state.md` → `## Decisions` lines item 2 does not hold, and this run's `## Adjudications` lines that items 2 and 9 do not already hold, less those settled by `ticket text`.
 7. One screenshot per `Screen checks` row of `issue.md` on a body that has the section, else per screen the plan's Screens section lists, from `findings/render/`; then each state `state.md` → Log records as not probed; then each `unwalked:` Log line's screen; then the unread count, each when its line carries one: of the phase 1 `invariants:` Log line, the pass over every walked screen; of each later `invariants:` Log line, a fix cycle's included, with the cycle it came from; and of the render lens on the P2 Log line.
@@ -78,6 +78,14 @@ Two callers run this list: the `/land` session whose watch fired, and `/queue` o
    ```bash
    gh issue comment <issue> --body "$(node /Users/musta/Code/projects/practice/MoneyApp/.claude/skills/land/scripts/pr_size.mjs <pr>) · planned ~<planned> lines"
    ```
+
+   Then add the merge to the estimate ledger, which sets the size factor ([splitting.md § Size gate](../../tickets/references/splitting.md)). Run it even when you skipped the comment above. `record` reads the ledger first and skips a PR it already holds:
+
+   ```bash
+   node /Users/musta/Code/projects/practice/MoneyApp/.claude/skills/land/scripts/estimate_ledger.mjs record <pr>
+   ```
+
+   It prints `recorded <k> rows for #<n>`, `already recorded`, or a `skipped:` line: no plan, a plan written before the per-file `## Size` section, an unmerged PR, or a `gh` failure. None of them stops the post-merge list. Write the line to the step's log.
 
 3. `gh issue view <n> --json state` reads closed (`Closes #<n>` did it; close explicitly only if the keyword was missing). Closed is the done signal. The `Board on merge` Action (`.github/workflows/board-on-merge.yml`, needs the `BOARD_TOKEN` repo secret) runs `board.sh status <n> Done` and `promote <parent>` on the server within a minute or two; `bash scripts/board.sh get <n>` reads Done when it has. If it has not (`gh run list --workflow board-on-merge.yml --limit 1` shows a failure), run the two commands here; both are idempotent. `promote` moves the children the close unblocked to Ready For Development and closes a parent whose children are all closed, at every level up.
 4. Final `state.md` line, `P5: merged <sha>, cleaned`, written before any deletion.
