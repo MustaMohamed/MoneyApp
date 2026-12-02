@@ -62,4 +62,9 @@ if [ ! -f "$file" ]; then
   echo 'gh: Not Found (HTTP 404)' >&2
   exit 1
 fi
+# A canned GitHub 404 body answers as gh does, without counting as a missing file.
+if jq -e 'type == "object" and .status == "404"' "$file" >/dev/null 2>&1; then
+  echo 'gh: Not Found (HTTP 404)' >&2
+  exit 1
+fi
 if [ -n "$filter" ]; then jq -r "$filter" "$file"; else cat "$file"; fi
