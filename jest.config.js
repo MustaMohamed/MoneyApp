@@ -14,8 +14,9 @@ module.exports = {
     // <rootDir>-anchored; un-anchored '/.claude/' matches every worktree test path and drops them.
     '<rootDir>/.claude/',
     '<rootDir>/.worktrees/',
+    '<rootDir>/.delta/',
   ],
-  modulePathIgnorePatterns: ['<rootDir>/.claude/'],
+  modulePathIgnorePatterns: ['<rootDir>/.claude/', '<rootDir>/.delta/'],
   // `standard-navigation` ships untranspiled ESM nested under expo-router, so it must be listed.
   transformIgnorePatterns: [
     'node_modules/(?!((jest-)?react-native|@react-native(-community)?|expo(nent)?|@expo(nent)?/.*|@expo-google-fonts/.*|standard-navigation|@unimodules/.*|unimodules|sentry-expo|native-base|react-native-svg|react-native-reanimated))',
