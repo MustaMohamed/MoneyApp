@@ -116,20 +116,20 @@ At the cap, dispatch nothing. The change is `not fixed`, or a ticket by a deferr
 The `/land` session whose watch fired runs this list, and so does `/queue` on its next pass ([queue column.md](../../queue/references/column.md) § Merged since the last run). A merge outside `/land` runs it from CLAUDE.md's "After I merge a PR", skipping steps 2, 4 and 7 and writing the step 1 log to the session scratchpad. Every step reads before it writes, so a second caller finds it done. Run the steps in order:
 
 1. **Confirm** with `gh pr view <pr-url> --json state,mergedAt`, always with the URL. A session in a worktree then runs `ExitWorktree` (action `keep`), since the worktree guard refuses `git -C` there. Then run `git -C /Users/musta/Code/projects/practice/MoneyApp checkout main > ~/.ship/MoneyApp/MA-XXX/post-merge.log 2>&1 && git -C /Users/musta/Code/projects/practice/MoneyApp pull --ff-only origin main >> ~/.ship/MoneyApp/MA-XXX/post-merge.log 2>&1; echo "exit $?"; tail -20 ~/.ship/MoneyApp/MA-XXX/post-merge.log`. Check that `git ls-tree origin/main .work` prints nothing.
-2. **Size write-back.** Unless `gh issue view <issue> --json comments --jq '[.comments[].body | select(startswith("Delivered: "))] | length'` prints more than 0, write one line on the ticket for the next planner. `pr_size.mjs` prints the delivered half, and `<planned>` is the plan header's figure:
-
-   ```bash
-   gh issue comment <issue> --body "$(node /Users/musta/Code/projects/practice/MoneyApp/.claude/skills/land/scripts/pr_size.mjs <pr>) · planned ~<planned> lines"
-   ```
-
-   Then, even when you skipped the comment, add the merge to the estimate ledger, whose `record` skips a PR it holds, and to the blind ledger:
+2. **Ledgers, then the size write-back.** Run both ledger commands first, on every merge. `streak` counts a PR only after `blind_ledger.mjs merged` runs on it:
 
    ```bash
    node /Users/musta/Code/projects/practice/MoneyApp/.claude/skills/land/scripts/estimate_ledger.mjs record <pr>
    node /Users/musta/Code/projects/practice/MoneyApp/.claude/skills/land/scripts/blind_ledger.mjs merged <pr>
    ```
 
-   The first prints `recorded <k> rows for #<n>` or `already recorded`, and the second `merged #<pr>: agree` or `merged #<pr>: disagree`. Either may print a `skipped:` line instead, and neither stops the list. Write both lines to the step's log.
+   `estimate_ledger.mjs` prints `recorded <k> rows for #<n>` or `already recorded`, and `blind_ledger.mjs` prints `merged #<pr>: agree` or `merged #<pr>: disagree`. Either may print a `skipped:` line instead, and neither stops the list. Append both lines to `~/.ship/MoneyApp/MA-XXX/post-merge.log`.
+
+   Then, unless `gh issue view <issue> --json comments --jq '[.comments[].body | select(startswith("Delivered: "))] | length'` prints more than 0, write one line on the ticket for the next planner. `pr_size.mjs` prints the delivered half, and `<planned>` is the plan header's figure:
+
+   ```bash
+   gh issue comment <issue> --body "$(node /Users/musta/Code/projects/practice/MoneyApp/.claude/skills/land/scripts/pr_size.mjs <pr>) · planned ~<planned> lines"
+   ```
 
 3. **Closed.** `gh issue view <n> --json state` reads closed through `Closes #<n>`. Close it explicitly only if the keyword was missing. Within a minute or two, the `Board on merge` Action (`.github/workflows/board-on-merge.yml`) runs `board.sh status <n> Done` and `promote <parent>`, and `bash scripts/board.sh get <n>` reads Done. When `gh run list --workflow board-on-merge.yml --limit 1` shows it failed, run both idempotent commands here.
 4. Write the final `state.md` line, `P5: merged <sha>, cleaned`, before any deletion.
