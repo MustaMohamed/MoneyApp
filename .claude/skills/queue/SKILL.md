@@ -27,7 +27,7 @@ task=<task id>
 
 `ship` names a `/land` run wherever a run is labelled: `skill=ship`, task ids `ship-<n>`, `ship` log lines, `ship-<n>-summary.md` and `Asked by: ship`. It is the skill's name before Claude Code took `/ship`.
 
-**Owner.** `/queue` writes the lease at each start, before the launch of [column.md](references/column.md) § Start: `skill=` the run's label, `ship` for `/land`, `worktree=` the primary checkout, `task=` the task id. The started skill rewrites it with its own `worktree=` and keeps `task=`. A queued `/issue-review` on a parent writes each child's lease itself, with the same `task=` line, so every lease of the run is its own. A typed `/issue-review`, `/prep` or `/land` writes no `task=` line. A lease whose `task=` equals the task id the run's prompt names is that run's own. `board_next.mjs` reads `task=` for one thing, counting a run once in `cap`.
+**Owner.** `/queue` writes the lease at each start, before the launch of [column.md](references/column.md) § Start: `skill=` the run's label, `ship` for `/land`, `worktree=` the primary checkout, `task=` the task id. The started skill rewrites it with its own `worktree=` and keeps `task=`. On a parent, a queued `/issue-review` itself writes the lease of every issue under review, at any depth, with the same `task=` line, so every lease of the run is its own. A typed `/issue-review`, `/prep` or `/land` writes no `task=` line. A lease whose `task=` equals the task id the run's prompt names is that run's own. `board_next.mjs` reads `task=` for one thing, counting a run once in `cap`.
 
 **Entry check**, run by `/land` Entry, `/prep` step 2 and `/issue-review` step 1, for every issue the skill would lease, before it writes:
 
@@ -35,7 +35,7 @@ task=<task id>
 - any other held lease: stop, naming its skill, its last write and `rm ~/.ship/MoneyApp/queue/leases/<n>` for a user who knows that run is gone;
 - a stale lease: the same stop, reported as stale.
 
-**Touch.** The file's mtime is its last write. The holder's touch rides the Bash call nearest each dispatch and each `state.md` write, as `touch ~/.ship/MoneyApp/queue/leases/<n> && <command>`, never a call of its own. The three background wait loops keep their own touch each minute: the free-slot wait of [prep](../prep/SKILL.md) step 5, Build held in [implement.md](../land/references/implement.md) → Re-entry, and the merge watch in [merge.md](../land/references/merge.md) § Present for merge. A review of a parent touches every lease it holds, the parent's and each child's.
+**Touch.** The file's mtime is its last write. The holder's touch rides the Bash call nearest each dispatch and each `state.md` write, as `touch ~/.ship/MoneyApp/queue/leases/<n> && <command>`, never a call of its own. The three background wait loops keep their own touch each minute: the free-slot wait of [prep](../prep/SKILL.md) step 5, Build held in [implement.md](../land/references/implement.md) → Re-entry, and the merge watch in [merge.md](../land/references/merge.md) § Present for merge. A review of a parent touches every lease it holds, the parent's and each issue's under review, at any depth.
 
 **Release.** The holder removes it at every exit: its reply, a stop, a trim, a parked record. An unattended `/land` removes it at Awaiting Human and ends. A typed `/land` keeps it through the merge watch, which touches it each minute, and removes it after the post-merge list.
 

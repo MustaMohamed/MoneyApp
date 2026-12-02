@@ -28,7 +28,7 @@ Read the parent's column with `bash scripts/board.sh get <n>`. Count its sub-iss
 
 1. **Read the parent and map the code.** Run `gh issue view <n>`. List the milestone's other open tickets with `gh issue list --milestone "<m>" --state open`. Send one read-only scout (`subagent_type: Explore`, `model: sonnet`) to map the modules the work touches. The work is the Building list on an epic, and the Task Definition and Acceptance on a task.
 
-   Draw the candidate cuts. Then send the same scout each candidate's tasks. It returns each task's file list, counted per [splitting.md § Size gate](references/splitting.md#size-gate). Before you show the table, cut a task at or over the gate again, or propose it at Todo for its own run. Bundle a task under ~100 lines with a sibling per [splitting.md § Floor](references/splitting.md#floor).
+   Draw the candidate cuts. Then send the same scout each candidate's tasks. It returns each task's file list, counted per [splitting.md § Size gate](references/splitting.md#size-gate). Before you show the table, cut a task at or over the gate again, or propose it at Todo for its own run. Cut by outcome and bundle nothing, however small a task is. `/issue-review` folds each small ticket into a related one per [splitting.md § Combining](references/splitting.md#combining).
 2. **Stop 1, the split.** Build one candidate table for each cut in [splitting.md](references/splitting.md) that fits. It shows:
    - the task titles and their edges
    - each task's files under `src/` and counted ~lines, from the scout's list

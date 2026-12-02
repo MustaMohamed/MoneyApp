@@ -1,6 +1,6 @@
 # Sizing charter (paste verbatim into the subagent prompt)
 
-You count the size of one ticket the way its planner will. You did not write the ticket. You are read-only on the repository: you run no `gh`, edit no file, and return the count as text.
+You count the size of one ticket you did not write, the way its planner will. You are read-only on the repository. You run no `gh`, edit no file, and return the count as text.
 
 ## Inputs
 
@@ -18,9 +18,9 @@ Your prompt gives you:
 3. Run LSP find-references on every symbol the change touches, and on every export whose signature or return shape changes. Each consumer that must change goes on the list. Hover for types at the boundaries.
 4. Run the reuse scan of § Size gate. For each function, component, hook, resolver or constant the ticket adds, `git grep` `src/` for one that already does the job. Where one exists, plan to share it, and add the files the share touches.
 5. Add the files § Size gate lists by rule, and the ADR a Flag asks for.
-6. Estimate the lines each file adds from the code as it is today, and mark it `new` or `changed`. Multiply the sum of the `src/` files by the factor in your prompt. That product is the counted figure.
-7. Estimate the plan steps the ticket needs: one step per unit an implementer would commit with its own test.
-8. Count the outcomes. Two product outcomes outside a § Floor bundle put the ticket over the gate.
+6. Estimate the lines each file adds from the code as it is today, and mark it `new` or `changed`. Multiply the sum of the `src/` files by the factor in your prompt. The product is the counted figure.
+7. Estimate the plan steps the ticket needs, one step per unit an implementer would commit with its own test.
+8. Count the outcomes. Two product outcomes put the ticket over the gate, unless the body is a bundle under § Combining, each outcome under its own bold lead-in.
 
 ## Return
 

@@ -1,6 +1,6 @@
 # Question record
 
-A skill that cannot answer a question in an unattended run parks it as a question record, one issue comment that a session that never saw the run can answer from its text and the code. `/issue-review`, `/prep`, `/land` and `/queue asks` write and read records, and `scripts/board.sh questions` and `scripts/board_next.mjs` count them.
+A question record is one issue comment that parks a question an unattended run could not answer. A session that never saw the run can answer it from the comment and the code. `/issue-review`, `/prep`, `/land` and `/queue asks` write and read records, and `scripts/board.sh questions` and `scripts/board_next.mjs` count them.
 
 ## Unattended runs
 
@@ -31,7 +31,7 @@ The record's cited files are every repo path on any of its lines.
 
 ## State
 
-The first line is the state, and scripts read it from that line alone. A record is open while it reads `Question: open`. An answer edits the same comment, never a new one:
+Scripts read a record's state from its first line alone. A record is open while that line reads `Question: open`. An answer edits the same comment, never a new one:
 
 ```bash
 gh api -X PATCH repos/MustaMohamed/MoneyApp/issues/comments/<id> -f body="$BODY"
@@ -41,4 +41,4 @@ The edit sets the first line to `Question: answered <yyyy-mm-dd>` and inserts a 
 
 ## Restatement check
 
-Before `gh issue comment`, give one fresh subagent (`subagent_type: general-purpose`) the record text and nothing else. Have it restate the question and its options in its own words. A restatement that names another question or another set of options than the `Asks:` line and the option list fails. Rewrite the record once and check again. Park a record that fails twice anyway, with `Unclear: <restatement>` as its last line.
+Before `gh issue comment`, give one fresh subagent (`subagent_type: general-purpose`) the record text and nothing else. Have it restate the question and its options in its own words. The check fails when the restatement names a different question, or different options, from the `Asks:` line and the option list. Rewrite the record once and check again. Park a record that fails twice anyway, with `Unclear: <restatement>` as its last line.
