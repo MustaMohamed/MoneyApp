@@ -10,6 +10,7 @@ Your prompt gives you:
 - the parent body and the code map
 - the milestone sheet: every issue on the milestone with number, title, labels, state, header line and `## Decisions` lines
 - the cut the user chose, or nothing
+- the canvas folder, whose frames you read with the `undrawn` lines of its `rulings.md` applied
 
 ## Checks
 
