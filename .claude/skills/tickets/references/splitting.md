@@ -44,7 +44,7 @@ Only lines the diff adds under `src/` count. A modified line counts once and a d
 2. Run the reuse scan. For each function, component, hook, resolver or constant the ticket adds, `git grep` `src/` for one that already does the job. When one exists, the ticket shares it, and every file the share touches joins the list.
 3. At `/prep` only, run the compiler pass in the planner charter. Every file it reports joins the list.
 4. Estimate the lines each file adds, from the code as it is today, and mark the file `new` or `changed`.
-5. Sum the `src/` lines and multiply the sum by the factor that `node .claude/skills/land/scripts/estimate_ledger.mjs factor` prints. The product is the counted figure. Never type the factor.
+5. Sum the `src/` lines and multiply the sum by the factor that `node /Users/musta/Code/projects/practice/MoneyApp/.claude/skills/land/scripts/estimate_ledger.mjs factor` prints. The product is the counted figure. Never type the factor.
 
 The factor covers the files no estimate names. Over 38 merged PRs, the files a plan named delivered 1.05 times their estimate at the median, and files it never named added 1,635 of the 10,982 merged lines. Steps 2 and 3 find those files first. The factor is 1.10 until the ledger holds 20 merged tickets, then the median of merged lines over planned lines across the latest 30.
 

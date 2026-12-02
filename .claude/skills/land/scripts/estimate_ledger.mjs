@@ -55,7 +55,7 @@ function sizeLine(body) {
 /** @param {string[]} comments @returns {{ sha: string, path: string } | undefined} */
 export function planUrlOf(comments) {
   const plan = comments.filter((c) => c.startsWith('Plan: ')).pop();
-  const m = plan && /blob\/([0-9a-f]+)\/(\S+)/.exec(plan);
+  const m = plan && /blob\/([0-9a-f]+)\/([^\s,]+)/.exec(plan);
   return m ? { sha: m[1], path: m[2] } : undefined;
 }
 
@@ -123,7 +123,8 @@ function readLedger() {
     .filter(Boolean)
     .flatMap((l) => {
       try {
-        return [JSON.parse(l)];
+        const row = JSON.parse(l);
+        return typeof row?.ticket === 'number' && typeof row.merged_at === 'string' ? [row] : [];
       } catch {
         return [];
       }
@@ -132,15 +133,20 @@ function readLedger() {
 
 /** @param {string[]} args */
 function gh(...args) {
-  return execFileSync('gh', ['api', ...args], { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
+  return execFileSync('gh', ['api', ...args], {
+    encoding: 'utf8',
+    maxBuffer: 64 * 1024 * 1024,
+    stdio: ['ignore', 'pipe', 'pipe'],
+  });
 }
 
 /** @param {string} route @returns {any[]} */
 const pages = (route) => JSON.parse(gh('--paginate', '--slurp', route)).flat();
 
-/** @param {string} pr */
-function fetchPr(pr) {
+/** @param {string} pr @param {boolean} [mustBeMerged] */
+function fetchPr(pr, mustBeMerged = false) {
   const info = JSON.parse(gh(`repos/{owner}/{repo}/pulls/${pr}`));
+  if (mustBeMerged && !info.merged_at) return { skip: 'skipped: not merged' };
   const closes = /\b(?:closes|fixes|resolves) #(\d+)/i.exec(info.body ?? '');
   if (!closes) return { skip: 'skipped: no plan' };
   const ticket = Number(closes[1]);
@@ -170,7 +176,7 @@ function filesAtOpen(pr, info) {
 /** @param {string} pr */
 function record(pr) {
   if (readLedger().some((r) => r.pr === Number(pr))) return 'already recorded';
-  const got = fetchPr(pr);
+  const got = fetchPr(pr, true);
   if (got.skip) return got.skip;
   const rows = ledgerRows({
     ticket: got.ticket,
@@ -193,6 +199,21 @@ function misses(pr) {
   if (got.skip) return got.skip;
   const paths = missesOf(got.planned, got.files);
   return paths.length ? paths.join('\n') : 'none';
+}
+
+/** @param {string} file */
+function planLines(file) {
+  return parseEstimates(sizeSection(fs.readFileSync(file, 'utf8'))).reduce((n, e) => n + e.lines, 0);
+}
+
+/** @param {() => string} run */
+function viaGh(run) {
+  try {
+    return run();
+  } catch (e) {
+    const why = String(e?.stderr ?? '').trim() || String(e?.message ?? e);
+    return `skipped: gh failed: ${why.split('\n')[0]}`;
+  }
 }
 
 /** @param {string} cmd @param {any} input */
@@ -218,9 +239,12 @@ function main() {
     const out = fromStdin(arg, JSON.parse(fs.readFileSync(0, 'utf8')));
     if (out !== undefined) return console.log(out);
   }
+  if (cmd === 'plan-lines' && arg) return console.log(planLines(arg));
   if ((cmd === 'record' || cmd === 'misses') && /^\d+$/.test(arg ?? ''))
-    return console.log(cmd === 'record' ? record(arg) : misses(arg));
-  console.error('usage: estimate_ledger.mjs factor | record <pr> | misses <pr> | --stdin rows|misses|factor');
+    return console.log(viaGh(() => (cmd === 'record' ? record(arg) : misses(arg))));
+  console.error(
+    'usage: estimate_ledger.mjs factor | plan-lines <plan file> | record <pr> | misses <pr> | --stdin rows|misses|factor',
+  );
   process.exit(2);
 }
 

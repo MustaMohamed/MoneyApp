@@ -153,7 +153,7 @@ Each phase, and in P3 and P4 each cycle's visit, takes one Log line, written whe
 Decided once, at phase 2 entry, on the PR diff and the ticket header, recorded in `state.md`. Any one trigger suffices:
 
 - the header Flags name `money path`, `data-loss migration`, `native change` or `secure store`;
-- the diff passes ~400 lines under `src/`, tests excluded;
+- the diff passes ~400 lines excluding tests, lockfiles and generated files;
 - conductor judgment: a novel pattern or a wide blast radius.
 
 Consequences: built-in `code-review` at the review level below, the conformance lens joins the battery, and triage adversarially verifies findings before the fix dispatch.
