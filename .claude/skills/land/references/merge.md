@@ -21,13 +21,13 @@ The run ends in this order:
 
 1. Re-read CI by the jq line of [returns.md](returns.md). Below the cap of [SKILL.md § Fix loop](../SKILL.md), a red check goes back through phase 3 and nothing below runs. At the cap, it is an item 1 finding and the steps below run.
 2. Run § Write-back. Write-back comes before the blind check so that `rulings.md` holds this run's `undrawn` lines when the walker reads the frames.
-3. Run the blind check of [blind.md](blind.md) at the pushed head. Skip this step when the Log of `state.md` already holds a `blind:` verdict line at that head. Record its verdict word and ledger kind:
+3. Run the blind check of [blind.md](blind.md) at the pushed head. Skip this step when the Log of `state.md` already holds a `blind: … at <head7>` line for that head. When the check gives a verdict, record its verdict word and ledger kind:
 
    ```bash
    node /Users/musta/Code/projects/practice/MoneyApp/.claude/skills/land/scripts/blind_ledger.mjs record <pr> <n> <screen|test> <pass|fail|unwalked> <head7>
    ```
 
-   It prints `recorded #<pr>`, or `replaced #<pr>` on a summary written again. Then write the Log line `- <date> blind: <verdict line> at <head7>`.
+   It prints `recorded #<pr>`, or `kept #<pr>` when the ledger holds the PR already. The ledger keeps each PR's first verdict, while item 7 shows this summary's. Then write the Log line `- <date> blind: <verdict line> at <head7>`. With no check, write `- <date> blind: none at <head7>` and record nothing.
 4. Run `bash scripts/board.sh status <n> "Awaiting Human"`.
 5. Write the merge summary below to `~/.ship/MoneyApp/queue/ship-<n>-summary.md`.
 6. Append the summary file from item 1 on, without the PR URL line, to the three phase 2 lines of `pr.md`, then run `gh pr edit <pr-url> --body-file ~/.ship/MoneyApp/MA-XXX/pr.md`.
@@ -54,8 +54,9 @@ The PR URL heads the summary, then these ten items in order. An empty item reads
 5. What was built, one line per Acceptance line.
 6. Every other decision, under the heading `## Decisions the ticket or plan did not state`: a table with the columns Decision, Who, Cost if wrong, copy decisions first. Its rows are the `## Decisions` lines of `state.md` that item 2 does not hold, and this run's `## Adjudications` lines that items 2 and 9 do not hold, less those settled by `ticket text`.
 7. In this order:
-   - The blind check's verdict line, `Blind check: pass | fail <k> | unwalked <k> at <head7>`, or `Blind check: none, no src/ change`.
-   - After a blind walk, one shot per row from its report, each with its verdict, fails first. An `unwalked` row shows its state's shot from `findings/render/` instead, labelled `render`.
+   - The blind check's verdict line: `Blind check: pass | fail <k> | unwalked <k> at <head7>`, `Blind check: unwalked, <reason> at <head7>` when the check could not run, or `Blind check: none, no src/ change`.
+   - After a blind walk, one shot per row from its report, each with its verdict, fails first. For an `unwalked` row, show the render lens's shot of that state instead, labelled `render lens @<sha7>`, or `no shot` when there is none. Find it with `grep -n '<state>' <report> | head -5` in the latest render lens report, `findings/render-<sha7>.md`.
+   - Each path that a `blind: force left in` Log line names just above this head's verdict line. Show the path beside each row the report lists after the row marked `force <path>`, or beside every row when no row carries that mark.
    - After a test map, one line per row: `<Acceptance line> · <test name>`, or `<Acceptance line> · no test`.
    - Each state the Log of `state.md` records as not probed.
    - Each `unwalked:` Log line's screen.

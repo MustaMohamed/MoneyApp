@@ -17,7 +17,7 @@ A /land dispatch returns at most 15 lines, in this order, and nothing else:
 
 Everything else goes in the report, `~/.ship/MoneyApp/MA-XXX/findings/<role>-<sha>[-<k>].md`, never in a worktree. `<role>` is `test-writer`, `implementer`, `correctness`, `quality`, `conformance`, `render`, `verifier`, `recheck` or `blind`, for either blind check. `<sha>` is the 7-character head the dispatch starts from, a continued fix cycle's SendMessage included. `-<k>` numbers parallel dispatches of one role on one head, such as fixers or re-checkers.
 
-Each section is one `## ` heading. A read-only dispatch writes only its report, besides the render lens's walk and screenshots under `findings/render/` and the blind walk's under `findings/blind/`. A re-dispatch on the same head overwrites a report the conductor has read.
+Each section is one `## ` heading. A read-only dispatch writes only its report, besides the render lens's walk and screenshots under `findings/render/` and the blind walk's under `findings/blind/<head7>/`. A re-dispatch on the same head overwrites a report the conductor has read.
 
 ## Open list
 

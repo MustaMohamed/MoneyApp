@@ -191,10 +191,11 @@ remove all three.
 
 ## Running from a task worktree
 
-`/land` runs this twice on any ticket whose header line says `Verify emulator`: the
+`/land` runs this three times on any ticket whose header line says `Verify emulator`: the
 implementer's render pass as a self-check before committing, the battery's render lens
-independently, and the lens's run is the one that counts. Both happen in the task
-worktree. `/prep` runs a third on a ticket with marked `Screen checks` rows, the
+independently, whose findings count, and the blind walk at the head the merge summary
+presents, whose shots are the ones the summary shows. All three happen in the task
+worktree. `/prep` runs one more on a ticket with marked `Screen checks` rows, the
 [probe](../prep/references/probe-charter.md), beside review round 1, in its own worktree
 with a real `node_modules`. A review with only deltas fires no second round, so the probe's
 `differs fix` facts reach the plan through the planner's one revise. Each worktree needs
@@ -249,7 +250,7 @@ three things it does not have by default.
 **Run the CI parity chain first, then build once.** The chain ends in
 `expo prebuild --no-install`, which regenerates `android/` and deletes any APK built there.
 Parity chain → `mqa up` → on `build: REBUILD`, build and install once, then `mqa up` again;
-the render pass and the render lens share that APK. The probe runs no parity chain: it runs
+the render pass, the render lens and the blind walk share that APK. The probe runs no parity chain: it runs
 `npx expo prebuild --platform android` in its own worktree before the build.
 
 ## Drive the walk from a script, not one call at a time

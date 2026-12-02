@@ -81,7 +81,7 @@ findings/cycle-<n>.md            # each triage's consolidated list, what the re-
 findings/<role>-<sha>[-<k>].md   # each dispatch's report, references/returns.md
 findings/chain-<sha>.log         # the implementer's parity chain output
 findings/render/                 # render pass and render lens screenshots, and the invariant pass's bounds dumps
-findings/blind/                  # the blind check's rows file, and the blind walk's walk and shots
+findings/blind/<head7>/          # each blind check's rows file, and the blind walk's walk and shots, one folder per head
 features/<screen>.md             # the conductor's cut of each features file, emulator-verify/features/README.md § The rule
 ```
 
