@@ -40,6 +40,9 @@ const CASES: Record<string, string> = {
   trailing: body(
     '- Size: 2 files outside tests, ~60 lines, at `dc2cb03a`: `scripts/a.mjs`, `CLAUDE.md`; /issue-review recounts',
   ),
+  perFile: body(
+    '- Size: 2 files under src/, ~352 lines (320 × 1.10), at `dc2cb03a`: `src/a.ts` ~120 changed, `src/b.tsx` ~200 new, `.claude/skills/emulator-verify/features/budget.md` not counted',
+  ),
   none: body('- Tests: none.'),
   unparsed: body('- Size: several files'),
 };
@@ -76,6 +79,14 @@ describe('bodySize', () => {
 
   test('a Size line with no "at <sha>: " names no paths', () => {
     expect(out.noAt).toEqual({ files: 3, lines: 80, paths: [] });
+  });
+
+  test('the per-file Size line gives its counted lines and bare paths', () => {
+    expect(out.perFile).toEqual({
+      files: 2,
+      lines: 352,
+      paths: ['src/a.ts', 'src/b.tsx', '.claude/skills/emulator-verify/features/budget.md'],
+    });
   });
 
   test('a body with no Size line is null', () => {
