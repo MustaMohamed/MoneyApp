@@ -571,6 +571,16 @@ describe('board_next epic hold', () => {
     expect(byNumber(list, 203).frees).toEqual([201]);
   });
 
+  test('two unreviewed holders read as are reviewed, where one reads as is', () => {
+    const a = byNumber(list, 212);
+    expect([a.bucket, a.action, a.command]).toEqual([
+      'wait',
+      'marked, held until #213, #214 are reviewed',
+      undefined,
+    ]);
+    expect(a.waitsOn).toEqual([213, 214]);
+  });
+
   test.each([
     [204, 'Depends on it'],
     [205, 'Depends on a leaf that depends on it'],

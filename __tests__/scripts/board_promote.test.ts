@@ -68,6 +68,7 @@ interface Leaf {
   lines?: number;
   siblings?: Other[];
   unparented?: Other[];
+  under?: Other;
 }
 
 const stubDirs: string[] = [];
@@ -110,7 +111,7 @@ function issueFiles(o: Other, parent: number | undefined): Record<string, unknow
   };
 }
 
-// Epic 639 carries the `epic` label, so it is a marked parent; leaf 146 depends on 600, which is closed.
+// Epic 639 carries the `epic` label, so it is a marked parent; leaf 146 depends on 600, which is closed. With `under`, 146 sits in that split parent of 639.
 function stubBoard(leaf: Leaf): string {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'ma146-gh-stub-'));
   stubDirs.push(dir);
@@ -121,7 +122,11 @@ function stubBoard(leaf: Leaf): string {
   const epic = leaf.epic ?? { status: 'In Progress', comments: [] };
   const siblings = leaf.siblings ?? [];
   const unparented = leaf.unparented ?? [];
-  const onBoard = [...siblings, ...unparented].filter((o) => o.status !== undefined);
+  const split = leaf.under;
+  const leafListing = { number: 146, state: 'open', state_reason: null, body };
+  const onBoard = [...siblings, ...unparented, ...(split ? [split] : [])].filter(
+    (o) => o.status !== undefined,
+  );
   const files: Record<string, unknown> = {
     'issues_639.json': {
       number: 639,
@@ -132,10 +137,7 @@ function stubBoard(leaf: Leaf): string {
       labels: [{ name: 'epic' }],
     },
     'issues_639_parent.json': NOT_FOUND,
-    'issues_639_sub_issues.json': [
-      { number: 146, state: 'open', state_reason: null, body },
-      ...siblings.map(listed),
-    ],
+    'issues_639_sub_issues.json': [split ? listed(split) : leafListing, ...siblings.map(listed)],
     'issues_146.json': {
       number: 146,
       state: 'open',
@@ -145,7 +147,7 @@ function stubBoard(leaf: Leaf): string {
       labels: [],
     },
     'issues_146_sub_issues.json': [],
-    'issues_146_parent.json': { number: 639 },
+    'issues_146_parent.json': { number: split?.number ?? 639 },
     'issues_600.json': {
       number: 600,
       state: 'closed',
@@ -173,6 +175,10 @@ function stubBoard(leaf: Leaf): string {
   };
   for (const s of siblings) Object.assign(files, issueFiles(s, 639));
   for (const u of unparented) Object.assign(files, issueFiles(u, undefined));
+  if (split)
+    Object.assign(files, issueFiles(split, 639), {
+      [`issues_${split.number}_sub_issues.json`]: [leafListing],
+    });
   if (epic.comments) files['issues_639_comments.json'] = epic.comments;
   if (leaf.comments) files['issues_146_comments.json'] = leaf.comments;
   for (const [name, value] of Object.entries(files)) {
@@ -488,5 +494,23 @@ describe('board.sh promote: the epic hold', () => {
     expect(r.missing).toEqual([]);
     expect(r.stderr).not.toContain('#700: held');
     expect(r.statusWrites).toEqual(['PVTI_700']);
+  });
+
+  it('promotes the leaf when the unreviewed leaf of its epic depends on the split parent that contains it', () => {
+    const dir = stubBoard({
+      status: 'Defined',
+      header:
+        'Part of #650 · Depends on MA-100 (#600) · Verify none · Flags none · Reviewed 2026-09-29',
+      comments: [],
+      under: { number: 650, status: 'Defined', header: sibling('nothing', '2026-09-29') },
+      siblings: [{ number: 147, status: 'Defined', header: sibling('MA-650 (#650)', 'none') }],
+    });
+
+    const r = run(dir, 'promote', '650');
+
+    expect(r.unhandled).toEqual([]);
+    expect(r.missing).toEqual([]);
+    expect(r.stderr).not.toContain('#146: held');
+    expect(r.statusWrites).toEqual(['PVTI_146', 'PVTI_650']);
   });
 });

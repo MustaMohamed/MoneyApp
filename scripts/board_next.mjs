@@ -349,7 +349,8 @@ function holdAction(holders) {
   const unreviewed = holders.filter((h) => !h.asked);
   const asked = holders.filter((h) => h.asked);
   const until = [];
-  if (unreviewed.length) until.push(`${list(unreviewed)} is reviewed`);
+  if (unreviewed.length)
+    until.push(`${list(unreviewed)} ${unreviewed.length > 1 ? 'are' : 'is'} reviewed`);
   if (asked.length) until.push(`the open question on ${list(asked)} is answered`);
   return `marked, held until ${until.join(' and ')}`;
 }
