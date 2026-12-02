@@ -1,44 +1,44 @@
 # Ticket standard
 
-Every task issue has this body. `/issue-review` rejects a body that skips a heading or leaves Acceptance empty. No code, no technical design and no file path outside Context; design is planning's job at delivery. A `Screen checks` row names a features file, not a path. Copy, Screen checks, Decisions and Context's `Consumes` and `Produces` apply from a ticket's next `/issue-review`. A body at Ready For Development or later may lack them, and no step adds them to it.
+Every task issue has this body. `/issue-review` rejects a body that skips a heading or leaves Acceptance empty. No section but Context holds code, technical design or a file path, because design is planning's job at delivery. Copy, Screen checks, Decisions and Context's `Consumes` and `Produces` apply from a ticket's next `/issue-review`. A body at Ready For Development or later may lack them, and no step adds them.
 
 ```markdown
 Part of #378 · Depends on MA-014 (#380) · Verify emulator · Flags none · Reviewed none
 
 ## Task Definition
-Two or three lines. What this task is about, read first.
+Two or three lines on what this task is about.
 
 ## Goal
-One paragraph. What we want to achieve by this task and what it unlocks.
+One paragraph on what this task achieves and what it unlocks.
 
 ## Acceptance
-- Short points that define what must be true to accept the task.
+- Short points on what must be true to accept the task.
 
 ## Rules
-- Product rules: what the app does and never does, in behaviour and in results. Shared ones copied from the parent in plain words.
+- Each bullet is a product rule: what the app does and never does, in behaviour and results. A rule shared with the parent is restated here in plain words.
 
 ## Copy
-- One bullet per string the task adds or alters, verbatim, with where it shows; a string that counts gives its singular, plural and zero forms. Or `none`.
+- One bullet per string the task adds or alters, verbatim, with where it shows, or `none`. A string that counts gives its singular, plural and zero forms.
 
 ## Screen checks
-- One row per screen state the change alters, `<features file> · <state> · <risk>`, or `none`. The file is a name under `.claude/skills/emulator-verify/features/`; the state is a name from its States table, or a name followed by `new`; the row copies nothing else from that file. The risk names each condition the state meets, in these words, else `none`: a new component, a height that is not a whole number of dp, a font scale above 1.0, a swipe or a drag, a clipped or rounded container. The `device` lines of the invariant list, `.claude/skills/boundaries/references/invariants.md`, take no row: the invariant pass of `.claude/skills/emulator-verify/features/README.md` proves them on every screen the PR touches, at implement and at the battery, and a `large font` row stays for the task's own states. A migration ticket has one row, the upgraded database opening on the first screen. `/tickets` and `/boundaries` write `none`; `/issue-review` writes the rows. A class ticket's rows, in the shape of Context's `Grep:` bullet, come from the family check at /land triage or from S3b's rewrite at review.
+- One row per screen state the change alters, `<features file> · <state> · <risk>`, or `none`. The file is a name under `.claude/skills/emulator-verify/features/`, never a path. The state is a name from that file's States table, or a name followed by `new`. The row copies nothing else from that file. The risk names, in these words, each condition the state meets, or reads `none`: a new component, a height that is not a whole number of dp, a font scale above 1.0, a swipe or a drag, and a clipped or rounded container. The `device` lines of `.claude/skills/boundaries/references/invariants.md` take no row, since the invariant pass of `.claude/skills/emulator-verify/features/README.md` proves them on every screen the PR touches. A `large font` row still stays for the task's own states. A migration ticket has one row, for the upgraded database as it opens on the first screen. `/tickets` and `/boundaries` write `none`, and `/issue-review` writes the rows. A class ticket's rows follow Context's `Grep:` bullet and come from the family check at `/land` triage or from S3b's rewrite at review.
 
 ## Decisions
-- One line per answer to a question on this task, or a line copied unchanged from the parent's Decisions, `<yyyy-mm-dd> · <question> · <option chosen> · <who chose> · <step>`; or a line `/land` writes for a decision taken as built, `<yyyy-mm-dd> · <decision> · as built · <who> · /land`, per `.claude/skills/land/references/merge.md` § Write-back; or `none`.
+- One line per answer to a question on this task, or a line copied unchanged from the parent's Decisions, as `<yyyy-mm-dd> · <question> · <option chosen> · <who chose> · <step>`, or `none`. For a decision taken as built, `/land` writes `<yyyy-mm-dd> · <decision> · as built · <who> · /land`, per `.claude/skills/land/references/merge.md` § Write-back.
 
 ## Links
-- Designs, attachments, the epic; or `none`.
+- Designs, attachments and the epic, or `none`.
 
 ## Out of scope
-- Short points naming what this task is not for, each with the owning task. Never another site of this task's own defect: a site of the same check, resolver, slot or string belongs in Acceptance, and a task that fixes a defect fixes it at every site one `git grep` finds.
+- Short points on what this task is not for, each with the owning task. Another site of this task's own defect, meaning the same check, resolver, slot or string, belongs in Acceptance and never here. A task that fixes a defect fixes it at every site that one `git grep` finds.
 
 ## Context
-- What the code shows today, for whoever delivers this without the conversation: the screen or path, what happens now against what is wanted, reproduction steps, the files and symbols involved, prior art, the danger surfaces met. The one section where file paths belong. `/boundaries` on a task fills it; `/tickets` writes what its scout found, or `none`.
-- Grep: <command> · <count> sites. On a class ticket only, never in Acceptance: the command that lists its sites and what it returned. A class ticket also has one Acceptance line per site in outcome words, and one Screen checks row per screen state a site changes, `none` only when no site changes what a screen shows.
-- Consumes: the contract this task takes from a sibling ticket, and the ticket that ships it; or `none`.
-- Produces: the contract this task hands a sibling ticket, and the ticket that reads it; or `none`.
-- Reuse: the parent epic's Reuse row, copied, for each screen this task owns: screen, shared pieces, path, owner; or `none`.
-- Size: <k> files under src/, ~<counted> lines (<raw> × <factor>), at <sha>: each path with `~<n> new`, `~<n> changed` or `not counted`. It is always the last bullet, counted per `splitting.md` § Size gate. `/issue-review` recounts it, and `/prep` trims a ticket whose list was short. No section other than Context holds a bullet starting `Size:`.
+- What the code shows today, for whoever delivers this without the conversation: the screen or path, what happens now and what should happen, reproduction steps, the files and symbols involved, prior art, and the danger surfaces met. `/boundaries` fills it on a task.
+- Grep: <command> · <count> sites. Only a class ticket has this bullet, and never in Acceptance. A class ticket also has one Acceptance line per site, in outcome words, and one Screen checks row per screen state a site changes, or `none` when no site changes what a screen shows.
+- Consumes: the contract this task takes from a sibling ticket, and the ticket that ships it, or `none`.
+- Produces: the contract this task hands a sibling ticket, and the ticket that reads it, or `none`.
+- Reuse: the parent epic's Reuse row for each screen this task owns, copied with its screen, shared pieces, path and owner, or `none`.
+- Size: <k> files under src/, ~<counted> lines (<raw> × <factor>), at <sha>: each path with `~<n> new`, `~<n> changed` or `not counted`. It is the last bullet of Context, per `splitting.md` § Size gate. No other section has a bullet starting `Size:`, since `board.sh` and `board_size.mjs` read the last one.
 ```
 
 ## Header line
@@ -46,20 +46,26 @@ One paragraph. What we want to achieve by this task and what it unlocks.
 | Field | Values |
 |---|---|
 | Part of | the parent issue number, or `none` for a task recorded on its own |
-| Depends on | `MA-nnn (#N)` list, or `nothing`; real dependencies only |
-| Verify | `emulator` when the task changes what a screen shows, directly or through a shared component the screen mounts, else `none`; on a body with `Screen checks`, `emulator` if and only if that section has a row, binding from the first `/issue-review`. A repository test asserts a write |
-| Flags | any of `data-loss migration`, `money path`, `native change`, `user copy`, `secure store`; else `none`. These are CLAUDE.md's critical triggers, written where the merge gate reads them |
-| Reviewed | `none` when written; `/issue-review` writes the date when the body passes with no open ask, on a split parent as on a leaf. `board.sh promote` moves only a leaf with a date under a parent with a date, so this field is the road to Ready For Development; a review ends only with every question answered, and a run ended on a deferred question leaves the issue at Defined. No date is written while a question record is open on the issue, `bash scripts/board.sh questions <n>`; a date already written stays. Any rewrite of the body by `/boundaries` or `/tickets` resets it to `none` |
+| Depends on | `MA-nnn (#N)` list, or `nothing`. Real dependencies only |
+| Verify | `emulator` when the task changes what a screen shows, directly or through a shared component the screen mounts, else `none`. On a body with `Screen checks`, `emulator` if and only if that section has a row, binding from the first `/issue-review`. A repository test asserts a write |
+| Flags | any of `data-loss migration`, `money path`, `native change`, `user copy`, `secure store`, else `none`, from CLAUDE.md's critical triggers |
+| Reviewed | `none` when written. `/issue-review` writes the date on a split parent or a leaf whose body passes with no open ask. No step writes it while `bash scripts/board.sh questions <n>` lists an open question record on the issue, so a run ended on a deferred question leaves the issue at Defined. `board.sh promote` moves only a dated leaf under a dated parent. The date stays until a rewrite of the body by `/boundaries` or `/tickets` resets it to `none` |
 
-Title `MA-nnn — <title>`, the number from `bash scripts/board.sh next-ma`.
+The title is `MA-nnn — <title>`, with the number from `bash scripts/board.sh next-ma`.
 
 ## Writing an answer
 
-A step that writes an answer into Acceptance or Rules writes one Decisions line in the same edit. An answer that settles a string also writes its Copy bullet. One that settles a screen state also writes its Screen checks row, except at `/boundaries`, which leaves Screen checks `none`. A site `/land` adds to an open ticket's Acceptance brings its Copy bullet and Screen checks row the same way, with no Decisions line. Each line, bullet or row replaces its section's `none`. Verify then follows the rows, per the header table. On a task body, this holds when the body has these sections or gains them in the same edit; a body at Ready For Development or later without them gets none of it. On an epic, an answer writes its Rules line and nothing else, no Decisions line and no section that `.claude/skills/epic/references/epic-body.md` lacks, at `/issue-review` and at `/queue asks` alike.
+A step that writes an answer into Acceptance or Rules writes, in the same edit:
+
+- one Decisions line
+- the Copy bullet, when the answer settles a string
+- the Screen checks row, when the answer settles a screen state, except at `/boundaries`
+
+A site `/land` adds to an open ticket's Acceptance brings its Copy bullet and Screen checks row the same way, with no Decisions line. Each line, bullet or row replaces its section's `none`, and Verify then follows the rows, per the header table. These writes apply to a task body that has these sections or gains them in the same edit. A body at Ready For Development or later without them gets none of them. On an epic, an answer writes its Rules line and nothing else, at `/issue-review` and at `/queue asks` alike. It writes no Decisions line and no section that `.claude/skills/epic/references/epic-body.md` lacks.
 
 ## Filled example, MA-015
 
-The body after its first `/issue-review`; as `/tickets` writes it, Screen checks reads `none`.
+This is the body after its first `/issue-review`.
 
 ```markdown
 Part of #378 · Depends on MA-014 (#380) · Verify emulator · Flags none · Reviewed 2026-09-08
