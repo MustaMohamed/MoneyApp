@@ -1,6 +1,6 @@
 # Visuals for questions to the user
 
-Check every question the main session puts to the user against the table below before you send it. A subagent returns its question as text and draws nothing. The session that asks the user sends a question on a yes row with its visual in the same message. Send any other question as text, with no file. Four text-only questions drew "No preference" or a request for a visual (MA-098, MA-110, twice on MA-111).
+Four text-only questions drew "No preference" or a request for a visual (MA-098, MA-110, twice on MA-111). Check every question the main session puts to the user against the table below before you send it. Send a question on a yes row with its visual in the same message, and any other question as text, with no file. A subagent returns its question as text and draws nothing.
 
 ## When a question needs one
 
@@ -41,7 +41,7 @@ When MA-139 sent options that differ over time as an HTML page, the user asked f
 - End on the part table, one row per case and one column per panel, held about 6 seconds. The GIF loops.
 - The colour, copy and placeholder rules of § The file apply, with the placeholder line as a caption.
 
-The file serves only the question, so it goes under no issue's Links and settles no design ticket's frames. `/boundaries` step 6 still decides when a mockup is its own ticket.
+The file is for the question only. It goes under no issue's Links and settles no design ticket's frames. `/boundaries` step 6 still decides when a mockup is its own ticket.
 
 ## Sending
 

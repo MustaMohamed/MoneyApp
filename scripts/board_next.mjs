@@ -240,7 +240,7 @@ const GATE = { lines: 400 };
 const LEASE_STALE_MS = 2 * 3_600_000;
 
 function overGate(size) {
-  return Boolean(size) && !size.unparsed && size.lines > GATE.lines;
+  return Boolean(size) && !size.unparsed && size.lines >= GATE.lines;
 }
 
 function sizeText(size) {
@@ -296,6 +296,63 @@ function expectedParentColumn(item, ctx) {
   if (idx.some((i) => i >= columnIndex('In Progress'))) return 'In Progress';
   if (idx.some((i) => i >= columnIndex('Ready For Development'))) return 'Ready For Development';
   return 'Defined';
+}
+
+// The top ancestor of an issue, the issue itself when it has no parent.
+function epicOf(n, ctx) {
+  const seen = new Set([n]);
+  let top = n;
+  for (let p = ctx.byNumber.get(n)?.parent; p && !seen.has(p); p = ctx.byNumber.get(p)?.parent) {
+    seen.add(p);
+    top = p;
+  }
+  return top;
+}
+
+const BEFORE_READY = new Set(['Todo', 'Defined', 'Blocked', null]);
+
+// What an issue waits on, transitively: Depends on and recent Blocked on #m, a parent standing for its open descendants.
+function waitChain(n, ctx) {
+  const chain = new Set();
+  const stack = [n];
+  while (stack.length) {
+    const it = ctx.byNumber.get(stack.pop());
+    for (const w of [...headerDeps(it?.header).deps, ...blockedOn(recentNotes(it?.comments))])
+      for (const x of scopeSet(ctx, w))
+        if (!chain.has(x) && !ctx.isClosed(x)) {
+          chain.add(x);
+          stack.push(x);
+        }
+  }
+  return chain;
+}
+
+// The open leaves of its epic that hold a leaf back from Ready For Development: unreviewed or asked, the leaf not on their wait chain.
+function holdersOf(item, ctx) {
+  const holders = [];
+  for (const u of scopeSet(ctx, epicOf(item.number, ctx))) {
+    const it = ctx.byNumber.get(u);
+    if (!it || u === item.number || it.state !== 'open') continue;
+    if ((it.children ?? []).some((c) => c.state === 'open')) continue;
+    if (!BEFORE_READY.has(it.status ?? null)) continue;
+    const asked = openQuestions(it.comments ?? []) > 0;
+    const reviewed = headerReviewed(it.header);
+    if (!asked && reviewed !== 'none' && reviewed !== null) continue;
+    if (waitChain(u, ctx).has(item.number)) continue;
+    holders.push({ number: u, asked });
+  }
+  return holders.sort((a, b) => a.number - b.number);
+}
+
+function holdAction(holders) {
+  const list = (hs) => hs.map((h) => `#${h.number}`).join(', ');
+  const unreviewed = holders.filter((h) => !h.asked);
+  const asked = holders.filter((h) => h.asked);
+  const until = [];
+  if (unreviewed.length)
+    until.push(`${list(unreviewed)} ${unreviewed.length > 1 ? 'are' : 'is'} reviewed`);
+  if (asked.length) until.push(`the open question on ${list(asked)} is answered`);
+  return `marked, held until ${until.join(' and ')}`;
 }
 
 function decide(item, ctx) {
@@ -545,6 +602,9 @@ function decide(item, ctx) {
         rank: 0,
       };
     if (openDeps.length) return { bucket: 'wait', action: `marked, waits on ${waits}` };
+    const holders = holdersOf(item, ctx);
+    if (holders.length)
+      return { bucket: 'wait', action: holdAction(holders), heldBy: holders.map((h) => h.number) };
     return {
       bucket: 'define',
       action: 'marked, every Depends on closed, promote missed',
@@ -722,6 +782,7 @@ function analyze(snapshot, scope) {
       parent: it.parent ?? null,
       isParent: (it.children ?? []).length > 0,
       deps: headerDeps(it.header).deps.map((d2) => ({ number: d2, closed: ctx.isClosed(d2) })),
+      heldBy: d.heldBy ?? [],
       bucket: d.bucket,
       action: d.action,
       command: d.command,
@@ -780,7 +841,7 @@ function analyze(snapshot, scope) {
 
   const waiters = new Map();
   for (const a of openNodes) {
-    a.waitsOn = a.deps.filter((d) => !d.closed).map((d) => d.number);
+    a.waitsOn = [...a.deps.filter((d) => !d.closed).map((d) => d.number), ...a.heldBy];
     a.depth = depthOf(a.number);
     for (const d of a.waitsOn) waiters.set(d, [...(waiters.get(d) ?? []), a.number]);
   }
@@ -914,6 +975,7 @@ const FRIENDLY = [
   [/^Planned, branch .*$/, 'planned, branch ready'],
   [/^marked$/, 'reviewed, waiting'],
   [/^marked, every Depends on closed, promote missed$/, 'reviewed, promote missed'],
+  [/^marked, held until .*$/, 'reviewed, held for the epic review'],
   [/^parent unmarked, a child at Defined$/, 'parent not reviewed yet'],
   [/^parent, mirrors its children$/, ''],
   [/^parent, children at Todo lead$/, ''],

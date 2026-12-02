@@ -66,10 +66,6 @@
           "state": "open"
         },
         {
-          "number": 117,
-          "state": "open"
-        },
-        {
           "number": 118,
           "state": "open"
         },
@@ -400,7 +396,7 @@
       "labels": [],
       "milestone": "MA-fixture",
       "header": "Part of #100 · Depends on MA-111 (#111) · Verify none · Flags none · Reviewed 2026-09-07",
-      "parent": 100,
+      "parent": null,
       "children": [],
       "branches": [],
       "prs": [],
@@ -1580,6 +1576,261 @@
         "files": 1,
         "lines": 40
       }
+    },
+    {
+      "number": 200,
+      "status": "Defined",
+      "title": "Epic: the review hold",
+      "state": "open",
+      "labels": ["epic"],
+      "milestone": "MA-fixture",
+      "header": "Scope locked 2026-09-01.",
+      "parent": null,
+      "children": [
+        {
+          "number": 202,
+          "state": "open"
+        },
+        {
+          "number": 203,
+          "state": "open"
+        },
+        {
+          "number": 204,
+          "state": "open"
+        },
+        {
+          "number": 205,
+          "state": "open"
+        },
+        {
+          "number": 206,
+          "state": "open"
+        },
+        {
+          "number": 207,
+          "state": "open"
+        },
+        {
+          "number": 208,
+          "state": "open"
+        }
+      ],
+      "branches": [],
+      "prs": [],
+      "comments": []
+    },
+    {
+      "number": 201,
+      "status": "Defined",
+      "title": "MA-201 — Marked, deps closed, held by its epic",
+      "state": "open",
+      "labels": [],
+      "milestone": "MA-fixture",
+      "header": "Part of #207 · Depends on nothing · Verify none · Flags none · Reviewed 2026-09-07",
+      "parent": 207,
+      "children": [],
+      "branches": [],
+      "prs": [],
+      "comments": [],
+      "size": {
+        "files": 1,
+        "lines": 40
+      }
+    },
+    {
+      "number": 202,
+      "status": "Defined",
+      "title": "MA-202 — Reviewed none, waits outside the epic, holds 201",
+      "state": "open",
+      "labels": [],
+      "milestone": "MA-fixture",
+      "header": "Part of #200 · Depends on MA-104 (#104) · Verify none · Flags none · Reviewed none",
+      "parent": 200,
+      "children": [],
+      "branches": [],
+      "prs": [],
+      "comments": []
+    },
+    {
+      "number": 203,
+      "status": "Defined",
+      "title": "MA-203 — Marked, open record, holds 201",
+      "state": "open",
+      "labels": [],
+      "milestone": "MA-fixture",
+      "header": "Part of #200 · Depends on nothing · Verify none · Flags none · Reviewed 2026-09-07",
+      "parent": 200,
+      "children": [],
+      "branches": [],
+      "prs": [],
+      "comments": ["Question: open\nAsks: Which rounding does the tally use?\nLeft: Defined"]
+    },
+    {
+      "number": 204,
+      "status": "Defined",
+      "title": "MA-204 — Reviewed none, depends on 201",
+      "state": "open",
+      "labels": [],
+      "milestone": "MA-fixture",
+      "header": "Part of #200 · Depends on MA-201 (#201) · Verify none · Flags none · Reviewed none",
+      "parent": 200,
+      "children": [],
+      "branches": [],
+      "prs": [],
+      "comments": []
+    },
+    {
+      "number": 205,
+      "status": "Defined",
+      "title": "MA-205 — Reviewed none, depends on 204",
+      "state": "open",
+      "labels": [],
+      "milestone": "MA-fixture",
+      "header": "Part of #200 · Depends on MA-204 (#204) · Verify none · Flags none · Reviewed none",
+      "parent": 200,
+      "children": [],
+      "branches": [],
+      "prs": [],
+      "comments": []
+    },
+    {
+      "number": 206,
+      "status": "Blocked",
+      "title": "MA-206 — Reviewed none, Blocked on 201 by comment",
+      "state": "open",
+      "labels": [],
+      "milestone": "MA-fixture",
+      "header": "Part of #200 · Depends on nothing · Verify none · Flags none · Reviewed none",
+      "parent": 200,
+      "children": [],
+      "branches": [],
+      "prs": [],
+      "comments": ["Blocked on #201"]
+    },
+    {
+      "number": 207,
+      "status": "Defined",
+      "title": "MA-207 — Marked split parent of 201",
+      "state": "open",
+      "labels": [],
+      "milestone": "MA-fixture",
+      "header": "Part of #200 · Depends on nothing · Verify none · Flags none · Reviewed 2026-09-07",
+      "parent": 200,
+      "children": [
+        {
+          "number": 201,
+          "state": "open"
+        }
+      ],
+      "branches": [],
+      "prs": [],
+      "comments": []
+    },
+    {
+      "number": 208,
+      "status": "Defined",
+      "title": "MA-208 — Reviewed none, depends on split parent 207",
+      "state": "open",
+      "labels": [],
+      "milestone": "MA-fixture",
+      "header": "Part of #200 · Depends on MA-207 (#207) · Verify none · Flags none · Reviewed none",
+      "parent": 200,
+      "children": [],
+      "branches": [],
+      "prs": [],
+      "comments": []
+    },
+    {
+      "number": 210,
+      "status": "Defined",
+      "title": "MA-210 — Counted at exactly 400 lines",
+      "state": "open",
+      "labels": [],
+      "milestone": "MA-fixture",
+      "header": "Part of #100 · Depends on nothing · Verify none · Flags none · Reviewed none",
+      "parent": null,
+      "children": [],
+      "branches": [],
+      "prs": [],
+      "comments": [],
+      "size": {
+        "files": 1,
+        "lines": 400
+      }
+    },
+    {
+      "number": 211,
+      "status": "Defined",
+      "title": "Epic: two unreviewed holders",
+      "state": "open",
+      "labels": ["epic"],
+      "milestone": "MA-fixture",
+      "header": "Scope locked 2026-09-01.",
+      "parent": null,
+      "children": [
+        {
+          "number": 212,
+          "state": "open"
+        },
+        {
+          "number": 213,
+          "state": "open"
+        },
+        {
+          "number": 214,
+          "state": "open"
+        }
+      ],
+      "branches": [],
+      "prs": [],
+      "comments": []
+    },
+    {
+      "number": 212,
+      "status": "Defined",
+      "title": "MA-212 — Marked, deps closed, held by two leaves",
+      "state": "open",
+      "labels": [],
+      "milestone": "MA-fixture",
+      "header": "Part of #211 · Depends on nothing · Verify none · Flags none · Reviewed 2026-09-07",
+      "parent": 211,
+      "children": [],
+      "branches": [],
+      "prs": [],
+      "comments": [],
+      "size": {
+        "files": 1,
+        "lines": 40
+      }
+    },
+    {
+      "number": 213,
+      "status": "Defined",
+      "title": "MA-213 — Reviewed none, waits outside the epic, holds 212",
+      "state": "open",
+      "labels": [],
+      "milestone": "MA-fixture",
+      "header": "Part of #211 · Depends on MA-104 (#104) · Verify none · Flags none · Reviewed none",
+      "parent": 211,
+      "children": [],
+      "branches": [],
+      "prs": [],
+      "comments": []
+    },
+    {
+      "number": 214,
+      "status": "Defined",
+      "title": "MA-214 — Reviewed none, waits outside the epic, holds 212",
+      "state": "open",
+      "labels": [],
+      "milestone": "MA-fixture",
+      "header": "Part of #211 · Depends on MA-104 (#104) · Verify none · Flags none · Reviewed none",
+      "parent": 211,
+      "children": [],
+      "branches": [],
+      "prs": [],
+      "comments": []
     }
   ],
   "offBoard": [

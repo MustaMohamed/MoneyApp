@@ -123,7 +123,7 @@
 
 <section>
   <h2>2. Define: /epic, /boundaries, /tickets, /issue-review</h2>
-  <p>Only /issue-review writes a Reviewed date, and only promote moves a leaf to Ready For Development. A parent is marked before its children and never pulled. An unattended review parks each ask as a question record instead of waiting.</p>
+  <p>Only /issue-review writes a Reviewed date, and only promote moves a leaf to Ready For Development, once every open leaf of its epic is reviewed. A review of a parent covers every open issue under it and folds each small ticket into a related one before it marks. A parent is marked before its children and never pulled. An unattended review parks each ask as a question record instead of waiting.</p>
   <div class="board"><svg id="g-define"></svg></div>
 </section>
 
@@ -231,7 +231,7 @@
     edges: [
       { from: 'epic', to: 's0', pts: [[scx(0), 114], [scx(0), SY]], label: 'board.sh status Todo', lab: [scx(0) + 8, 215], anchor: 'start' },
       arc(0, 1, -60, ['/boundaries locks the body', 'gate: Lock this scope?'], 'hu', -22),
-      arc(1, 2, -120, ['/issue-review marks it, then board.sh promote:', 'Reviewed date, parent marked, no open record,', 'deps closed, Size within ~400 lines'], '', -36),
+      arc(1, 2, -120, ['/issue-review marks it, then board.sh promote:', 'Reviewed date, parent marked, no open record,', 'deps closed, Size within ~400 lines,', 'every open leaf of its epic reviewed'], '', -51),
       arc(2, 3, -60, ['/prep', 'branch + plan committed'], '', -22),
       arc(3, 4, -120, ['/land phase 1', 'implementer dispatched'], '', -22),
       arc(4, 5, -60, ['/land phase 2', 'PR open, lenses running'], '', -22),
@@ -271,14 +271,14 @@
       { id: 'split', kind: 'human', x: 520, y: 52, w: 190, h: 38, label: 'Which split?' },
       { id: 'create', kind: 'human', x: 520, y: 100, w: 190, h: 38, label: 'Create these N tickets?' },
       { id: 'kids', kind: 'script', x: 540, y: 470, w: 150, h: 54, label: 'children created', sub: ['link, status Defined', 'Reviewed none'] },
-      { id: 'ir', kind: 'skill', x: 790, y: 190, w: 210, h: 90, label: '/issue-review', sub: ['one sizer per leaf (LSP)', 'group reviewers, ≤4 per surface', 'children lens on a set', 'mechanical deltas applied, no gate'] },
+      { id: 'ir', kind: 'skill', x: 790, y: 190, w: 210, h: 105, label: '/issue-review', sub: ['one sizer per leaf, every depth', 'group reviewers, ≤4 per surface', 'children lens per parent', 'mechanical deltas applied, no gate', 'combine: small leaves fold, no ask'] },
       { id: 'd-ask', kind: 'decision', x: 1060, y: 190, w: 150, h: 90, label: 'an ask', sub: ['no source', 'settles it?'] },
       { id: 'd-run', kind: 'decision', x: 1060, y: 310, w: 150, h: 90, label: 'typed or', sub: ['unattended?'] },
       { id: 'askyou', kind: 'human', x: 1260, y: 70, w: 210, h: 38, label: 'one question, with its visual' },
       { id: 'rec', kind: 'park', x: 1260, y: 470, w: 210, h: 54, label: 'question record', sub: ['Question: open, on the issue', 'restated by a fresh reader first'] },
-      { id: 'd-size', kind: 'decision', x: 1260, y: 190, w: 160, h: 90, label: 'size', sub: ['≤ ~400 lines?'] },
+      { id: 'd-size', kind: 'decision', x: 1260, y: 190, w: 160, h: 90, label: 'size', sub: ['< 400 lines?'] },
       { id: 'mark', kind: 'script', x: 1490, y: 200, w: 180, h: 54, label: 'Reviewed <date>', sub: ['on the header line', 'parent before children'] },
-      { id: 'promote', kind: 'script', x: 1490, y: 470, w: 180, h: 68, label: 'board.sh promote', sub: ['no open record · deps closed', 'Size within the gate · leaf only', '→ Ready For Development'] },
+      { id: 'promote', kind: 'script', x: 1490, y: 470, w: 180, h: 84, label: 'board.sh promote', sub: ['no open record · deps closed', 'Size within the gate · leaf only', 'no unreviewed leaf in its epic', '→ Ready For Development'] },
       { id: 'qa', kind: 'skill', x: 790, y: 470, w: 210, h: 54, label: '/queue asks', sub: ['answers each record, writes', 'the body, marks and promotes'] },
     ],
     edges: [

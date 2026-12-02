@@ -221,4 +221,4 @@ A run that ends with no plan commit keeps the branch. A park or a Blocked exit i
 ## Rules
 
 - The plan is a file on the branch and nowhere else, not on main, not in this conversation, and not in an issue comment beyond the one-line pointer.
-- A plan over any count of step 7, or with more than one product outcome outside a bundle under `splitting.md` § Floor, is the gap "sized past one PR", and no ruling makes it a plan. `.claude/skills/tickets/references/splitting.md` § Size gate defines the gate, and `/tickets` alone cuts a ticket into children.
+- A plan over any count of step 7, or with more than one product outcome outside a bundle under `splitting.md` § Combining, is the gap "sized past one PR", and no ruling makes it a plan. `.claude/skills/tickets/references/splitting.md` § Size gate defines the gate, and `/tickets` alone cuts a ticket into children.

@@ -23,7 +23,7 @@
 
      A class ticket, new or re-scoped, takes the class ticket shape of `ticket-body.md` § Context, `Grep:`, and its Verify follows the rows per `ticket-body.md` § Header line. An instance ticket never names a sibling instance of its own class in Out of scope, because that site is an Acceptance line. On the accounts redesign, one untrimmed name check became twelve tickets of 55M tokens or more each, because each Out of scope was the next ticket's Goal.
 
-     When no class ticket exists and the fix is under ~100 lines, an open ticket that changes the same screen takes the fix per `splitting.md` § Floor, if its `Size:` recount stays within the gate. Edit its Acceptance and `Size:` line instead of creating a ticket.
+     When no class ticket exists and the fix is under ~100 lines, an open ticket that changes the same screen takes the fix, if its `Size:` recount stays within the gate. Edit its Acceptance and `Size:` line instead of creating a ticket.
 
      Each Acceptance edit above brings the site's `Copy` bullet and `Screen checks` row per `.claude/skills/tickets/references/ticket-body.md` § Writing an answer.
    - **Deferral**: a standard ticket, not a note, created the way `/tickets` creates one.

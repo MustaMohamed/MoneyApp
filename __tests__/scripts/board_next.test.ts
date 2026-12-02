@@ -34,6 +34,7 @@ interface TreeModel {
     blockers: Array<{ n: number; parent: boolean }>;
     pill: { text: string; kind: string; click: string } | null;
     parent: number | null;
+    why: string;
   }>;
   parents: Array<{ n: number; root: boolean; depth: number; done: number; kids: number }>;
 }
@@ -145,6 +146,7 @@ describe('board_next rule table', () => {
     [164, 'wait', 'parent, mirrors its children', undefined],
     [141, 'define', 'marked, no Size line', '/issue-review 141'],
     [142, 'define', 'over the size gate, 14 files, ~520 lines', '/tickets 142'],
+    [210, 'define', 'over the size gate, 1 files, ~400 lines', '/tickets 210'],
     [
       117,
       'define',
@@ -277,6 +279,11 @@ describe('board_next html', () => {
     const leaf = treeModel().leaves.find((l) => l.n === 151);
     expect(leaf?.blockers).toEqual([]);
   });
+
+  test('a card held by its epic reads as held, not as a missed promote', () => {
+    const leaf = treeModel().leaves.find((l) => l.n === 201);
+    expect(leaf?.why).toBe('reviewed, held for the epic review');
+  });
 });
 
 describe('board_next card fields', () => {
@@ -334,7 +341,7 @@ describe('board_next card fields', () => {
     const out = JSON.parse(run('--format', 'json').stdout) as {
       next: Record<string, number | null>;
     };
-    expect(out.next.you).toBe(101);
+    expect(out.next.you).toBe(203);
     expect(typeof out.next.session).toBe('number');
     expect(typeof out.next.page).toBe('number');
   });
@@ -546,5 +553,41 @@ describe('board_next leases and the queue column', () => {
         queue: null,
       });
     }
+  });
+});
+
+describe('board_next epic hold', () => {
+  const list = actions();
+
+  test('a marked leaf with every Depends on closed waits on the unreviewed leaf and the open record of its epic, which free it', () => {
+    const a = byNumber(list, 201);
+    expect([a.bucket, a.action, a.command]).toEqual([
+      'wait',
+      'marked, held until #202 is reviewed and the open question on #203 is answered',
+      undefined,
+    ]);
+    expect(a.waitsOn).toEqual([202, 203]);
+    expect(byNumber(list, 202).frees).toEqual([201]);
+    expect(byNumber(list, 203).frees).toEqual([201]);
+  });
+
+  test('two unreviewed holders read as are reviewed, where one reads as is', () => {
+    const a = byNumber(list, 212);
+    expect([a.bucket, a.action, a.command]).toEqual([
+      'wait',
+      'marked, held until #213, #214 are reviewed',
+      undefined,
+    ]);
+    expect(a.waitsOn).toEqual([213, 214]);
+  });
+
+  test.each([
+    [204, 'Depends on it'],
+    [205, 'Depends on a leaf that depends on it'],
+    [206, 'is Blocked on it by comment'],
+    [208, 'Depends on its split parent'],
+  ])('#%i, unreviewed, holds nothing on its wait chain: it %s', (n) => {
+    expect(byNumber(list, 201).waitsOn).not.toContain(n);
+    expect(byNumber(list, n).frees).not.toContain(201);
   });
 });
