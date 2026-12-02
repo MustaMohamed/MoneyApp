@@ -1,6 +1,6 @@
 # Phase 5, Blind check
 
-The blind check judges the PR's final head against the ticket, with nothing from the run in its inputs. Its verdict shows what a reader holding only the ticket and the result would conclude. You run it at step 2 of [merge.md § Present for merge](merge.md) each time you write the summary, at the head that summary presents.
+The blind check judges the PR's final head against the ticket, with nothing from the run in its inputs. Its verdict shows what a reader holding only the ticket and the result would conclude. You run it at step 3 of [merge.md § Present for merge](merge.md) each time you write the summary, at the head that summary presents.
 
 The check only reports. Its verdict goes in the merge summary, no fix cycle starts from it, and you never mark a row passed or override a verdict. The user still merges.
 
@@ -32,6 +32,8 @@ Each dispatch follows [SKILL.md § Dispatch recipe](../SKILL.md), with the input
 - the implementation worktree, its Metro port, the shots folder `findings/blind/` and the report path
 
 On a `build: REBUILD` return, record nothing. Have the implementer build as [battery.md](battery.md) item 5 describes for the render lens, then dispatch a fresh walker.
+
+When the walker returns, run `git status --short` in the implementation worktree to catch any force the walker left behind. Restore each path that `git status --short` prints with `git checkout -- <path>`, and write the Log line `- <date> blind: force left in <path>, restored`. Commit nothing.
 
 **Test map.** Dispatch a fresh `general-purpose` agent with the test map charter and these inputs:
 

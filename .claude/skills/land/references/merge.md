@@ -20,21 +20,22 @@ A later fix loop dispatches with the same plan at `~/.ship/MoneyApp/MA-XXX/plan.
 The run ends in this order:
 
 1. Re-read CI by the jq line of [returns.md](returns.md). Below the cap of [SKILL.md § Fix loop](../SKILL.md), a red check goes back through phase 3 and nothing below runs. At the cap, it is an item 1 finding and the steps below run.
-2. Run the blind check of [blind.md](blind.md) at the pushed head. Skip this step when the Log of `state.md` already holds a `blind:` line at that head. Record its verdict word and ledger kind:
+2. Run § Write-back. Write-back comes before the blind check so that `rulings.md` holds this run's `undrawn` lines when the walker reads the frames.
+3. Run the blind check of [blind.md](blind.md) at the pushed head. Skip this step when the Log of `state.md` already holds a `blind:` verdict line at that head. Record its verdict word and ledger kind:
 
    ```bash
    node /Users/musta/Code/projects/practice/MoneyApp/.claude/skills/land/scripts/blind_ledger.mjs record <pr> <n> <screen|test> <pass|fail|unwalked> <head7>
    ```
 
    It prints `recorded #<pr>`, or `replaced #<pr>` on a summary written again. Then write the Log line `- <date> blind: <verdict line> at <head7>`.
-3. Run § Write-back, then `bash scripts/board.sh status <n> "Awaiting Human"`.
-4. Write the merge summary below to `~/.ship/MoneyApp/queue/ship-<n>-summary.md`.
-5. Append the summary file from item 1 on, without the PR URL line, to the three phase 2 lines of `pr.md`, then run `gh pr edit <pr-url> --body-file ~/.ship/MoneyApp/MA-XXX/pr.md`.
-6. Send item 7's screenshots with `SendUserFile`.
-7. An unattended run removes its lease, [queue § Lease](../../queue/SKILL.md), and writes its log line, [queue column.md](../../queue/references/column.md) § Log.
-8. Send the summary as the run's last message.
+4. Run `bash scripts/board.sh status <n> "Awaiting Human"`.
+5. Write the merge summary below to `~/.ship/MoneyApp/queue/ship-<n>-summary.md`.
+6. Append the summary file from item 1 on, without the PR URL line, to the three phase 2 lines of `pr.md`, then run `gh pr edit <pr-url> --body-file ~/.ship/MoneyApp/MA-XXX/pr.md`.
+7. Send item 7's screenshots with `SendUserFile`.
+8. An unattended run removes its lease, [queue § Lease](../../queue/SKILL.md), and writes its log line, [queue column.md](../../queue/references/column.md) § Log.
+9. Send the summary as the run's last message.
 
-Post nothing on the issue or the PR beyond the body edits of step 5 and § Write-back. No run merges, approves a review, or turns on auto-merge.
+Post nothing on the issue or the PR beyond the body edits of step 6 and § Write-back. No run merges, approves a review, or turns on auto-merge.
 
 ### The merge summary
 
@@ -76,7 +77,7 @@ until gh pr view <pr-url> --json state --jq .state | grep -qE 'MERGED|CLOSED' ||
 - `CLOSED` without `mergedAt` is a closed PR, not a merge. Stop and report.
 - `OPEN` means `asks` printed above 0. Go to § A change after the summary.
 
-An unattended run ends at step 8 with no watch, and `/queue` runs § After the merge on its next pass.
+An unattended run ends at step 9 with no watch, and `/queue` runs § After the merge on its next pass.
 
 ## Write-back
 
