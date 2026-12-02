@@ -78,16 +78,18 @@ export function BudgetScreenSkeleton({
 /** The Budgets lens's first-load rows, drawn by the screen under its search row. */
 export function CategoryRowsSkeleton(): React.ReactElement {
   return (
-    <SkeletonGroup isLoading isSkeletonOnly>
-      <ScaledBar height={11} className="mx-4 mt-4 mb-1 w-28 rounded-md" />
-      <ListCard className="mx-4">
-        {Array.from({ length: RING_ROW_SKELETON_COUNT }, (_row, index) => (
-          <View key={index} className={index > 0 ? 'border-separator border-t' : undefined}>
-            <RingRowSkeleton index={index} />
-          </View>
-        ))}
-      </ListCard>
-    </SkeletonGroup>
+    <View testID="budget-rows-skeleton" accessibilityLabel={Strings.loadingBudgetA11y}>
+      <SkeletonGroup isLoading isSkeletonOnly>
+        <ScaledBar height={11} className="mx-4 mt-4 mb-1 w-28 rounded-md" />
+        <ListCard className="mx-4">
+          {Array.from({ length: RING_ROW_SKELETON_COUNT }, (_row, index) => (
+            <View key={index} className={index > 0 ? 'border-separator border-t' : undefined}>
+              <RingRowSkeleton index={index} />
+            </View>
+          ))}
+        </ListCard>
+      </SkeletonGroup>
+    </View>
   );
 }
 
