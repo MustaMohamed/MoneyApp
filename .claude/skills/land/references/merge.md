@@ -20,14 +20,21 @@ A later fix loop dispatches with the same plan at `~/.ship/MoneyApp/MA-XXX/plan.
 The run ends in this order:
 
 1. Re-read CI by the jq line of [returns.md](returns.md). Below the cap of [SKILL.md § Fix loop](../SKILL.md), a red check goes back through phase 3 and nothing below runs. At the cap, it is an item 1 finding and the steps below run.
-2. Run § Write-back, then `bash scripts/board.sh status <n> "Awaiting Human"`.
-3. Write the merge summary below to `~/.ship/MoneyApp/queue/ship-<n>-summary.md`.
-4. Append the summary file from item 1 on, without the PR URL line, to the three phase 2 lines of `pr.md`, then run `gh pr edit <pr-url> --body-file ~/.ship/MoneyApp/MA-XXX/pr.md`.
-5. Send item 7's screenshots with `SendUserFile`.
-6. An unattended run removes its lease, [queue § Lease](../../queue/SKILL.md), and writes its log line, [queue column.md](../../queue/references/column.md) § Log.
-7. Send the summary as the run's last message.
+2. Run the blind check of [blind.md](blind.md) at the pushed head. Skip this step when the Log of `state.md` already holds a `blind:` line at that head. Record its verdict word and ledger kind:
 
-Post nothing on the issue or the PR beyond the body edits of step 4 and § Write-back. No run merges, approves a review, or turns on auto-merge.
+   ```bash
+   node /Users/musta/Code/projects/practice/MoneyApp/.claude/skills/land/scripts/blind_ledger.mjs record <pr> <n> <screen|test> <pass|fail|unwalked> <head7>
+   ```
+
+   It prints `recorded #<pr>`, or `replaced #<pr>` on a summary written again. Then write the Log line `- <date> blind: <verdict line> at <head7>`.
+3. Run § Write-back, then `bash scripts/board.sh status <n> "Awaiting Human"`.
+4. Write the merge summary below to `~/.ship/MoneyApp/queue/ship-<n>-summary.md`.
+5. Append the summary file from item 1 on, without the PR URL line, to the three phase 2 lines of `pr.md`, then run `gh pr edit <pr-url> --body-file ~/.ship/MoneyApp/MA-XXX/pr.md`.
+6. Send item 7's screenshots with `SendUserFile`.
+7. An unattended run removes its lease, [queue § Lease](../../queue/SKILL.md), and writes its log line, [queue column.md](../../queue/references/column.md) § Log.
+8. Send the summary as the run's last message.
+
+Post nothing on the issue or the PR beyond the body edits of step 5 and § Write-back. No run merges, approves a review, or turns on auto-merge.
 
 ### The merge summary
 
@@ -42,10 +49,13 @@ The PR URL heads the summary, then these ten items in order. An empty item reads
    - Each lens whose `state.md` line reads `LSP: not used`.
    - The size flag: the `Delivered:` line of `node .claude/skills/land/scripts/pr_size.mjs <pr>`, flagged `over 400` with `planned ~<n>` from the plan header beside it when its lines under `src/` pass 400, and `none` otherwise.
    - The files the plan never named, from `node /Users/musta/Code/projects/practice/MoneyApp/.claude/skills/land/scripts/estimate_ledger.mjs misses <pr>`, one per line, or `none`.
+   - The blind check's agreement streak, as `node /Users/musta/Code/projects/practice/MoneyApp/.claude/skills/land/scripts/blind_ledger.mjs streak` prints it.
 5. What was built, one line per Acceptance line.
 6. Every other decision, under the heading `## Decisions the ticket or plan did not state`: a table with the columns Decision, Who, Cost if wrong, copy decisions first. Its rows are the `## Decisions` lines of `state.md` that item 2 does not hold, and this run's `## Adjudications` lines that items 2 and 9 do not hold, less those settled by `ticket text`.
 7. In this order:
-   - One screenshot from `findings/render/` per `Screen checks` row of `issue.md`, or, on a body without that section, per screen the plan's Screens section lists.
+   - The blind check's verdict line, `Blind check: pass | fail <k> | unwalked <k> at <head7>`, or `Blind check: none, no src/ change`.
+   - After a blind walk, one shot per row from its report, each with its verdict, fails first. An `unwalked` row shows its state's shot from `findings/render/` instead, labelled `render`.
+   - After a test map, one line per row: `<Acceptance line> · <test name>`, or `<Acceptance line> · no test`.
    - Each state the Log of `state.md` records as not probed.
    - Each `unwalked:` Log line's screen.
    - Each unread count: the phase 1 `invariants:` Log line's, for the pass over every walked screen, each later `invariants:` Log line's with the cycle it came from, and the render lens's on the P2 Log line.
@@ -66,7 +76,7 @@ until gh pr view <pr-url> --json state --jq .state | grep -qE 'MERGED|CLOSED' ||
 - `CLOSED` without `mergedAt` is a closed PR, not a merge. Stop and report.
 - `OPEN` means `asks` printed above 0. Go to § A change after the summary.
 
-An unattended run ends at step 7 with no watch, and `/queue` runs § After the merge on its next pass.
+An unattended run ends at step 8 with no watch, and `/queue` runs § After the merge on its next pass.
 
 ## Write-back
 
@@ -108,13 +118,14 @@ The `/land` session whose watch fired runs this list, and so does `/queue` on it
    gh issue comment <issue> --body "$(node /Users/musta/Code/projects/practice/MoneyApp/.claude/skills/land/scripts/pr_size.mjs <pr>) · planned ~<planned> lines"
    ```
 
-   Then, even when you skipped the comment, add the merge to the estimate ledger, whose `record` skips a PR it holds:
+   Then, even when you skipped the comment, add the merge to the estimate ledger, whose `record` skips a PR it holds, and to the blind ledger:
 
    ```bash
    node /Users/musta/Code/projects/practice/MoneyApp/.claude/skills/land/scripts/estimate_ledger.mjs record <pr>
+   node /Users/musta/Code/projects/practice/MoneyApp/.claude/skills/land/scripts/blind_ledger.mjs merged <pr>
    ```
 
-   It prints `recorded <k> rows for #<n>`, `already recorded` or a `skipped:` line, and none stops the list. Write the line to the step's log.
+   The first prints `recorded <k> rows for #<n>` or `already recorded`, and the second `merged #<pr>: agree` or `merged #<pr>: disagree`. Either may print a `skipped:` line instead, and neither stops the list. Write both lines to the step's log.
 
 3. **Closed.** `gh issue view <n> --json state` reads closed through `Closes #<n>`. Close it explicitly only if the keyword was missing. Within a minute or two, the `Board on merge` Action (`.github/workflows/board-on-merge.yml`) runs `board.sh status <n> Done` and `promote <parent>`, and `bash scripts/board.sh get <n>` reads Done. When `gh run list --workflow board-on-merge.yml --limit 1` shows it failed, run both idempotent commands here.
 4. Write the final `state.md` line, `P5: merged <sha>, cleaned`, before any deletion.
