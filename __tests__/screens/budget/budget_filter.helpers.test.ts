@@ -13,7 +13,7 @@ import {
   toggleBudgetStateChip,
 } from '@/modules/budget/screens/budget/filter/filter.helpers';
 import type { Category } from '@/modules/categories/entities/category.entity';
-import { formatCurrencyAmount } from '@/utils/format_amount';
+import { formatDisplayAmountParts } from '@/utils/format_amount';
 
 const NOW = '2026-01-01T00:00:00.000Z';
 const TODAY = '2026-11-14';
@@ -241,7 +241,7 @@ describe('buildBudgetSectionHeader (MA-302)', () => {
       }),
     ).toEqual({
       title: Strings.budgetFilteredCategoryCountLabel(2, 7),
-      meta: Strings.budgetFilteredSumLeft(formatCurrencyAmount(400.01, Currency.EGP)),
+      meta: Strings.budgetFilteredSumLeft(formatDisplayAmountParts(400.01, Currency.EGP).withCode),
     });
   });
 
@@ -260,7 +260,23 @@ describe('buildBudgetSectionHeader (MA-302)', () => {
       }),
     ).toEqual({
       title: Strings.budgetFilteredCategoryCountLabel(2, 7),
-      meta: Strings.budgetFilteredSumOver(formatCurrencyAmount(100, Currency.EGP)),
+      meta: Strings.budgetFilteredSumOver(formatDisplayAmountParts(100, Currency.EGP).withCode),
+    });
+  });
+
+  it('with a filter on and the shown rows under one pound over, reads the over sum at the hero precision', () => {
+    const shownRows = rowsFor([{ id: 'housing', name: 'Housing', budget: 'Rent', spent: 1000.4 }]);
+
+    expect(
+      buildBudgetSectionHeader({
+        unfilteredTitle: Strings.budgetCategoryCountLabel(1),
+        totalCount: 1,
+        shownRows,
+        filterOn: true,
+      }),
+    ).toEqual({
+      title: Strings.budgetFilteredCategoryCountLabel(1, 1),
+      meta: Strings.budgetFilteredSumOver(formatDisplayAmountParts(0.4, Currency.EGP).withCode),
     });
   });
 

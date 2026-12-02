@@ -21,6 +21,7 @@ import {
 } from '@/modules/budget/utils/budget_hero';
 import { formatAmount, formatOwnedAmountParts } from '@/utils/format_amount';
 import { exceedsToCent, snapToZero, wholePercent, wholePercentOf } from '@/utils/money';
+import { orderByRank } from '@/utils/rank_order';
 import { fullMonthName, lastDayOfMonth, shortMonthName } from '@/utils/year_month';
 
 import {
@@ -75,17 +76,26 @@ export const HERO_COUNTER_ORDER: Record<MonthLifecycle, readonly BudgetStateKey[
   planned: ['over', 'watch', 'on-track'],
 };
 
+const BUDGET_STATE_MEMBERS = {
+  over: ['over'],
+  watch: ['watch'],
+  'on-track': ['on-track'],
+  withinLimit: ['watch', 'on-track'],
+} as const satisfies Record<BudgetStateKey, readonly BudgetHealth[]>;
+
+/** The row statuses a hero counter counts and its state chip shows. */
+export function budgetStateMembers(key: BudgetStateKey): readonly BudgetHealth[] {
+  return BUDGET_STATE_MEMBERS[key];
+}
+
 function heroCounters(
   lifecycle: MonthLifecycle,
   counts: Record<BudgetHealth, number>,
 ): ListHeroCounterModel[] {
-  const countOf: Record<BudgetStateKey, number> = {
-    ...counts,
-    withinLimit: counts.watch + counts['on-track'],
-  };
   return HERO_COUNTER_ORDER[lifecycle].map((key) => {
     const { label, icon, color } = HERO_COUNTER_STYLE[key];
-    const value = Strings.budgetCategoriesStatusCount(countOf[key], label.toLowerCase());
+    const count = budgetStateMembers(key).reduce((sum, health) => sum + counts[health], 0);
+    const value = Strings.budgetCategoriesStatusCount(count, label.toLowerCase());
     return { icon, color, value, accessibilityLabel: value };
   });
 }
@@ -98,19 +108,15 @@ const HERO_TITLE: Record<MonthLifecycle, string> = {
 
 type HeroColumnKey = keyof BudgetTabHeroVM['columns'];
 
-const HERO_COLUMN_ORDER = [
-  'budgeted',
-  'spent',
-  'unbudgeted',
-  'incomeLeft',
-] as const satisfies readonly HeroColumnKey[];
+const HERO_COLUMN_RANK = {
+  budgeted: 0,
+  spent: 1,
+  unbudgeted: 2,
+  incomeLeft: 3,
+} satisfies Record<HeroColumnKey, number>;
 
-// A list that misses a hero column types this as never, so the assignment fails to compile.
-export const HERO_COLUMN_KEYS: [
-  Exclude<HeroColumnKey, (typeof HERO_COLUMN_ORDER)[number]>,
-] extends [never]
-  ? typeof HERO_COLUMN_ORDER
-  : never = HERO_COLUMN_ORDER;
+// The loaded hero and its skeleton both lay their columns out in this order.
+const HERO_COLUMN_KEYS: readonly HeroColumnKey[] = orderByRank(HERO_COLUMN_RANK);
 
 const HERO_COLUMNS = {
   budgeted: { label: Strings.budgetSummaryBudgeted, align: 'left', polarity: 'neutral' },

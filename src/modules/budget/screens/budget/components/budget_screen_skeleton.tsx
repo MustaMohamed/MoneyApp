@@ -43,8 +43,6 @@ interface BudgetScreenSkeletonProps {
   expandedBudgetGroup?: BudgetGroup;
   /** Pill outlines the categories variant draws under its hero; omitted, none. */
   chipCount?: number;
-  /** The live search row the categories variant draws under the pills; omitted, none. */
-  searchRow?: React.ReactNode;
 }
 
 export function BudgetScreenSkeleton({
@@ -54,7 +52,6 @@ export function BudgetScreenSkeleton({
   ruleLens,
   expandedBudgetGroup,
   chipCount = 0,
-  searchRow,
 }: BudgetScreenSkeletonProps): React.ReactElement {
   if (variant === 'plans') {
     return (
@@ -74,18 +71,23 @@ export function BudgetScreenSkeleton({
     <View testID="budget-screen-skeleton" accessibilityLabel={Strings.loadingBudgetA11y}>
       <CategoriesHeroSkeleton />
       {chipCount > 0 ? <ChipRowSkeleton count={chipCount} /> : null}
-      {searchRow}
-      <SkeletonGroup isLoading isSkeletonOnly>
-        <ScaledBar height={11} className="mx-4 mt-4 mb-1 w-28 rounded-md" />
-        <ListCard className="mx-4">
-          {Array.from({ length: RING_ROW_SKELETON_COUNT }, (_row, index) => (
-            <View key={index} className={index > 0 ? 'border-separator border-t' : undefined}>
-              <RingRowSkeleton index={index} />
-            </View>
-          ))}
-        </ListCard>
-      </SkeletonGroup>
     </View>
+  );
+}
+
+/** The Budgets lens's first-load rows, drawn by the screen under its search row. */
+export function CategoryRowsSkeleton(): React.ReactElement {
+  return (
+    <SkeletonGroup isLoading isSkeletonOnly>
+      <ScaledBar height={11} className="mx-4 mt-4 mb-1 w-28 rounded-md" />
+      <ListCard className="mx-4">
+        {Array.from({ length: RING_ROW_SKELETON_COUNT }, (_row, index) => (
+          <View key={index} className={index > 0 ? 'border-separator border-t' : undefined}>
+            <RingRowSkeleton index={index} />
+          </View>
+        ))}
+      </ListCard>
+    </SkeletonGroup>
   );
 }
 

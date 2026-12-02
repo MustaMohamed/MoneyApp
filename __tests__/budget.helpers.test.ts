@@ -26,7 +26,6 @@ import {
   buildBudgetCategoriesSummary,
   buildBudgetHeroListModel,
   buildBudgetHeroSkeletonModel,
-  HERO_COLUMN_KEYS,
 } from '@/modules/budget/screens/budget/budget_categories_summary.helpers';
 import { BUDGET_HEALTH_ICONS, BUDGET_LIMIT_TAGS } from '@/modules/budget/utils/budget_hero';
 import { BUDGET_WARNING_PERCENT, budgetBandColor } from '@/modules/budget/utils/budget_summary';
@@ -1280,7 +1279,6 @@ describe('the budget tab hero (MA-346)', () => {
       );
 
       expect(loaded).toEqual(skeleton);
-      expect(loaded).toEqual(HERO_COLUMN_KEYS.map((key) => hero.columns[key].label));
     });
   });
 });

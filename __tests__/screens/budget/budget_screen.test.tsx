@@ -228,6 +228,7 @@ jest.mock('@/modules/budget/screens/budget/components/budget_screen_skeleton', (
       </View>
     );
   },
+  CategoryRowsSkeleton: () => null,
 }));
 jest.mock('@/modules/budget/screens/budget/components/budget_hero', () => ({
   BudgetHero: ({ onSetIncome }: { onSetIncome: () => void }) => {
@@ -1254,6 +1255,23 @@ describe('BudgetScreen', () => {
       expect(queryByText('category:Car:1')).toBeNull();
       await fireEvent.press(getByLabelText('chip over'));
       expect(value.toggleStateChip).toHaveBeenCalledWith('over');
+    });
+
+    it('keeps one search field mounted from the first-load skeleton to the loaded rows', async () => {
+      mockUseBudget({ stateChips });
+      const { getByTestId, rerender } = await render(<BudgetScreen />);
+      const skeletonField = getByTestId('budget-search-field');
+
+      mockUseBudget({
+        hasLoaded: true,
+        hasBudgets: true,
+        stateChips,
+        rows: filterRows,
+        shownRows: filterRows,
+      });
+      await rerender(<BudgetScreen />);
+
+      expect(getByTestId('budget-search-field')).toBe(skeletonField);
     });
 
     it('hands the typed search text to the hook', async () => {

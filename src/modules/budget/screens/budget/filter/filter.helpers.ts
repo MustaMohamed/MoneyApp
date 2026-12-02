@@ -6,20 +6,17 @@ import {
   remainingLabel,
 } from '@/modules/budget/screens/budget/budget.helpers';
 import type {
+  BudgetHealth,
   BudgetStateKey,
   CategoryBudgetRowVM,
 } from '@/modules/budget/screens/budget/budget_categories.types';
 import {
+  budgetStateMembers,
   HERO_COUNTER_ORDER,
   HERO_COUNTER_STYLE,
 } from '@/modules/budget/screens/budget/budget_categories_summary.helpers';
-import { formatCurrencyAmount } from '@/utils/format_amount';
-
-export interface BudgetFilter {
-  /** `undefined` is All. */
-  stateChip: BudgetStateKey | undefined;
-  searchQuery: string;
-}
+import type { BudgetFilter } from '@/modules/budget/screens/budget/filter/filter.store';
+import { formatDisplayAmount } from '@/utils/format_amount';
 
 export interface BudgetSectionHeader {
   title: string;
@@ -63,8 +60,8 @@ function matchesStateChip(
   stateChip: BudgetStateKey | undefined,
 ): boolean {
   if (stateChip === undefined) return true;
-  if (stateChip === 'withinLimit') return row.status !== 'over';
-  return row.status === stateChip;
+  const members: readonly BudgetHealth[] = budgetStateMembers(stateChip);
+  return members.includes(row.status);
 }
 
 function matchesSearch(row: CategoryBudgetRowVM, query: string): boolean {
@@ -95,7 +92,7 @@ export function buildBudgetSectionHeader(input: {
   if (!input.filterOn) return { title: input.unfilteredTitle, meta: undefined };
   const left = input.shownRows.reduce((sum, row) => sum + row.left, 0);
   const { magnitude, label } = remainingLabel(left);
-  const amount = formatCurrencyAmount(magnitude, Currency.EGP);
+  const amount = formatDisplayAmount(magnitude, Currency.EGP);
   return {
     title: Strings.budgetFilteredCategoryCountLabel(input.shownRows.length, input.totalCount),
     meta:

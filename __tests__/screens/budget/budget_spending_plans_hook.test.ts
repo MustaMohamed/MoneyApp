@@ -26,8 +26,6 @@ jest.mock('@/components/ui/toast', () => ({
   useToast: () => ({ toast: mockToast, isToastVisible: false }),
 }));
 
-jest.mock('zustand/react/shallow', () => ({ useShallow: (selector: unknown) => selector }));
-
 jest.mock('expo-router', () => ({
   useRouter: () => ({ push: mockRouterPush, back: jest.fn() }),
   useFocusEffect: jest.fn(),
