@@ -28,6 +28,7 @@ export function useEmptyMonthPreview({
   const shown = preview !== undefined;
   useEffect(() => {
     useBudgetState.getState().setEmptyMonthPreviewShown(shown);
+    return () => useBudgetState.getState().setEmptyMonthPreviewShown(false);
   }, [shown]);
 
   const copyPreviewBudgets = useCallback(async () => {

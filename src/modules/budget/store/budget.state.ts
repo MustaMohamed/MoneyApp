@@ -201,11 +201,13 @@ export const useBudgetState = createMoneyAppSelectors(
       })),
     setEmptyMonthPreviewShown: (shown) => set({ emptyMonthPreviewShown: shown }),
     startEmpty: (month) =>
-      set((state) =>
-        state.startEmptyMonths.includes(month)
-          ? state
-          : { startEmptyMonths: [...state.startEmptyMonths, month] },
-      ),
+      set((state) => ({
+        startEmptyMonths: state.startEmptyMonths.includes(month)
+          ? state.startEmptyMonths
+          : [...state.startEmptyMonths, month],
+        previewCopyFailedMonth:
+          state.previewCopyFailedMonth === month ? undefined : state.previewCopyFailedMonth,
+      })),
     clearStartEmpty: () => set({ startEmptyMonths: [] }),
     startPreviewCopy: () => set({ previewCopyBusy: true, previewCopyFailedMonth: undefined }),
     finishPreviewCopy: (failedMonth) =>

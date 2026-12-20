@@ -19,6 +19,8 @@ jest.mock('@/components/ui/toast', () => ({
 }));
 
 let capturedFocusCallback: (() => void | (() => void)) | null = null;
+let capturedClearFocusCallback: (() => void | (() => void)) | null = null;
+const mockFocusCallbacks = new Map<string, () => void | (() => void)>();
 let mockRouteMonth: string | undefined;
 const mockInteractionTasks: Array<{ callback: () => void; cancel: jest.Mock }> = [];
 const mockNavigation = { getState: jest.fn(), dispatch: jest.fn(), getParent: jest.fn() };
@@ -28,7 +30,8 @@ jest.mock('expo-router', () => ({
   useLocalSearchParams: () => ({ id: 'cat-1', month: mockRouteMonth }),
   useNavigation: () => mockNavigation,
   useFocusEffect: (cb: () => void | (() => void)) => {
-    capturedFocusCallback = cb;
+    mockFocusCallbacks.set(jest.requireActual<typeof import('react')>('react').useId(), cb);
+    [capturedFocusCallback, capturedClearFocusCallback = null] = mockFocusCallbacks.values();
   },
 }));
 
@@ -268,6 +271,8 @@ function budget(id: string, name: string): Budget {
 
 beforeEach(() => {
   capturedFocusCallback = null;
+  capturedClearFocusCallback = null;
+  mockFocusCallbacks.clear();
   mockDayListeners.clear();
   mockInteractionTasks.length = 0;
   jest.useFakeTimers();
@@ -345,7 +350,7 @@ describe('useBudget — month rollover', () => {
 
     let cleanup: void | (() => void);
     await act(() => {
-      cleanup = capturedFocusCallback?.();
+      cleanup = capturedClearFocusCallback?.();
     });
     expect(clearStartEmptyMock).not.toHaveBeenCalled();
     await act(() => {

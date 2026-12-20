@@ -177,10 +177,7 @@ export function useBudget() {
         const focusedMonth = useBudgetState.getState().selectedMonth;
         void load(focusedMonth).catch(() => undefined);
       });
-      return () => {
-        task.cancel();
-        useBudgetState.getState().clearStartEmpty();
-      };
+      return () => task.cancel();
     }, [loadCategories, load]),
   );
 
@@ -224,6 +221,7 @@ export function useBudget() {
     [activeBudgetRows, categories, hasBudgets, selectedMonth],
   );
   const emptyMonth = useEmptyMonthPreview({ preview: emptyMonthPreview, selectedMonth });
+  useFocusEffect(useCallback(() => () => useBudgetState.getState().clearStartEmpty(), []));
   const hasConfiguredIncome = hasBudgetRuleIncome(activeExpectedIncome);
 
   const categoriesSummary = useMemo(
