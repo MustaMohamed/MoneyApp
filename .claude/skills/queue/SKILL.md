@@ -1,19 +1,21 @@
 ---
 name: queue
 description: "Use when parked questions wait on the user, or a board column should be worked without typing each ticket: '/queue asks', 'what is waiting on me', '/queue Planned', '/queue Defined 2', or a board row whose command is /queue asks. Not for one typed ticket."
-argument-hint: "asks | Defined [n] | \"Ready For Development\" [n] | Planned [n]"
+argument-hint: "asks | <Defined | \"Ready For Development\" | Planned> [n] [model=<id>] [effort=<level>]"
 ---
 
 # Queue
 
-An unattended run parks each question it cannot answer as a question record, [question-record.md](../issue-review/references/question-record.md), and ends. `asks` puts those records to the user, from a session that never saw the run. A column argument starts the runs: one session per ticket, started in the Claude desktop app or in Orca, several at once, each under a lease, each logged. The `unslop` skill binds every message.
+An unattended run parks each question it cannot answer as a question record, [question-record.md](../issue-review/references/question-record.md), and ends. `asks` puts those records to the user, from a session that never saw the run. A column argument starts the runs: one session per ticket, a child session in the Claude desktop app or an Orca session, several at once, each under a lease, each logged. The `unslop` skill binds every message.
 
 ## Subcommands
 
 - `asks`: every open record on the board, one per message, by [references/asks.md](references/asks.md).
 - `Defined [n]`, `Ready For Development [n]`, `Planned [n]`: `/issue-review`, `/prep` or `/land` on the top eligible tickets of that column, by [references/column.md](references/column.md). `Defined` also starts `/issue-review <parent>` on a parent `/tickets` has just cut, column.md § One pass step 2, so the queue marks the parent before any child. `Planned` also resumes a ticket at In Progress or In Review that has a `state.md` on this machine, no lease and no open question record, and one at Awaiting Human whose PR has a change the user asked for after its merge summary. `n` caps the starts of one pass.
 
-Any other argument: print this list and stop. That covers a model word after the column, `/queue Planned opus`: nothing starts, and the reply adds that the queue takes no model, column.md § Start step 2.
+- `model=<id>` and `effort=<level>`, after the column and `n`: the model and the effort of every run the pass starts, by column.md § Start step 2. The effort is `low`, `medium`, `high`, `xhigh` or `max`.
+
+Any other argument: print this list and stop. A bare model word is one, as in `/queue Planned opus`. Nothing starts, and the reply shows the `model=` form.
 
 ## Lease
 
@@ -47,5 +49,5 @@ task=<task id>
 - Ready For Development stays one-way: only a ticket at Blocked returns there.
 - A parent is never pulled: no `/prep` or `/land` run starts on one. The one start on a parent is `/issue-review <parent>` from `/queue Defined`, which marks it before its children; no child is started while its parent reads `Reviewed none`.
 - The merge is the user's. No run merges, approves the gate or turns on auto-merge.
-- No shell script or other CLI runner starts a run; only the launchers in [column.md](references/column.md) § Start do: the scheduled-tasks tools, or `orca agent launch`.
+- No shell script or other CLI runner starts a run; only the launchers in [column.md](references/column.md) § Start do: `start_session`, or `orca agent launch`.
 - The queue answers no question. A run that meets one parks it and ends; the queue goes on with the other tickets.
