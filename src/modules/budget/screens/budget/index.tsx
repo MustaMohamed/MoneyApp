@@ -173,6 +173,7 @@ export default function BudgetScreen() {
           onSelectedFilterChange={setLensTab}
           filters={BUDGET_LENS_FILTERS}
           accessibilityLabel={Strings.budgetLensAccessibility}
+          fill
         />
       )}
 

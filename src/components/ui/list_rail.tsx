@@ -22,6 +22,7 @@ interface ListRailSegmentRow<T extends string> {
   onSelectedFilterChange: (filter: T) => void;
   filters: ReadonlyArray<SegmentFilterOption<T>>;
   accessibilityLabel: string;
+  fill?: boolean;
 }
 
 export type ListRailProps<T extends string> = {
@@ -46,6 +47,7 @@ export function ListRail<T extends string>(props: ListRailProps<T>): React.React
             onSelectedFilterChange={props.onSelectedFilterChange}
             filters={props.filters}
             accessibilityLabel={props.accessibilityLabel}
+            fill={props.fill}
             corners="form"
             triggerHitSlop={LIST_RAIL.tabsHitSlop}
           />

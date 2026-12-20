@@ -44,4 +44,19 @@ describe('resolveSegmentFilterWidth', () => {
       Math.floor((narrow - 2 * TABS_LIST_PADDING) / 3),
     );
   });
+
+  it('with fill stretches a three-tab rail across its track at font scale 1 and 2', () => {
+    const fitted = Math.floor((BUDGET_TRACK - 2 * TABS_LIST_PADDING) / 3);
+
+    expect(fitted).toBeGreaterThan(Size.filterSegmentCompactWidth);
+    expect(resolveSegmentFilterWidth(1, 3, BUDGET_TRACK, true)).toBe(fitted);
+    expect(resolveSegmentFilterWidth(2, 3, BUDGET_TRACK, true)).toBe(fitted);
+  });
+
+  it('with fill keeps the scaled width when its track misses three compact widths', () => {
+    const short = 3 * Size.filterSegmentCompactWidth + 2 * TABS_LIST_PADDING - 1;
+
+    expect(resolveSegmentFilterWidth(1, 3, short, true)).toBe(Size.filterSegmentCompactWidth);
+    expect(resolveSegmentFilterWidth(2, 3, short, true)).toBe(2 * Size.filterSegmentCompactWidth);
+  });
 });

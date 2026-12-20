@@ -16,6 +16,8 @@ interface SegmentFilterBaseProps<T extends string = string> {
   onSelectedFilterChange: (filter: T) => void;
   filters: ReadonlyArray<SegmentFilterOption<T>>;
   accessibilityLabel: string;
+  /** Stretches the segments across the track whenever each fits at the compact width. */
+  fill?: boolean;
 }
 
 /** The slop's grown scroll box follows the track's outline under form corners only, so the union stops a pill row naming it. */

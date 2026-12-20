@@ -10,6 +10,7 @@ export function SegmentFilter<T extends string>(props: SegmentFilterProps<T>) {
     useWindowDimensions().fontScale,
     props.filters.length,
     segmentFilter.trackWidth,
+    props.fill,
   );
 
   const tabs = (
