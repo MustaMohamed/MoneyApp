@@ -108,6 +108,33 @@ describe('SegmentFilter', () => {
     expect(getByText('calendar-clock-outline')).toBeTruthy();
   });
 
+  it('MA-349: draws a fill rail at its fitted width before the first layout event', async () => {
+    const phoneWindow = { width: 411.43, height: 914.29, scale: 2.625, fontScale: 2 };
+    const getDimensions = jest.spyOn(Dimensions, 'get').mockReturnValue(phoneWindow);
+    const listRailTrack = phoneWindow.width - 2 * 16;
+    const { getByTestId } = await render(
+      <SegmentFilter
+        selectedFilter="all"
+        onSelectedFilterChange={jest.fn()}
+        filters={filters}
+        accessibilityLabel="Budget lens"
+        fill
+      />,
+    );
+    const firstFrame = getByTestId('segment-filter-width-set').props.children;
+
+    await fireEvent(getByTestId('segment-filter-tabs'), 'layout', {
+      nativeEvent: { layout: { width: listRailTrack } },
+    });
+    getDimensions.mockRestore();
+
+    expect(firstFrame).toBe(
+      String(resolveSegmentFilterWidth(2, filters.length, listRailTrack, true)),
+    );
+    expect(Number(firstFrame)).toBeLessThan(resolveSegmentFilterWidth(2));
+    expect(getByTestId('segment-filter-width-set')).toHaveTextContent(firstFrame);
+  });
+
   it('requests minimum scrolling to keep the selected filter visible', async () => {
     const { getByText } = await render(
       <SegmentFilter

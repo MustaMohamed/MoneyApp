@@ -1,5 +1,5 @@
 import { useCallback, useMemo, useState } from 'react';
-import type { LayoutChangeEvent } from 'react-native';
+import { Dimensions, type LayoutChangeEvent } from 'react-native';
 
 import type { TabSegment, TabSegmentIcon } from './tabs';
 import type { TabsTriggerHitSlop } from './tabs.geometry';
@@ -42,7 +42,7 @@ export function useSegmentFilter<T extends string>({ filters }: SegmentFilterPro
       })),
     [filters],
   );
-  const [trackWidth, setTrackWidth] = useState<number | undefined>(undefined);
+  const [trackWidth, setTrackWidth] = useState(() => Dimensions.get('window').width - 32); // ListRail's px-4 is 16 raw dp a side; onLayout replaces the estimate
   const onTrackLayout = useCallback((event: LayoutChangeEvent) => {
     const nextWidth = event.nativeEvent.layout.width;
     setTrackWidth((width) => (width === nextWidth ? width : nextWidth));
