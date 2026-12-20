@@ -31,6 +31,9 @@ interface BudgetStateShape {
   expandedCategoryId: string | undefined;
   expandedBudgetGroup: BudgetGroup | undefined;
   emptyMonthPreviewShown: boolean;
+  startEmptyMonths: string[];
+  previewCopyBusy: boolean;
+  previewCopyFailedMonth: string | undefined;
 }
 
 type BudgetState = BudgetStateShape & {
@@ -57,6 +60,10 @@ type BudgetState = BudgetStateShape & {
   setExpandedCategoryId: (categoryId: string | undefined) => void;
   setExpandedBudgetGroup: (group: BudgetGroup | undefined) => void;
   setEmptyMonthPreviewShown: (shown: boolean) => void;
+  startEmpty: (month: string) => void;
+  clearStartEmpty: () => void;
+  startPreviewCopy: () => void;
+  finishPreviewCopy: (failedMonth: string | undefined) => void;
   reset: () => void;
 };
 
@@ -83,6 +90,9 @@ function initialState(): BudgetStateShape {
     expandedCategoryId: undefined,
     expandedBudgetGroup: undefined,
     emptyMonthPreviewShown: false,
+    startEmptyMonths: [],
+    previewCopyBusy: false,
+    previewCopyFailedMonth: undefined,
   };
 }
 
@@ -137,6 +147,7 @@ export const useBudgetState = createMoneyAppSelectors(
         copySourceMonth: previousYearMonth(month),
         expandedCategoryId: undefined,
         expandedBudgetGroup: undefined,
+        previewCopyFailedMonth: undefined,
       }),
     setCopySourceMonth: (month) => set({ copySourceMonth: month }),
     resetSelectedMonthToCurrent: () => {
@@ -146,6 +157,7 @@ export const useBudgetState = createMoneyAppSelectors(
         copySourceMonth: previousYearMonth(selectedMonth),
         expandedCategoryId: undefined,
         expandedBudgetGroup: undefined,
+        previewCopyFailedMonth: undefined,
       });
     },
     openCopy: (budgetIds = []) =>
@@ -188,6 +200,16 @@ export const useBudgetState = createMoneyAppSelectors(
         expandedBudgetGroup: state.expandedBudgetGroup === group ? undefined : group,
       })),
     setEmptyMonthPreviewShown: (shown) => set({ emptyMonthPreviewShown: shown }),
+    startEmpty: (month) =>
+      set((state) =>
+        state.startEmptyMonths.includes(month)
+          ? state
+          : { startEmptyMonths: [...state.startEmptyMonths, month] },
+      ),
+    clearStartEmpty: () => set({ startEmptyMonths: [] }),
+    startPreviewCopy: () => set({ previewCopyBusy: true, previewCopyFailedMonth: undefined }),
+    finishPreviewCopy: (failedMonth) =>
+      set({ previewCopyBusy: false, previewCopyFailedMonth: failedMonth }),
     reset: () => set(initialState()),
   })),
 );

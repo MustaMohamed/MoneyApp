@@ -301,7 +301,7 @@ export function createBudgetStore(repo: BudgetStoreRepository = budgetRepository
         copyBudgetsToMonth: async (sourceMonth, targetMonth, budgetIds) => {
           await repo.copyBudgetsToMonth(sourceMonth, targetMonth, budgetIds);
           invalidateData();
-          await get().load(targetMonth);
+          await get().load(latestRequestedMonth ?? targetMonth);
         },
 
         copyLimitsToMonth: async (sourceMonth, targetMonth, categoryIds) => {
