@@ -160,15 +160,6 @@ export function createBudgetStore(repo: BudgetStoreRepository = budgetRepository
         dataGeneration += 1;
         set({ generation: dataGeneration });
       };
-      const reloadAfterWrite = async (writtenMonth: string) => {
-        const requestedMonth = latestRequestedMonth;
-        if (
-          requestedMonth !== undefined &&
-          (requestedMonth === writtenMonth || get().loadedMonth !== requestedMonth)
-        ) {
-          await get().load(requestedMonth);
-        }
-      };
 
       return {
         ...INITIAL_STATE,
@@ -310,11 +301,7 @@ export function createBudgetStore(repo: BudgetStoreRepository = budgetRepository
         copyBudgetsToMonth: async (sourceMonth, targetMonth, budgetIds) => {
           await repo.copyBudgetsToMonth(sourceMonth, targetMonth, budgetIds);
           invalidateData();
-          if (latestRequestedMonth === undefined) {
-            await get().load(targetMonth);
-            return;
-          }
-          await reloadAfterWrite(targetMonth);
+          await get().load(latestRequestedMonth ?? targetMonth);
         },
 
         copyLimitsToMonth: async (sourceMonth, targetMonth, categoryIds) => {
@@ -332,7 +319,13 @@ export function createBudgetStore(repo: BudgetStoreRepository = budgetRepository
             typeof yearMonthOrAmount === 'string' ? Number(amount) : yearMonthOrAmount;
           await repo.setExpectedIncome(yearMonth, expectedIncome);
           invalidateData();
-          await reloadAfterWrite(yearMonth);
+          const requestedMonth = latestRequestedMonth;
+          if (
+            requestedMonth !== undefined &&
+            (requestedMonth === yearMonth || get().loadedMonth !== requestedMonth)
+          ) {
+            await get().load(requestedMonth);
+          }
         },
 
         setExpectedIncomeLocal: (amount) => set({ expectedIncome: amount }),

@@ -90,6 +90,15 @@ describe('useEmptyMonthPreview: the preview and the + button flag', () => {
     expect(result.current.preview).toBeUndefined();
     expect(useBudgetState.getState().emptyMonthPreviewShown).toBe(false);
   });
+
+  it('drops the flag when the screen unmounts while the preview shows', async () => {
+    const { unmount } = await renderPreview();
+    expect(useBudgetState.getState().emptyMonthPreviewShown).toBe(true);
+
+    await act(() => unmount());
+
+    expect(useBudgetState.getState().emptyMonthPreviewShown).toBe(false);
+  });
 });
 
 describe('useEmptyMonthPreview: Start empty', () => {

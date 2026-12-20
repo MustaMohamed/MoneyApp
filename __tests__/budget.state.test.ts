@@ -195,6 +195,17 @@ describe('useBudgetState Start empty and the preview copy (MA-349)', () => {
     expect(state().startEmptyMonths).toEqual(['2026-12']);
   });
 
+  it("clears the copy failure on Start empty for the failed month, and keeps it for another month's", () => {
+    const state = () => useBudgetState.getState();
+    state().finishPreviewCopy('2026-12');
+    state().startEmpty('2026-12');
+    expect(state().previewCopyFailedMonth).toBeUndefined();
+
+    state().finishPreviewCopy('2026-12');
+    state().startEmpty('2027-01');
+    expect(state().previewCopyFailedMonth).toBe('2026-12');
+  });
+
   it('records the preview copy failure against its month, and a second tap or a month change clears it', () => {
     const state = () => useBudgetState.getState();
     state().startPreviewCopy();

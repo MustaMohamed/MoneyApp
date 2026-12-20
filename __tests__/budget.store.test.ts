@@ -196,6 +196,7 @@ describe('useBudgetStore', () => {
     mockBudgetRepository.copyBudgetsToMonth.mockReturnValueOnce(write.promise);
     const copy = store.getState().copyBudgetsToMonth('2026-07', '2026-08', ['b1']);
     await store.getState().load('2026-09');
+    const snapshotCallsBeforeWrite = mockBudgetRepository.getMonthSnapshot.mock.calls.length;
     write.resolve();
     await copy;
 
@@ -203,6 +204,10 @@ describe('useBudgetStore', () => {
       'b1',
     ]);
     expect(store.getState()).toMatchObject({ loadedMonth: '2026-09', loaded: true });
+    expect(mockBudgetRepository.getMonthSnapshot).toHaveBeenCalledTimes(
+      snapshotCallsBeforeWrite + 1,
+    );
+    expect(mockBudgetRepository.getMonthSnapshot).toHaveBeenLastCalledWith('2026-09');
   });
 
   it('keeps a warm snapshot when refresh fails and recovers on retry', async () => {
