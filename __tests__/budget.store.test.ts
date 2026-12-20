@@ -185,6 +185,26 @@ describe('useBudgetStore', () => {
     expect(store.getState().expectedIncome).toBe(20_000);
   });
 
+  it('after a copy reloads the target month, or the month the tab asked for while the write ran', async () => {
+    const store = createBudgetStore(mockBudgetRepository);
+    await store.getState().load('2026-08');
+
+    await store.getState().copyBudgetsToMonth('2026-07', '2026-08', ['b1']);
+    expect(store.getState()).toMatchObject({ loadedMonth: '2026-08', loaded: true });
+
+    const write = deferred();
+    mockBudgetRepository.copyBudgetsToMonth.mockReturnValueOnce(write.promise);
+    const copy = store.getState().copyBudgetsToMonth('2026-07', '2026-08', ['b1']);
+    await store.getState().load('2026-09');
+    write.resolve();
+    await copy;
+
+    expect(mockBudgetRepository.copyBudgetsToMonth).toHaveBeenLastCalledWith('2026-07', '2026-08', [
+      'b1',
+    ]);
+    expect(store.getState()).toMatchObject({ loadedMonth: '2026-09', loaded: true });
+  });
+
   it('keeps a warm snapshot when refresh fails and recovers on retry', async () => {
     const store = createBudgetStore(mockBudgetRepository);
     mockBudgetRepository.getMonthSnapshot

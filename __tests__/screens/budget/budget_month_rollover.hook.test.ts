@@ -101,6 +101,7 @@ let loadAccountLookupMock: jest.Mock;
 let selectedMonthState: string;
 let copySourceMonthState: string;
 let resetSelectedMonthToCurrentMock: jest.Mock;
+let clearStartEmptyMock: jest.Mock;
 let mockRouterBack: jest.Mock;
 let categoriesState: Category[];
 let categoriesLoadedState: boolean;
@@ -147,6 +148,7 @@ function setupStores() {
   resetSpendingMock = jest.fn();
   loadAccountLookupMock = jest.fn().mockResolvedValue(undefined);
   mockRouterBack = jest.fn();
+  clearStartEmptyMock = jest.fn();
   resetSelectedMonthToCurrentMock = jest.fn(() => {
     const now = new Date();
     selectedMonthState = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
@@ -217,6 +219,7 @@ function setupStores() {
       copySourceMonthState = month;
     }),
     resetSelectedMonthToCurrent: resetSelectedMonthToCurrentMock,
+    clearStartEmpty: clearStartEmptyMock,
     openCopy: jest.fn(),
     closeCopy: jest.fn(),
     setCopySelectedBudgetIds: jest.fn(),
@@ -331,6 +334,21 @@ describe('useBudget — month rollover', () => {
     expect(mockInteractionTasks[0]?.cancel).toHaveBeenCalledTimes(1);
     expect(loadCategoriesMock).not.toHaveBeenCalled();
     expect(loadBudgetMock).not.toHaveBeenCalled();
+  });
+
+  it('clears Start empty when the screen blurs (MA-349)', async () => {
+    await renderHook(() => useBudget());
+
+    let cleanup: void | (() => void);
+    await act(() => {
+      cleanup = capturedFocusCallback?.();
+    });
+    expect(clearStartEmptyMock).not.toHaveBeenCalled();
+    await act(() => {
+      cleanup?.();
+    });
+
+    expect(clearStartEmptyMock).toHaveBeenCalledTimes(1);
   });
 
   it('loads the focused selected month and refreshes through the same store key', async () => {
