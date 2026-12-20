@@ -6,7 +6,7 @@ argument-hint: "asks | Defined [n] | \"Ready For Development\" [n] | Planned [n]
 
 # Queue
 
-An unattended run parks each question it cannot answer as a question record, [question-record.md](../issue-review/references/question-record.md), and ends. `asks` puts those records to the user, from a session that never saw the run. A column argument starts the runs: one session per ticket, started in the Claude desktop app or in Orca, several at once, each under a lease, each logged. The `unslop` skill binds every message.
+An unattended run parks each question it cannot answer as a question record, [question-record.md](../issue-review/references/question-record.md), and ends. `asks` puts those records to the user, from a session that never saw the run. A column argument starts the runs: one session per ticket, a child session in the Claude desktop app or an Orca session, several at once, each under a lease, each logged. The `unslop` skill binds every message.
 
 ## Subcommands
 
@@ -47,5 +47,5 @@ task=<task id>
 - Ready For Development stays one-way: only a ticket at Blocked returns there.
 - A parent is never pulled: no `/prep` or `/land` run starts on one. The one start on a parent is `/issue-review <parent>` from `/queue Defined`, which marks it before its children; no child is started while its parent reads `Reviewed none`.
 - The merge is the user's. No run merges, approves the gate or turns on auto-merge.
-- No shell script or other CLI runner starts a run; only the launchers in [column.md](references/column.md) § Start do: the scheduled-tasks tools, or `orca agent launch`.
+- No shell script or other CLI runner starts a run; only the launchers in [column.md](references/column.md) § Start do: `start_session`, or `orca agent launch`.
 - The queue answers no question. A run that meets one parks it and ends; the queue goes on with the other tickets.
