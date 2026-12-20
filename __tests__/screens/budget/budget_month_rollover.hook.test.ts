@@ -198,6 +198,10 @@ function setupStores() {
     loadAccountLookup: loadAccountLookupMock,
   }));
   attachMockSelectorStore(useBudgetState as jest.Mock, () => ({
+    startEmptyMonths: [],
+    previewCopyBusy: false,
+    previewCopyFailedMonth: undefined,
+    setEmptyMonthPreviewShown: jest.fn(),
     selectedMonth: selectedMonthState,
     copySourceMonth: copySourceMonthState,
     lensTab: 'categories',

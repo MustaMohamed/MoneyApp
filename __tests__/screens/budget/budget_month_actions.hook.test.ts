@@ -173,6 +173,10 @@ function setupStores(
     removeSpendingPlan: jest.fn(),
   }));
   attachMockSelectorStore(useBudgetState as jest.Mock, () => ({
+    startEmptyMonths: [],
+    previewCopyBusy: false,
+    previewCopyFailedMonth: undefined,
+    setEmptyMonthPreviewShown: jest.fn(),
     selectedMonth,
     copySourceMonth: copySourceMonthState,
     lensTab: 'categories',
