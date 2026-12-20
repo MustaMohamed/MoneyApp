@@ -1,4 +1,5 @@
-import { useMemo } from 'react';
+import { useCallback, useMemo, useState } from 'react';
+import type { LayoutChangeEvent } from 'react-native';
 
 import type { TabSegment, TabSegmentIcon } from './tabs';
 import type { TabsTriggerHitSlop } from './tabs.geometry';
@@ -39,6 +40,11 @@ export function useSegmentFilter<T extends string>({ filters }: SegmentFilterPro
       })),
     [filters],
   );
+  const [trackWidth, setTrackWidth] = useState<number | undefined>(undefined);
+  const onTrackLayout = useCallback((event: LayoutChangeEvent) => {
+    const nextWidth = event.nativeEvent.layout.width;
+    setTrackWidth((width) => (width === nextWidth ? width : nextWidth));
+  }, []);
 
-  return { segments };
+  return { segments, trackWidth, onTrackLayout };
 }
