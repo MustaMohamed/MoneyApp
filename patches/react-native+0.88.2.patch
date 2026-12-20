@@ -1,36 +1,23 @@
-diff --git a/node_modules/react-native/ReactAndroid/hermes-engine/build.gradle.kts b/node_modules/react-native/ReactAndroid/hermes-engine/build.gradle.kts
-index 0a1ea2a..7c17e29 100644
---- a/node_modules/react-native/ReactAndroid/hermes-engine/build.gradle.kts
-+++ b/node_modules/react-native/ReactAndroid/hermes-engine/build.gradle.kts
-@@ -121,7 +121,8 @@ val unzipHermes by
-         eachFile {
-           // We flatten the unzip as the tarball contains a `facebook-hermes-<SHA>`
-           // folder at the top level.
--          if (this.path.startsWith("facebook-hermes-")) {
-+          // Patched: GitHub now names the tarball's top folder `meta-hermes-<SHA>`.
-+          if (this.path.startsWith("facebook-hermes-") || this.path.startsWith("meta-hermes-")) {
-             this.path = this.path.substringAfter("/")
-           }
-         }
 diff --git a/node_modules/react-native/ReactAndroid/src/main/java/com/facebook/react/views/text/ReactTextView.java b/node_modules/react-native/ReactAndroid/src/main/java/com/facebook/react/views/text/ReactTextView.java
-index c20f271..26bcec4 100644
+index c359e53..d03ebc9 100644
 --- a/node_modules/react-native/ReactAndroid/src/main/java/com/facebook/react/views/text/ReactTextView.java
 +++ b/node_modules/react-native/ReactAndroid/src/main/java/com/facebook/react/views/text/ReactTextView.java
-@@ -74,9 +74,13 @@ public class ReactTextView extends AppCompatTextView implements ReactCompoundVie
+@@ -81,10 +81,14 @@ public class ReactTextView extends AppCompatTextView implements ReactCompoundVie
    private @Nullable Spannable mSpanned;
    private @Nullable PreparedLayout mPreparedLayout;
  
 +  private @Nullable android.graphics.Typeface mConstructedTypeface;
 +  private final android.text.TextPaint mEllipsisProbe = new android.text.TextPaint();
 +
+   @SuppressWarnings("this-escape")
    public ReactTextView(Context context) {
      super(context);
      initView();
 +    mConstructedTypeface = getTypeface();
    }
  
-   /**
-@@ -321,6 +325,41 @@ public class ReactTextView extends AppCompatTextView implements ReactCompoundVie
+   private static @Nullable Method resolveSetUseBoundsForWidth() {
+@@ -371,6 +375,41 @@ public class ReactTextView extends AppCompatTextView implements ReactCompoundVie
      }
    }
  
@@ -72,7 +59,7 @@ index c20f271..26bcec4 100644
    public void setText(ReactTextUpdate update) {
      try (SystraceSection s = new SystraceSection("ReactTextView.setText(ReactTextUpdate)")) {
        // Android's TextView crashes when it tries to relayout if LayoutParams are
-@@ -337,6 +376,7 @@ public class ReactTextView extends AppCompatTextView implements ReactCompoundVie
+@@ -387,6 +426,7 @@ public class ReactTextView extends AppCompatTextView implements ReactCompoundVie
          Linkify.addLinks((Spannable) spanned, mLinkifyMaskType);
          setMovementMethod(LinkMovementMethod.getInstance());
        }
