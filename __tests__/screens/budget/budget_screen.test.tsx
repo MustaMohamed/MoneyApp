@@ -430,6 +430,9 @@ jest.mock('@/modules/budget/screens/budget/components/fifty_thirty_twenty', () =
 jest.mock('@/modules/budget/screens/budget/components/income_sheet', () => ({
   IncomeSheet: () => null,
 }));
+jest.mock('@/modules/budget/screens/budget/filter', () => ({
+  BudgetFilterSheet: () => null,
+}));
 
 type BudgetHook = ReturnType<typeof useBudget>;
 type BudgetScreenState = BudgetHook['state'];
