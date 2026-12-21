@@ -58,9 +58,6 @@ export interface BudgetEditTargetVM extends NamedBudgetVM {
   limit: number;
 }
 
-// The Filters sheet lands with MA-303; until then the filter button opens nothing.
-const openFilter = (): void => undefined;
-
 function openEditPlan(planId: string): void {
   useBudgetState.getState().openEditPlan('budget', planId);
 }
@@ -236,16 +233,34 @@ export function useBudget() {
     [activeExpectedIncome, categoryLedger.unbudgetedSpend, rows, selectedMonth, today],
   );
 
+  // A category may hold several named budgets in one month, so budgeted ones stay selectable.
+  const budgetableCategories = useMemo(
+    () => categories.filter((c) => c.type === CategoryType.Expense),
+    [categories],
+  );
+  const budgetSheetGroupByCategoryId = useMemo(
+    () =>
+      resolveBudgetRuleGroups(
+        budgetableCategories,
+        activeBudgetGroupByCategoryId,
+        hasConfiguredIncome,
+      ),
+    [activeBudgetGroupByCategoryId, budgetableCategories, hasConfiguredIncome],
+  );
+
   const {
     stateChips,
     searchQuery,
     shownRows,
     sectionHeader,
+    activeFilterCount,
     toggleStateChip,
     setSearchQuery,
     resetFilters,
+    openFilter,
   } = useBudgetFilter({
     rows,
+    groupByCategoryId: budgetSheetGroupByCategoryId,
     selectedMonth,
     today,
     unfilteredTitle: categoriesSummary.categoryCountLabel,
@@ -320,21 +335,6 @@ export function useBudget() {
       selectedMonth,
       today,
     ],
-  );
-
-  // A category may hold several named budgets in one month, so budgeted ones stay selectable.
-  const budgetableCategories = useMemo(
-    () => categories.filter((c) => c.type === CategoryType.Expense),
-    [categories],
-  );
-  const budgetSheetGroupByCategoryId = useMemo(
-    () =>
-      resolveBudgetRuleGroups(
-        budgetableCategories,
-        activeBudgetGroupByCategoryId,
-        hasConfiguredIncome,
-      ),
-    [activeBudgetGroupByCategoryId, budgetableCategories, hasConfiguredIncome],
   );
 
   const hasMatchingCopyPreview =
@@ -588,7 +588,7 @@ export function useBudget() {
       searchQuery,
       shownRows,
       sectionHeader,
-      activeFilterCount: 0,
+      activeFilterCount,
     },
     openAdd: () => openSetBudgetAdd(BUDGET_TAB_SHEET_OWNER),
     openEdit: (budgetId: string) => openSetBudgetEdit(BUDGET_TAB_SHEET_OWNER, budgetId),

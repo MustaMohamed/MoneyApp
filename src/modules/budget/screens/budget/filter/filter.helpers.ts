@@ -1,6 +1,7 @@
 import { buildChipRow, type ChipRowModel } from '@/components/ui/chip_row.helpers';
 import { Currency } from '@/constants/enums';
 import { Strings } from '@/constants/strings';
+import type { BudgetMonthGroupMap } from '@/modules/budget/entities/budget.entity';
 import {
   type MonthLifecycle,
   remainingLabel,
@@ -15,13 +16,34 @@ import {
   HERO_COUNTER_ORDER,
   HERO_COUNTER_STYLE,
 } from '@/modules/budget/screens/budget/budget_categories_summary.helpers';
-import type { BudgetFilter } from '@/modules/budget/screens/budget/filter/filter.store';
+import { BUDGET_GROUP_OPTIONS } from '@/modules/budget/screens/budget/components/set_budget_sheet.helpers';
+import {
+  BUDGET_NOT_GROUPED,
+  type BudgetFilter,
+  type BudgetGroupFilter,
+  type BudgetSheetFilters,
+} from '@/modules/budget/screens/budget/filter/filter.store';
+import type { Category } from '@/modules/categories/entities/category.entity';
+import {
+  formatSelectionSummary,
+  sameStringSet,
+} from '@/modules/transactions/utils/filter_selection';
 import { formatDisplayAmount } from '@/utils/format_amount';
 
 export interface BudgetSectionHeader {
   title: string;
   meta: string | undefined;
 }
+
+export interface BudgetSheetMatch {
+  filters: BudgetSheetFilters;
+  groupByCategoryId: BudgetMonthGroupMap;
+}
+
+export const BUDGET_GROUP_FILTER_OPTIONS: readonly { value: BudgetGroupFilter; label: string }[] = [
+  ...BUDGET_GROUP_OPTIONS.map(({ value, label }) => ({ value, label })),
+  { value: BUDGET_NOT_GROUPED, label: Strings.budget5030NotGroupedMetric },
+];
 
 function stateKeyOf(id: string | undefined, lifecycle: MonthLifecycle): BudgetStateKey | undefined {
   return HERO_COUNTER_ORDER[lifecycle].find((key) => key === id);
@@ -71,16 +93,62 @@ function matchesSearch(row: CategoryBudgetRowVM, query: string): boolean {
   );
 }
 
+function matchesSheet(
+  row: CategoryBudgetRowVM,
+  { filters, groupByCategoryId }: BudgetSheetMatch,
+): boolean {
+  const { categoryIds, groups } = filters;
+  return (
+    (categoryIds.length === 0 || categoryIds.includes(row.categoryId)) &&
+    (groups.length === 0 ||
+      groups.includes(groupByCategoryId[row.categoryId] ?? BUDGET_NOT_GROUPED))
+  );
+}
+
 export function filterBudgetRows(
   rows: readonly CategoryBudgetRowVM[],
   filter: BudgetFilter,
+  sheet?: BudgetSheetMatch,
 ): CategoryBudgetRowVM[] {
   const query = filter.searchQuery.trim().toLowerCase();
-  return rows.filter((row) => matchesStateChip(row, filter.stateChip) && matchesSearch(row, query));
+  return rows.filter(
+    (row) =>
+      matchesStateChip(row, filter.stateChip) &&
+      matchesSearch(row, query) &&
+      (sheet === undefined || matchesSheet(row, sheet)),
+  );
 }
 
 export function isBudgetFilterOn(filter: BudgetFilter): boolean {
   return filter.stateChip !== undefined || filter.searchQuery.trim() !== '';
+}
+
+/** The sheet sections that hold a selection. */
+export function countBudgetSheetFilters(filters: BudgetSheetFilters): number {
+  return [filters.categoryIds, filters.groups].filter((picked) => picked.length > 0).length;
+}
+
+export function budgetSheetFiltersEqual(a: BudgetSheetFilters, b: BudgetSheetFilters): boolean {
+  return sameStringSet(a.categoryIds, b.categoryIds) && sameStringSet(a.groups, b.groups);
+}
+
+export function formatBudgetGroupSummary(groups: readonly BudgetGroupFilter[]): string {
+  return formatSelectionSummary(
+    BUDGET_GROUP_FILTER_OPTIONS.filter((option) => groups.includes(option.value)).map(
+      (option) => option.label,
+    ),
+    Strings.filterAllGroups,
+  );
+}
+
+/** The categories the month's rows or the sheet's picks hold; a deleted one is absent from `categories`. */
+export function listBudgetFilterCategories(
+  categories: readonly Category[],
+  rows: readonly CategoryBudgetRowVM[],
+  heldIds: readonly string[],
+): Category[] {
+  const listedIds = new Set([...rows.map((row) => row.categoryId), ...heldIds]);
+  return categories.filter((category) => listedIds.has(category.id));
 }
 
 export function buildBudgetSectionHeader(input: {

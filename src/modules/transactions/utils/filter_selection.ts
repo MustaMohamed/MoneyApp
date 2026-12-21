@@ -16,6 +16,10 @@ export function sameStringSet(a: readonly string[], b: readonly string[]): boole
   return left.every((id, index) => id === right[index]);
 }
 
+export function toggleValue<T>(values: readonly T[], value: T): T[] {
+  return values.includes(value) ? values.filter((item) => item !== value) : [...values, value];
+}
+
 export function hasAmountFilter(bounds: AmountRangeBounds): boolean {
   return bounds.amountMin !== undefined || bounds.amountMax !== undefined;
 }
