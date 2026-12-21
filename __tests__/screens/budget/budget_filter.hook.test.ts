@@ -1,6 +1,7 @@
 import { act, renderHook } from '@testing-library/react-native';
 
-import { CategoryType } from '@/constants/enums';
+import { BudgetGroup, CategoryType } from '@/constants/enums';
+import { Strings } from '@/constants/strings';
 import type { Budget } from '@/modules/budget/entities/budget.entity';
 import {
   buildCategoryBudgetRows,
@@ -15,7 +16,11 @@ import {
   type BudgetFilterInput,
   useBudgetFilter,
 } from '@/modules/budget/screens/budget/filter/filter.hook';
-import { useBudgetFilterStore } from '@/modules/budget/screens/budget/filter/filter.store';
+import { useBudgetFilterSheetState } from '@/modules/budget/screens/budget/filter/filter.state';
+import {
+  BUDGET_NOT_GROUPED,
+  useBudgetFilterStore,
+} from '@/modules/budget/screens/budget/filter/filter.store';
 import type { Category } from '@/modules/categories/entities/category.entity';
 
 const NOW = '2026-01-01T00:00:00.000Z';
@@ -93,6 +98,7 @@ function renderFilter(initial: Partial<BudgetFilterInput> = {}) {
       selectedMonth: MONTH,
       today: TODAY,
       unfilteredTitle: UNFILTERED_TITLE,
+      groupByCategoryId: {},
       ...initial,
     },
   });
@@ -100,6 +106,7 @@ function renderFilter(initial: Partial<BudgetFilterInput> = {}) {
 
 beforeEach(() => {
   useBudgetFilterStore.getState().resetFilters();
+  useBudgetFilterSheetState.getState().reset();
 });
 
 afterEach(() => {
@@ -119,6 +126,7 @@ describe('useBudgetFilter', () => {
       selectedMonth: MONTH,
       today: NEXT_MONTH_DAY,
       unfilteredTitle: UNFILTERED_TITLE,
+      groupByCategoryId: {},
     });
 
     expect(result.current.stateChips).toEqual(
@@ -165,5 +173,59 @@ describe('useBudgetFilter', () => {
     expect(useBudgetFilterStore.getState().stateChip).toBeUndefined();
     expect(result.current.searchQuery).toBe('');
     expect(result.current.shownRows).toEqual(ROWS);
+  });
+});
+
+describe("useBudgetFilter with the sheet's filters (MA-353)", () => {
+  // Leisure has no group for the month.
+  const GROUPS = {
+    food: BudgetGroup.Need,
+    transport: BudgetGroup.Need,
+    health: BudgetGroup.Want,
+  };
+
+  it('keeps the picked group, reads shown of total in the header and counts one section', async () => {
+    useBudgetFilterStore.setState({ sheet: { categoryIds: [], groups: [BudgetGroup.Need] } });
+    const { result } = await renderFilter({ groupByCategoryId: GROUPS });
+
+    expect(result.current.shownRows.map((row) => row.categoryId)).toEqual(['food', 'transport']);
+    expect(result.current.sectionHeader.title).toBe(Strings.budgetFilteredCategoryCountLabel(2, 4));
+    expect(result.current.sectionHeader).toEqual(
+      buildBudgetSectionHeader({
+        unfilteredTitle: UNFILTERED_TITLE,
+        totalCount: ROWS.length,
+        shownRows: ROWS.slice(0, 2),
+        filterOn: true,
+      }),
+    );
+    expect(result.current.activeFilterCount).toBe(1);
+  });
+
+  it('keeps a row only when both sections match it and counts two sections', async () => {
+    useBudgetFilterStore.setState({
+      sheet: { categoryIds: ['food', 'leisure'], groups: [BUDGET_NOT_GROUPED] },
+    });
+    const { result } = await renderFilter({ groupByCategoryId: GROUPS });
+
+    expect(result.current.shownRows.map((row) => row.categoryId)).toEqual(['leisure']);
+    expect(result.current.sectionHeader.title).toBe(Strings.budgetFilteredCategoryCountLabel(1, 4));
+    expect(result.current.activeFilterCount).toBe(2);
+  });
+
+  it('opens the sheet on the applied filters, not on an abandoned draft', async () => {
+    const { toggleDraftCategoryId, applyDraft } = useBudgetFilterStore.getState();
+    toggleDraftCategoryId('food');
+    applyDraft();
+    toggleDraftCategoryId('health');
+    const { result } = await renderFilter();
+    expect(useBudgetFilterStore.getState().draft.categoryIds).toEqual(['food', 'health']);
+    expect(useBudgetFilterSheetState.getState().visible).toBe(false);
+
+    await act(() => result.current.openFilter());
+
+    const { draft, sheet } = useBudgetFilterStore.getState();
+    expect(sheet).toEqual({ categoryIds: ['food'], groups: [] });
+    expect(draft).toEqual(sheet);
+    expect(useBudgetFilterSheetState.getState().visible).toBe(true);
   });
 });

@@ -1,3 +1,4 @@
+import { CategoryColors } from '@/constants/theme';
 import { CoreTokens, GoldTokens } from '@/constants/theme_tokens';
 import { mixHex } from '@/modules/accounts/constants/account_badge_color';
 import { resolveAccountGlyphColor } from '@/modules/accounts/constants/account_glyph_color';
@@ -18,6 +19,16 @@ describe('resolveAccountGlyphColor', () => {
   it.each(ACCOUNT_PALETTE.map((entry) => [`${entry.familyLabel} ${entry.toneLabel}`, entry.hex]))(
     'draws %s (%s) at 3:1 or more on every backdrop',
     (_label, hex) => {
+      const glyph = resolveAccountGlyphColor(hex);
+      for (const [, backdrop] of BACKDROPS) {
+        expect(contrastRatio(glyph, backdrop)).toBeGreaterThanOrEqual(3);
+      }
+    },
+  );
+
+  it.each(CategoryColors)(
+    'draws the category tone %s at 3:1 or more on every backdrop (MA-353)',
+    (hex) => {
       const glyph = resolveAccountGlyphColor(hex);
       for (const [, backdrop] of BACKDROPS) {
         expect(contrastRatio(glyph, backdrop)).toBeGreaterThanOrEqual(3);
