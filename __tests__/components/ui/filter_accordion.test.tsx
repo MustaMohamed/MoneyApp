@@ -20,9 +20,17 @@ import { FilterCategoryAccordion } from '@/components/ui/filter_category_accordi
 import { resolveGridItemHitSlop } from '@/components/ui/touch_floor.geometry';
 import { Currency } from '@/constants/enums';
 import { Strings } from '@/constants/strings';
+import { CategoryColors } from '@/constants/theme';
+import { resolveAccountGlyphColor } from '@/modules/accounts/constants/account_glyph_color';
 import { makeTestAccount, makeTestCategory } from '@/test_helpers/transaction';
 
-jest.mock('@expo/vector-icons/MaterialCommunityIcons', () => () => null);
+// A host Text carrying the glyph's colour, with no text of its own.
+jest.mock('@expo/vector-icons/MaterialCommunityIcons', () => {
+  const { Text } = jest.requireActual<typeof import('react-native')>('react-native');
+  return ({ name, color }: { name: string; color: string }) => (
+    <Text testID={`icon-${name}`} style={{ color }} />
+  );
+});
 jest.mock('heroui-native', () => {
   const { Pressable, View } = jest.requireActual<typeof import('react-native')>('react-native');
   let onValueChange: ((value: string | undefined) => void) | undefined;
@@ -58,6 +66,7 @@ jest.mock('@/components/ui/chip', () => ({
     selected,
     onPress,
     accessibilityLabel,
+    startIcon,
     hitSlop,
     onLayout,
     style,
@@ -66,6 +75,7 @@ jest.mock('@/components/ui/chip', () => ({
     selected: boolean;
     onPress: () => void;
     accessibilityLabel: string;
+    startIcon?: ReactNode;
     hitSlop?: Insets;
     onLayout?: (event: LayoutChangeEvent) => void;
     style?: StyleProp<ViewStyle>;
@@ -80,6 +90,7 @@ jest.mock('@/components/ui/chip', () => ({
         onLayout={onLayout}
         style={style}
       >
+        {startIcon}
         <Text>{label}</Text>
       </Pressable>
     );
@@ -402,5 +413,26 @@ describe('FilterCategoryAccordion', () => {
     );
 
     expect(getByLabelText(`${category.name}, x`)).toBeTruthy();
+  });
+
+  it('MA-353: draws a selected category glyph in its tone stepped to clear the pill fills', async () => {
+    const tone = CategoryColors[0];
+    expect(resolveAccountGlyphColor(tone)).not.toBe(tone);
+    const category = makeTestCategory({ name: 'Groceries', icon: 'cart', color: tone });
+    const { getByLabelText, getByTestId } = await render(
+      <FilterCategoryAccordion
+        categories={[category]}
+        selectedIds={[category.id]}
+        selectedCount={1}
+        summary={category.name}
+        expanded
+        onToggleSection={jest.fn()}
+        onToggleId={jest.fn()}
+        optionAccessibilityLabel={(name) => `${name}, x`}
+      />,
+    );
+
+    expect(getByLabelText('Groceries, x')).toBeSelected();
+    expect(getByTestId('icon-cart')).toHaveStyle({ color: resolveAccountGlyphColor(tone) });
   });
 });

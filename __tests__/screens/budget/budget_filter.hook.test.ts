@@ -15,13 +15,16 @@ import {
 import {
   type BudgetFilterInput,
   useBudgetFilter,
+  useBudgetFilterSheet,
 } from '@/modules/budget/screens/budget/filter/filter.hook';
 import { useBudgetFilterSheetState } from '@/modules/budget/screens/budget/filter/filter.state';
 import {
   BUDGET_NOT_GROUPED,
+  type BudgetSheetFilters,
   useBudgetFilterStore,
 } from '@/modules/budget/screens/budget/filter/filter.store';
 import type { Category } from '@/modules/categories/entities/category.entity';
+import { useCategoryStore } from '@/modules/categories/store/category.store';
 
 const NOW = '2026-01-01T00:00:00.000Z';
 const MONTH = '2026-11';
@@ -227,5 +230,142 @@ describe("useBudgetFilter with the sheet's filters (MA-353)", () => {
     expect(sheet).toEqual({ categoryIds: ['food'], groups: [] });
     expect(draft).toEqual(sheet);
     expect(useBudgetFilterSheetState.getState().visible).toBe(true);
+  });
+});
+
+describe('useBudgetFilterSheet', () => {
+  // Travel and Gifts have no row in the month; `gone` is a deleted category's id.
+  const CATEGORIES = [
+    category('food', 'Food & Dining'),
+    category('travel', 'Travel'),
+    category('transport', 'Transport'),
+    category('health', 'Health'),
+    category('gifts', 'Gifts'),
+    category('leisure', 'Leisure'),
+  ];
+  const BUDGETED = ['food', 'transport', 'health', 'leisure'];
+
+  function applySheet(sheet: BudgetSheetFilters) {
+    useBudgetFilterStore.setState({ sheet });
+    useBudgetFilterStore.getState().seedDraft();
+    useBudgetFilterSheetState.getState().open();
+  }
+
+  function renderSheet(rows: readonly CategoryBudgetRowVM[] = ROWS) {
+    return renderHook(
+      (props: { rows: readonly CategoryBudgetRowVM[] }) => useBudgetFilterSheet(props),
+      { initialProps: { rows } },
+    );
+  }
+
+  beforeEach(() => {
+    useCategoryStore.setState({ categories: CATEGORIES });
+  });
+
+  afterEach(() => {
+    useCategoryStore.getState().reset();
+  });
+
+  it("lists the rows' categories and a held one, and drops a deleted one from list and summary", async () => {
+    applySheet({ categoryIds: ['travel', 'gone'], groups: [] });
+    const { result } = await renderSheet();
+
+    expect(result.current.state.categories.map((item) => item.id)).toEqual([
+      'food',
+      'travel',
+      'transport',
+      'health',
+      'leisure',
+    ]);
+    expect(result.current.state.categorySummary).toBe('Travel');
+  });
+
+  it('keeps an applied category the rows lack listed while the draft drops it', async () => {
+    applySheet({ categoryIds: ['travel'], groups: [] });
+    const { result } = await renderSheet();
+
+    await act(() => result.current.toggleCategoryId('travel'));
+
+    expect(result.current.state.draft.categoryIds).toEqual([]);
+    expect(result.current.state.categories.map((item) => item.id)).toContain('travel');
+  });
+
+  it('counts a deleted held category in the draft while its summary reads as empty', async () => {
+    applySheet({ categoryIds: ['gone'], groups: [] });
+    const { result } = await renderSheet();
+
+    expect(result.current.state.categories.map((item) => item.id)).toEqual(BUDGETED);
+    expect(result.current.state.categorySummary).toBe(Strings.filterSummaryCategoriesEmpty);
+    expect(result.current.state.draftCount).toBe(1);
+    expect(result.current.state.canReset).toBe(true);
+  });
+
+  it('turns Apply off on a draft equal to the applied filters and Reset off on an empty one', async () => {
+    applySheet({ categoryIds: ['food'], groups: [] });
+    const { result } = await renderSheet();
+    expect(result.current.state.canApply).toBe(false);
+    expect(result.current.state.canReset).toBe(true);
+
+    await act(() => result.current.toggleGroup(BudgetGroup.Need));
+    expect(result.current.state.canApply).toBe(true);
+    expect(result.current.state.draftCount).toBe(2);
+
+    await act(() => result.current.resetDraft());
+    expect(result.current.state.draftCount).toBe(0);
+    expect(result.current.state.canReset).toBe(false);
+    expect(result.current.state.canApply).toBe(true);
+  });
+
+  it('summarises no group as All groups, then the picked names in option order', async () => {
+    const { result } = await renderSheet();
+    expect(result.current.state.groupSummary).toBe(Strings.filterAllGroups);
+
+    await act(() => result.current.toggleGroup(BudgetGroup.Want));
+    expect(result.current.state.groupSummary).toBe('Want');
+
+    await act(() => result.current.toggleGroup(BudgetGroup.Need));
+    expect(result.current.state.groupSummary).toBe('Need, Want');
+
+    await act(() => result.current.toggleGroup(BUDGET_NOT_GROUPED));
+    expect(result.current.state.groupSummary).toBe('Need, Want +1');
+  });
+
+  it('publishes the draft and hides the sheet on Apply', async () => {
+    applySheet({ categoryIds: [], groups: [] });
+    const { result } = await renderSheet();
+    await act(() => result.current.toggleCategoryId('food'));
+    await act(() => result.current.toggleGroup(BUDGET_NOT_GROUPED));
+    expect(result.current.state.visible).toBe(true);
+
+    await act(() => result.current.applyDraft());
+
+    expect(useBudgetFilterStore.getState().sheet).toEqual({
+      categoryIds: ['food'],
+      groups: [BUDGET_NOT_GROUPED],
+    });
+    expect(result.current.state.visible).toBe(false);
+  });
+
+  it('leaves the applied filters unchanged on a close without Apply', async () => {
+    applySheet({ categoryIds: ['food'], groups: [] });
+    const { result } = await renderSheet();
+    await act(() => result.current.toggleCategoryId('health'));
+    expect(result.current.state.draft.categoryIds).toEqual(['food', 'health']);
+
+    await act(() => result.current.close());
+
+    expect(result.current.state.visible).toBe(false);
+    expect(useBudgetFilterStore.getState().sheet).toEqual({ categoryIds: ['food'], groups: [] });
+  });
+
+  it('fills Categories when the rows load under an open sheet', async () => {
+    applySheet({ categoryIds: [], groups: [] });
+    const { result, rerender } = await renderSheet([]);
+    expect(result.current.state.categories).toEqual([]);
+
+    await rerender({ rows: ROWS });
+
+    expect(result.current.state.visible).toBe(true);
+    expect(result.current.state.categories.map((item) => item.id)).toEqual(BUDGETED);
   });
 });
