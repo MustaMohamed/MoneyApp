@@ -1,6 +1,7 @@
 import uuid from 'react-native-uuid';
 
 import { getDb, withWriteTransactionAsync } from '@/database/client';
+import { copyMonthGroupsToCategory } from '@/modules/budget/database/budget_month_profiles';
 import { getBudgetRowsForCategory, updateBudgetsCategory } from '@/modules/budget/database/budgets';
 import {
   deleteSoleCategorySpendingPlans,
@@ -99,7 +100,7 @@ export class CategoryRepository implements ICategoryRepository {
     });
   }
 
-  /** Moves each table whose `category_id` has no FK ON DELETE, or refuses with nothing written. */
+  /** Month groups cascade with the category, so they are copied before the delete. */
   async reassignAndDelete(fromId: string, toId: string): Promise<void> {
     const db = await getDb();
     await withWriteTransactionAsync(db, async () => {
@@ -125,6 +126,7 @@ export class CategoryRepository implements ICategoryRepository {
         fromId,
       ]);
       await updateBudgetsCategory(db, fromId, toId, new Date().toISOString());
+      await copyMonthGroupsToCategory(db, fromId, toId);
       await reassignSpendingPlanCategoryRows(db, fromId, toId);
       await db.runAsync('DELETE FROM categories WHERE id = ?', [fromId]);
     });

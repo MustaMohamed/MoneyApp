@@ -7,6 +7,7 @@ import { useCategoryStore } from '@/modules/categories/store/category.store';
 import { attachMockSelectorStore } from '@/test_helpers/mock_zustand_selectors';
 
 jest.mock('zustand/react/shallow', () => ({ useShallow: (sel: any) => sel }));
+jest.mock('@/components/ui/toast', () => ({ useToast: () => ({ toast: { show: jest.fn() } }) }));
 jest.mock('expo-router', () => ({
   useRouter: () => ({ push: jest.fn(), back: jest.fn() }),
 }));

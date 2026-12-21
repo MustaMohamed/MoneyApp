@@ -2,6 +2,7 @@ import { useRouter } from 'expo-router';
 import { useCallback, useMemo } from 'react';
 import { useShallow } from 'zustand/react/shallow';
 
+import { useToast } from '@/components/ui/toast';
 import { Strings } from '@/constants/strings';
 import { CategoryReloadError } from '@/modules/categories/repositories/category.errors';
 import type {
@@ -26,6 +27,7 @@ async function settleCommittedWrite(write: Promise<void>): Promise<void> {
 
 export function useCategories() {
   const router = useRouter();
+  const { toast } = useToast();
   const { categories, hasLoaded, loadError } = useCategoryStore(
     useShallow((s) => ({
       categories: s.categories,
@@ -153,11 +155,13 @@ export function useCategories() {
         } else {
           openDeleteConfirm(category);
         }
+      } catch {
+        toast.show({ label: Strings.categoriesDeleteError, variant: 'danger' });
       } finally {
         setIsDeleting(false);
       }
     },
-    [getCategoryUsage, openDeleteConfirm, openReassignSheet, setIsDeleting, setUsage],
+    [getCategoryUsage, openDeleteConfirm, openReassignSheet, setIsDeleting, setUsage, toast],
   );
 
   const handleDeleteConfirm = useCallback(async () => {

@@ -2,6 +2,10 @@ jest.mock('zustand/react/shallow', () => ({ useShallow: (sel: any) => sel }));
 jest.mock('expo-router', () => ({
   useRouter: () => ({ push: jest.fn(), back: jest.fn() }),
 }));
+const mockToastShow = jest.fn();
+jest.mock('@/components/ui/toast', () => ({
+  useToast: () => ({ toast: { show: mockToastShow } }),
+}));
 jest.mock('@/modules/categories/store/category.store', () => ({ useCategoryStore: jest.fn() }));
 jest.mock('@/modules/categories/screens/settings/categories/categories.state', () => ({
   useCategoriesScreenState: jest.fn(),
@@ -13,6 +17,7 @@ jest.mock('@/modules/categories/screens/settings/categories/categories.store', (
 import { act, renderHook } from '@testing-library/react-native';
 
 import { CategoryType, PROTECTED_CATEGORY_IDS } from '@/constants/enums';
+import { Strings } from '@/constants/strings';
 import {
   CategoryNameTakenError,
   CategoryReloadError,
@@ -170,6 +175,7 @@ function setupMocks(
     getCategoryUsage?: jest.Mock;
   } = {},
 ) {
+  mockToastShow.mockClear();
   capturedSetIsDeleting = jest.fn();
   capturedSetShowAddSheet = jest.fn();
   capturedSetUsage = jest.fn();
@@ -285,21 +291,19 @@ describe('useCategories — usage + isDeleting in hook state', () => {
     expect(capturedSetIsDeleting).toHaveBeenNthCalledWith(2, false);
   });
 
-  it('handleDeletePress calls setIsDeleting(false) in finally even when count query throws (TC-09)', async () => {
+  it('handleDeletePress shows a danger toast and opens nothing when the usage read fails (TC-09)', async () => {
     capturedGetCategoryUsage.mockRejectedValueOnce(new Error('DB error'));
     const { result } = await renderHook(() => useCategories());
 
-    // The hook has no catch, so the rejection propagates; catch it here to assert afterwards.
-    let thrown: Error | undefined;
     await act(async () => {
-      try {
-        await result.current.handleDeletePress(fakeExpenseCategory);
-      } catch (err) {
-        thrown = err as Error;
-      }
+      await result.current.handleDeletePress(fakeExpenseCategory);
     });
 
-    expect(thrown?.message).toBe('DB error');
+    expect(mockToastShow).toHaveBeenCalledTimes(1);
+    expect(mockToastShow).toHaveBeenCalledWith({
+      label: Strings.categoriesDeleteError,
+      variant: 'danger',
+    });
     expect(capturedSetIsDeleting).toHaveBeenNthCalledWith(1, true);
     expect(capturedSetIsDeleting).toHaveBeenNthCalledWith(2, false);
     expect(capturedSetShowDeleteConfirm).not.toHaveBeenCalledWith(true);

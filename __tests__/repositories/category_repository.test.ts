@@ -83,6 +83,7 @@ beforeEach(() => {
   realDb.exec('DELETE FROM transactions');
   realDb.exec('DELETE FROM commitments');
   realDb.exec('DELETE FROM budgets');
+  realDb.exec('DELETE FROM budget_month_category_groups');
   realDb.exec('DELETE FROM spending_plan_categories');
   realDb.exec('DELETE FROM spending_plans');
   realDb.exec('DELETE FROM categories WHERE is_default = 0');
@@ -396,10 +397,51 @@ describe('CategoryRepository.reassignAndDelete — budgets (H9)', () => {
   }
 
   function readAll() {
-    return ['transactions', 'commitments', 'budgets', 'spending_plan_categories', 'categories'].map(
-      (table) => realDb.prepare(`SELECT * FROM ${table} ORDER BY 1, 2`).all(),
-    );
+    return [
+      'transactions',
+      'commitments',
+      'budgets',
+      'budget_month_category_groups',
+      'spending_plan_categories',
+      'categories',
+    ].map((table) => realDb.prepare(`SELECT * FROM ${table} ORDER BY 1, 2`).all());
   }
+
+  function insertMonthGroup(categoryId: string, month: string, group: string): void {
+    realDb
+      .prepare(
+        `INSERT INTO budget_month_category_groups
+         (year_month, category_id, budget_group, created_at, updated_at)
+         VALUES (?, ?, ?, ?, ?)`,
+      )
+      .run(month, categoryId, group, NOW, NOW);
+  }
+
+  it('gives the target each month group it lacks and leaves the ones it has', async () => {
+    insertFromCategory('from-groups');
+    insertBudget('bud-april', 'from-groups', 'Trip', '2026-04');
+    insertBudget('bud-may', 'from-groups', 'Trip', '2026-05');
+    insertMonthGroup('from-groups', '2026-04', 'want');
+    insertMonthGroup('from-groups', '2026-05', 'want');
+    insertMonthGroup('cat_food', '2026-05', 'need');
+    insertMonthGroup('cat_transport', '2026-04', 'savings');
+
+    await repo.reassignAndDelete('from-groups', 'cat_food');
+
+    expect(
+      realDb
+        .prepare(
+          `SELECT year_month, category_id, budget_group
+             FROM budget_month_category_groups
+            ORDER BY year_month, category_id`,
+        )
+        .all(),
+    ).toEqual([
+      { year_month: '2026-04', category_id: 'cat_food', budget_group: 'want' },
+      { year_month: '2026-04', category_id: 'cat_transport', budget_group: 'savings' },
+      { year_month: '2026-05', category_id: 'cat_food', budget_group: 'need' },
+    ]);
+  });
 
   it('moves every budget and changes only category_id and updated_at', async () => {
     insertFromCategory('from-budgets');
@@ -444,6 +486,7 @@ describe('CategoryRepository.reassignAndDelete — budgets (H9)', () => {
       insertBudget('bud-free', 'from-collision', 'Free', '2026-04');
       insertBudget('bud-moving', 'from-collision', moving, '2026-05');
       insertBudget('bud-held', 'cat_food', held, '2026-05');
+      insertMonthGroup('from-collision', '2026-05', 'want');
       const before = readAll();
 
       await expect(repo.reassignAndDelete('from-collision', 'cat_food')).rejects.toMatchObject({

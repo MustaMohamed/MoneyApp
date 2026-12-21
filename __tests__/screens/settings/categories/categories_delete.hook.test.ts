@@ -9,6 +9,7 @@ import { useCategoriesScreenStore } from '@/modules/categories/screens/settings/
 import { useCategoryStore } from '@/modules/categories/store/category.store';
 import { bridgeBetterSQLite, getExpoSQLiteTestDatabase } from '@/test_helpers/sqlite';
 
+jest.mock('@/components/ui/toast', () => ({ useToast: () => ({ toast: { show: jest.fn() } }) }));
 jest.mock('expo-router', () => ({ useRouter: () => ({ back: jest.fn() }) }));
 
 const NOW = '2026-05-01T12:00:00.000Z';
