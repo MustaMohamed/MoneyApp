@@ -81,6 +81,7 @@ beforeEach(() => {
   // Seeded (`is_default = 1`) rows stay, so FK targets like `cat_food` remain valid.
   realDb.exec('DELETE FROM transactions');
   realDb.exec('DELETE FROM commitments');
+  realDb.exec('DELETE FROM budgets');
   realDb.exec('DELETE FROM spending_plan_categories');
   realDb.exec('DELETE FROM spending_plans');
   realDb.exec('DELETE FROM categories WHERE is_default = 0');
@@ -379,6 +380,95 @@ describe('CategoryRepository.reassignAndDelete — TC-02 (commitment cascade)', 
     expect(countCommitments('from-cat-02c')).toBe(0);
     expect(countCommitments('cat_entertainment')).toBe(1);
     expect(countCategories('from-cat-02c')).toBe(0);
+  });
+});
+
+describe('CategoryRepository.reassignAndDelete — budgets (H9)', () => {
+  function insertBudget(id: string, categoryId: string, name: string, month: string): void {
+    realDb
+      .prepare(
+        `INSERT INTO budgets
+         (id, category_id, name, limit_amount, effective_from, created_at, updated_at)
+         VALUES (?, ?, ?, 750.5, ?, ?, ?)`,
+      )
+      .run(id, categoryId, name, month, NOW, NOW);
+  }
+
+  function readAll() {
+    return ['transactions', 'commitments', 'budgets', 'spending_plan_categories', 'categories'].map(
+      (table) => realDb.prepare(`SELECT * FROM ${table} ORDER BY 1, 2`).all(),
+    );
+  }
+
+  it('moves every budget and changes only category_id and updated_at', async () => {
+    insertFromCategory('from-budgets');
+    insertBudget('bud-may', 'from-budgets', 'Trip', '2026-05');
+    insertBudget('bud-june', 'from-budgets', 'Trip', '2026-06');
+    insertBudget('bud-held-other-name', 'cat_food', 'Lunch', '2026-05');
+    insertBudget('bud-held-other-month', 'cat_food', 'Trip', '2026-07');
+    const before = realDb.prepare('SELECT * FROM budgets ORDER BY id').all() as Array<{
+      id: string;
+      updated_at: string;
+    }>;
+
+    await repo.reassignAndDelete('from-budgets', 'cat_food');
+
+    const after = realDb.prepare('SELECT * FROM budgets ORDER BY id').all() as typeof before;
+    expect(after).toEqual(
+      before.map((row) =>
+        ['bud-may', 'bud-june'].includes(row.id)
+          ? { ...row, category_id: 'cat_food', updated_at: expect.any(String) }
+          : row,
+      ),
+    );
+    expect(after.filter((row) => row.updated_at > NOW).map((row) => row.id)).toEqual([
+      'bud-june',
+      'bud-may',
+    ]);
+    expect(countCategories('from-budgets')).toBe(0);
+  });
+
+  it.each([
+    ['letter case', 'monthly food', 'Monthly Food'],
+    ['the case of a letter outside ASCII', 'café', 'CAFÉ'],
+  ])(
+    'refuses a budget whose name differs from a held one only in %s, and writes nothing',
+    async (_label, moving, held) => {
+      insertFromCategory('from-collision');
+      insertTransaction('from-collision', 'collision');
+      insertCommitment('com-collision', 'from-collision');
+      insertPlan('plan-collision', '2026-01-01', '2026-01-03', [
+        { categoryId: 'from-collision', allocatedAmount: 300 },
+      ]);
+      insertBudget('bud-free', 'from-collision', 'Free', '2026-04');
+      insertBudget('bud-moving', 'from-collision', moving, '2026-05');
+      insertBudget('bud-held', 'cat_food', held, '2026-05');
+      const before = readAll();
+
+      await expect(repo.reassignAndDelete('from-collision', 'cat_food')).rejects.toMatchObject({
+        name: 'CategoryBudgetTakenError',
+        budgetName: held,
+        yearMonth: '2026-05',
+      });
+
+      expect(readAll()).toEqual(before);
+    },
+  );
+
+  it('refuses overlapping plans with a typed error that names both', async () => {
+    insertFromCategory('from-typed-overlap');
+    insertPlan('source', '2026-01-01', '2026-01-10', [
+      { categoryId: 'from-typed-overlap', allocatedAmount: 300 },
+    ]);
+    insertPlan('target', '2026-01-05', '2026-01-15', [
+      { categoryId: 'cat_food', allocatedAmount: 200 },
+    ]);
+
+    await expect(repo.reassignAndDelete('from-typed-overlap', 'cat_food')).rejects.toMatchObject({
+      name: 'CategoryPlanOverlapError',
+      sourcePlanName: 'Plan source',
+      targetPlanName: 'Plan target',
+    });
   });
 });
 
