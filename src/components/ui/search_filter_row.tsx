@@ -61,6 +61,8 @@ export function SearchFilterRow({
           <SearchField.SearchIcon iconProps={{ size: Size.iconXs, color: CoreTokens.text2 }} />
           <SearchField.Input
             ref={inputRef}
+            // HeroUI adds these paddings one commit late, so the first load can draw text under the icon.
+            className="ps-9 pe-12"
             onFocus={handleFocus}
             onBlur={handleBlur}
             placeholder={placeholder}
