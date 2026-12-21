@@ -9,16 +9,17 @@ import { Sheet } from '@/components/ui/sheet';
 import { SHEET_FOOTER_CLEARANCE } from '@/components/ui/sheet.helpers';
 import { Strings } from '@/constants/strings';
 import { Colors, Radius, Size, Spacing, withAlpha } from '@/constants/theme';
-import type { Category } from '@/modules/categories/store/category.store';
+import type { Category, CategoryUsage } from '@/modules/categories/store/category.store';
 import { toIconName } from '@/utils/icon_name_guard';
 import { ms } from '@/utils/responsive';
 
+import { resolveReassignErrorMessage } from '../categories.helpers';
 import { useReassignCategorySheetState } from './reassign_category_sheet.state';
 
 interface ReassignCategorySheetProps {
   isOpen: boolean;
   categoryName: string;
-  linkedCount: number;
+  usage: CategoryUsage | undefined;
   options: Category[];
   onConfirm: (toId: string) => Promise<void>;
   onOpenChange: (open: boolean) => void;
@@ -27,7 +28,7 @@ interface ReassignCategorySheetProps {
 export function ReassignCategorySheet({
   isOpen,
   categoryName,
-  linkedCount,
+  usage,
   options,
   onConfirm,
   onOpenChange,
@@ -56,7 +57,8 @@ export function ReassignCategorySheet({
       await onConfirm(selectedId);
       setSelectedId(null);
     } catch (error) {
-      setErrorMessage(error instanceof Error ? error.message : Strings.categoriesReassignError);
+      const targetName = options.find((option) => option.id === selectedId)?.name ?? '';
+      setErrorMessage(resolveReassignErrorMessage(error, targetName));
     } finally {
       setIsLoading(false);
     }
@@ -85,7 +87,7 @@ export function ReassignCategorySheet({
       footer={footer}
     >
       <Typography className="font-inter text-muted mb-1 px-4 text-base">
-        {Strings.categoriesReassignSubtitle(linkedCount)}
+        {usage ? Strings.categoriesReassignSubtitle(usage) : ''}
       </Typography>
       <Typography className="font-inter text-muted mb-4 px-4 text-base">
         {Strings.categoriesReassignBody}

@@ -4,6 +4,8 @@ import { Strings } from '@/constants/strings';
 interface DeleteConfirmationDialogProps {
   visible: boolean;
   categoryName: string;
+  busy: boolean;
+  errorMessage: string | undefined;
   onConfirm: () => void;
   onCancel: () => void;
 }
@@ -11,6 +13,8 @@ interface DeleteConfirmationDialogProps {
 export function DeleteConfirmationDialog({
   visible,
   categoryName,
+  busy,
+  errorMessage,
   onConfirm,
   onCancel,
 }: DeleteConfirmationDialogProps) {
@@ -22,6 +26,8 @@ export function DeleteConfirmationDialog({
       body={Strings.categoriesDeleteBody(categoryName)}
       confirmLabel={Strings.categoriesDeleteConfirm}
       cancelLabel={Strings.categoriesDeleteCancel}
+      busy={busy}
+      errorMessage={errorMessage}
       onConfirm={onConfirm}
       onCancel={onCancel}
     />

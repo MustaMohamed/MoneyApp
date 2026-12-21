@@ -1,6 +1,6 @@
 import { create } from 'zustand';
 
-import type { Category } from '@/modules/categories/entities/category.entity';
+import type { Category, CategoryUsage } from '@/modules/categories/entities/category.entity';
 import { CategoryReloadError } from '@/modules/categories/repositories/category.errors';
 import {
   CategoryRepository,
@@ -12,7 +12,7 @@ import { useCommitmentStore } from '@/modules/commitments/store/commitment.store
 import { useTransactionStore } from '@/modules/transactions/store/transaction.store';
 import { createMoneyAppSelectors } from '@/utils/zustand_selectors';
 
-export type { Category, NewCategoryInput, UpdateCategoryInput };
+export type { Category, CategoryUsage, NewCategoryInput, UpdateCategoryInput };
 
 const INITIAL_STATE = { categories: [] as Category[], hasLoaded: false, loadError: false };
 
@@ -22,7 +22,7 @@ type CategoryStore = typeof INITIAL_STATE & {
   updateCategory: (id: string, data: UpdateCategoryInput) => Promise<void>;
   deleteCategory: (id: string) => Promise<void>;
   reassignAndDelete: (fromId: string, toId: string) => Promise<void>;
-  getCategoryTransactionCount: (id: string) => Promise<number>;
+  getCategoryUsage: (id: string) => Promise<CategoryUsage>;
   reset: () => void;
 };
 
@@ -102,7 +102,7 @@ export function createCategoryStore(
             announceCommitmentWrite();
           }, 'reassignAndDelete'),
 
-        getCategoryTransactionCount: (id) => repo.getTransactionCount(id),
+        getCategoryUsage: (id) => repo.getUsage(id),
 
         reset: () => {
           requestGeneration += 1;

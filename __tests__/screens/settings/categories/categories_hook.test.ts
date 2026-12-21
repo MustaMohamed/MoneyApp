@@ -19,7 +19,7 @@ import {
 } from '@/modules/categories/repositories/category.errors';
 import { useCategories } from '@/modules/categories/screens/settings/categories/categories.hook';
 import { useCategoryStore } from '@/modules/categories/store/category.store';
-import type { Category } from '@/modules/categories/store/category.store';
+import type { Category, CategoryUsage } from '@/modules/categories/store/category.store';
 import { attachMockSelectorStore } from '@/test_helpers/mock_zustand_selectors';
 
 const realCategoriesStore = jest.requireActual<
@@ -38,40 +38,30 @@ const mockedStore = jest.requireMock<{ useCategoriesScreenStore: jest.Mock }>(
   '@/modules/categories/screens/settings/categories/categories.store',
 ).useCategoriesScreenStore;
 
-describe('useCategoriesScreenStore — linkedCount', () => {
+describe('useCategoriesScreenStore — usage', () => {
   beforeEach(() => {
     realScreenStore.getState().reset();
   });
 
-  it('has linkedCount of 0 in initial state', () => {
-    const state = realScreenStore.getState();
-    expect(state.linkedCount).toBe(0);
+  it('has no usage in initial state', () => {
+    expect(realScreenStore.getState().usage).toBeUndefined();
   });
 
-  it('setLinkedCount updates linkedCount', () => {
-    realScreenStore.getState().setLinkedCount(47);
-    expect(realScreenStore.getState().linkedCount).toBe(47);
-  });
+  it('setUsage stores the counts and reset drops them', () => {
+    realScreenStore.getState().setUsage(usageOf(47));
+    expect(realScreenStore.getState().usage).toEqual(usageOf(47));
 
-  it('setLinkedCount to 0 is valid', () => {
-    realScreenStore.getState().setLinkedCount(47);
-    realScreenStore.getState().setLinkedCount(0);
-    expect(realScreenStore.getState().linkedCount).toBe(0);
-  });
-
-  it('reset sets linkedCount back to 0', () => {
-    realScreenStore.getState().setLinkedCount(47);
     realScreenStore.getState().reset();
-    expect(realScreenStore.getState().linkedCount).toBe(0);
+    expect(realScreenStore.getState().usage).toBeUndefined();
   });
 
   it('reset preserves all other INITIAL_STATE fields (editingCategory, categoryToDelete)', () => {
-    realScreenStore.getState().setLinkedCount(12);
+    realScreenStore.getState().setUsage(usageOf(12));
     realScreenStore.getState().reset();
     const state = realScreenStore.getState();
     expect(state.editingCategory).toBeNull();
     expect(state.categoryToDelete).toBeNull();
-    expect(state.linkedCount).toBe(0);
+    expect(state.usage).toBeUndefined();
   });
 });
 
@@ -140,6 +130,13 @@ describe('PROTECTED_CATEGORY_IDS constant membership (TC-04)', () => {
   });
 });
 
+const usageOf = (transactions: number): CategoryUsage => ({
+  transactions,
+  commitments: 0,
+  budgets: 0,
+  plans: 0,
+});
+
 const fakeExpenseCategory: Category = {
   id: 'cat_food',
   name: 'Food',
@@ -155,31 +152,30 @@ const fakeExpenseCategory: Category = {
 
 let capturedSetIsDeleting: jest.Mock;
 let capturedSetShowAddSheet: jest.Mock;
-let capturedSetLinkedCount: jest.Mock;
+let capturedSetUsage: jest.Mock;
 let capturedSetShowDeleteConfirm: jest.Mock;
 let capturedSetShowReassignSheet: jest.Mock;
-let capturedGetCategoryTransactionCount: jest.Mock;
+let capturedGetCategoryUsage: jest.Mock;
 
 function setupMocks(
   overrides: {
     isDeleting?: boolean;
-    linkedCount?: number;
+    usage?: CategoryUsage;
     categoryToDelete?: Category | null;
     showDeleteConfirm?: boolean;
     showReassignSheet?: boolean;
     addCategory?: jest.Mock;
     loadError?: boolean;
     reassignAndDelete?: jest.Mock;
-    getCategoryTransactionCount?: jest.Mock;
+    getCategoryUsage?: jest.Mock;
   } = {},
 ) {
   capturedSetIsDeleting = jest.fn();
   capturedSetShowAddSheet = jest.fn();
-  capturedSetLinkedCount = jest.fn();
+  capturedSetUsage = jest.fn();
   capturedSetShowDeleteConfirm = jest.fn();
   capturedSetShowReassignSheet = jest.fn();
-  capturedGetCategoryTransactionCount =
-    overrides.getCategoryTransactionCount ?? jest.fn().mockResolvedValue(0);
+  capturedGetCategoryUsage = overrides.getCategoryUsage ?? jest.fn().mockResolvedValue(usageOf(0));
 
   attachMockSelectorStore(mockedState, () => ({
     activeTab: 'expense',
@@ -192,15 +188,16 @@ function setupMocks(
     setShowDeleteConfirm: capturedSetShowDeleteConfirm,
     setShowReassignSheet: capturedSetShowReassignSheet,
     setIsDeleting: capturedSetIsDeleting,
+    setDeleteError: jest.fn(),
   }));
 
   attachMockSelectorStore(mockedStore, () => ({
     editingCategory: null,
     categoryToDelete: overrides.categoryToDelete ?? null,
-    linkedCount: overrides.linkedCount ?? 0,
+    usage: overrides.usage,
     setEditingCategory: jest.fn(),
     setCategoryToDelete: jest.fn(),
-    setLinkedCount: capturedSetLinkedCount,
+    setUsage: capturedSetUsage,
   }));
 
   attachMockSelectorStore(useCategoryStore as unknown as jest.Mock, () => ({
@@ -210,19 +207,19 @@ function setupMocks(
     updateCategory: jest.fn().mockResolvedValue(undefined),
     deleteCategory: jest.fn().mockResolvedValue(undefined),
     reassignAndDelete: overrides.reassignAndDelete ?? jest.fn().mockResolvedValue(undefined),
-    getCategoryTransactionCount: capturedGetCategoryTransactionCount,
+    getCategoryUsage: capturedGetCategoryUsage,
   }));
 }
 
-describe('useCategories — linkedCount + isDeleting in hook state', () => {
+describe('useCategories — usage + isDeleting in hook state', () => {
   beforeEach(() => {
     jest.clearAllMocks();
     setupMocks();
   });
 
-  it('exposes linkedCount in state (default 0)', async () => {
+  it('exposes usage in state (default undefined)', async () => {
     const { result } = await renderHook(() => useCategories());
-    expect(result.current.state.linkedCount).toBe(0);
+    expect(result.current.state.usage).toBeUndefined();
   });
 
   it('exposes isDeleting in state (default false)', async () => {
@@ -230,19 +227,19 @@ describe('useCategories — linkedCount + isDeleting in hook state', () => {
     expect(result.current.state.isDeleting).toBe(false);
   });
 
-  it('handleDeletePress calls getCategoryTransactionCount with correct id (TC-03)', async () => {
-    capturedGetCategoryTransactionCount.mockResolvedValueOnce(0);
+  it('handleDeletePress calls getCategoryUsage with correct id (TC-03)', async () => {
+    capturedGetCategoryUsage.mockResolvedValueOnce(usageOf(0));
     const { result } = await renderHook(() => useCategories());
 
     await act(async () => {
       await result.current.handleDeletePress(fakeExpenseCategory);
     });
 
-    expect(capturedGetCategoryTransactionCount).toHaveBeenCalledWith('cat_food');
+    expect(capturedGetCategoryUsage).toHaveBeenCalledWith('cat_food');
   });
 
   it('handleDeletePress opens DeleteConfirmationDialog when count = 0 (TC-03)', async () => {
-    capturedGetCategoryTransactionCount.mockResolvedValueOnce(0);
+    capturedGetCategoryUsage.mockResolvedValueOnce(usageOf(0));
     const { result } = await renderHook(() => useCategories());
 
     await act(async () => {
@@ -254,7 +251,7 @@ describe('useCategories — linkedCount + isDeleting in hook state', () => {
   });
 
   it('handleDeletePress opens ReassignSheet when count > 0 (TC-01, TC-02)', async () => {
-    capturedGetCategoryTransactionCount.mockResolvedValueOnce(47);
+    capturedGetCategoryUsage.mockResolvedValueOnce(usageOf(47));
     const { result } = await renderHook(() => useCategories());
 
     await act(async () => {
@@ -265,19 +262,19 @@ describe('useCategories — linkedCount + isDeleting in hook state', () => {
     expect(capturedSetShowDeleteConfirm).not.toHaveBeenCalledWith(true);
   });
 
-  it('handleDeletePress stores the count in linkedCount before branching', async () => {
-    capturedGetCategoryTransactionCount.mockResolvedValueOnce(47);
+  it('handleDeletePress stores the count in usage before branching', async () => {
+    capturedGetCategoryUsage.mockResolvedValueOnce(usageOf(47));
     const { result } = await renderHook(() => useCategories());
 
     await act(async () => {
       await result.current.handleDeletePress(fakeExpenseCategory);
     });
 
-    expect(capturedSetLinkedCount).toHaveBeenCalledWith(47);
+    expect(capturedSetUsage).toHaveBeenCalledWith(usageOf(47));
   });
 
   it('handleDeletePress calls setIsDeleting(true) then setIsDeleting(false) — finally block', async () => {
-    capturedGetCategoryTransactionCount.mockResolvedValueOnce(0);
+    capturedGetCategoryUsage.mockResolvedValueOnce(usageOf(0));
     const { result } = await renderHook(() => useCategories());
 
     await act(async () => {
@@ -289,7 +286,7 @@ describe('useCategories — linkedCount + isDeleting in hook state', () => {
   });
 
   it('handleDeletePress calls setIsDeleting(false) in finally even when count query throws (TC-09)', async () => {
-    capturedGetCategoryTransactionCount.mockRejectedValueOnce(new Error('DB error'));
+    capturedGetCategoryUsage.mockRejectedValueOnce(new Error('DB error'));
     const { result } = await renderHook(() => useCategories());
 
     // The hook has no catch, so the rejection propagates; catch it here to assert afterwards.

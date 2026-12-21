@@ -6,5 +6,4 @@ export {
   setCategoryGroup,
   deleteCategory,
   reassignCategory,
-  getCategoryTransactionCount,
 } from '@/modules/categories/database/categories';

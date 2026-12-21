@@ -9,6 +9,7 @@ interface CategoriesScreenStateShape {
   showDeleteConfirm: boolean;
   showReassignSheet: boolean;
   isDeleting: boolean;
+  deleteError: string | undefined;
 }
 
 type CategoriesScreenState = CategoriesScreenStateShape & {
@@ -17,6 +18,7 @@ type CategoriesScreenState = CategoriesScreenStateShape & {
   setShowDeleteConfirm: (v: boolean) => void;
   setShowReassignSheet: (v: boolean) => void;
   setIsDeleting: (v: boolean) => void;
+  setDeleteError: (message: string | undefined) => void;
   reset: () => void;
 };
 
@@ -26,6 +28,7 @@ const INITIAL_STATE: CategoriesScreenStateShape = {
   showDeleteConfirm: false,
   showReassignSheet: false,
   isDeleting: false,
+  deleteError: undefined,
 };
 
 export const useCategoriesScreenState = createMoneyAppSelectors(
@@ -36,6 +39,7 @@ export const useCategoriesScreenState = createMoneyAppSelectors(
     setShowDeleteConfirm: (v) => set({ showDeleteConfirm: v }),
     setShowReassignSheet: (v) => set({ showReassignSheet: v }),
     setIsDeleting: (v) => set({ isDeleting: v }),
+    setDeleteError: (deleteError) => set({ deleteError }),
     reset: () => set(INITIAL_STATE),
   })),
 );

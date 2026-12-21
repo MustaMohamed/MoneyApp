@@ -3,6 +3,7 @@ import * as SQLite from 'expo-sqlite';
 
 import { CategoryType } from '@/constants/enums';
 import { MIGRATIONS } from '@/database/migrations';
+import { CategoryPlanOverlapError } from '@/modules/categories/repositories/category.errors';
 import {
   CategoryRepository,
   type NewCategoryInput,
@@ -223,8 +224,8 @@ describe('CategoryRepository.reassignAndDelete — TC-01 (transaction reassignme
       { categoryId: 'cat_food', allocatedAmount: 200 },
     ]);
 
-    await expect(repo.reassignAndDelete('from-plan-overlap', 'cat_food')).rejects.toThrow(
-      /overlapping spending plans/i,
+    await expect(repo.reassignAndDelete('from-plan-overlap', 'cat_food')).rejects.toBeInstanceOf(
+      CategoryPlanOverlapError,
     );
 
     expect(countCategories('from-plan-overlap')).toBe(1);
@@ -468,6 +469,39 @@ describe('CategoryRepository.reassignAndDelete — budgets (H9)', () => {
       name: 'CategoryPlanOverlapError',
       sourcePlanName: 'Plan source',
       targetPlanName: 'Plan target',
+    });
+  });
+});
+
+describe('CategoryRepository.getUsage', () => {
+  it('counts each referencing table for the category alone', async () => {
+    insertFromCategory('usage-source');
+    insertTransaction('usage-source', 'usage-1');
+    insertTransaction('usage-source', 'usage-2');
+    insertTransaction('usage-source', 'usage-3');
+    insertTransaction('cat_food', 'usage-other');
+    insertCommitment('usage-com-1', 'usage-source');
+    insertCommitment('usage-com-2', 'usage-source');
+    insertPlan('usage-plan', '2026-01-01', '2026-01-03', [
+      { categoryId: 'usage-source', allocatedAmount: 300 },
+    ]);
+
+    await expect(repo.getUsage('usage-source')).resolves.toEqual({
+      transactions: 3,
+      commitments: 2,
+      budgets: 0,
+      plans: 1,
+    });
+  });
+
+  it('counts nothing for a category no table references', async () => {
+    insertFromCategory('usage-none');
+
+    await expect(repo.getUsage('usage-none')).resolves.toEqual({
+      transactions: 0,
+      commitments: 0,
+      budgets: 0,
+      plans: 0,
     });
   });
 });

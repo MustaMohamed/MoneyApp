@@ -1,26 +1,31 @@
 import uuid from 'react-native-uuid';
 
-import { Strings } from '@/constants/strings';
 import { getDb, withWriteTransactionAsync } from '@/database/client';
+import { getBudgetRowsForCategory, updateBudgetsCategory } from '@/modules/budget/database/budgets';
 import {
   deleteSoleCategorySpendingPlans,
   getSpendingPlanCategoryReassignmentConflict,
   reassignSpendingPlanCategoryRows,
 } from '@/modules/budget/database/spending_plan_categories';
+import { sameBudgetName } from '@/modules/budget/utils/budget_name';
 import {
   addCategory,
   deleteCategory,
   getCategories,
   getCategoriesByType,
   getCategoryById,
-  getCategoryTransactionCount,
+  getCategoryUsage,
   updateCategory,
 } from '@/modules/categories/database/categories';
-import type { Category } from '@/modules/categories/entities/category.entity';
+import type { Category, CategoryUsage } from '@/modules/categories/entities/category.entity';
 import { isCategoryNameTaken } from '@/modules/categories/utils/category_name_taken';
 import { stripNameEdges } from '@/utils/strip_name_edges';
 
-import { CategoryNameTakenError } from './category.errors';
+import {
+  CategoryBudgetTakenError,
+  CategoryNameTakenError,
+  CategoryPlanOverlapError,
+} from './category.errors';
 
 export type NewCategoryInput = Pick<Category, 'name' | 'type' | 'icon' | 'color'>;
 export type UpdateCategoryInput = Pick<Category, 'name' | 'icon' | 'color'>;
@@ -32,7 +37,7 @@ export interface ICategoryRepository {
   update(id: string, data: UpdateCategoryInput): Promise<void>;
   delete(id: string): Promise<void>;
   reassignAndDelete(fromId: string, toId: string): Promise<void>;
-  getTransactionCount(id: string): Promise<number>;
+  getUsage(id: string): Promise<CategoryUsage>;
 }
 
 export class CategoryRepository implements ICategoryRepository {
@@ -94,16 +99,23 @@ export class CategoryRepository implements ICategoryRepository {
     });
   }
 
-  /** Commitments are reassigned: `commitments.category_id` is NOT NULL with no FK ON DELETE. */
+  /** Moves each table whose `category_id` has no FK ON DELETE, or refuses with nothing written. */
   async reassignAndDelete(fromId: string, toId: string): Promise<void> {
     const db = await getDb();
     await withWriteTransactionAsync(db, async () => {
       const conflict = await getSpendingPlanCategoryReassignmentConflict(db, fromId, toId);
       if (conflict) {
-        throw new Error(
-          Strings.categoriesReassignPlanOverlap(conflict.sourcePlanName, conflict.targetPlanName),
-        );
+        throw new CategoryPlanOverlapError(conflict.sourcePlanName, conflict.targetPlanName);
       }
+      const moving = await getBudgetRowsForCategory(db, fromId);
+      const held = await getBudgetRowsForCategory(db, toId);
+      const taken = held.find((row) =>
+        moving.some(
+          (other) =>
+            other.effective_from === row.effective_from && sameBudgetName(other.name, row.name),
+        ),
+      );
+      if (taken) throw new CategoryBudgetTakenError(taken.name, taken.effective_from);
       await db.runAsync('UPDATE transactions SET category_id = ? WHERE category_id = ?', [
         toId,
         fromId,
@@ -112,13 +124,14 @@ export class CategoryRepository implements ICategoryRepository {
         toId,
         fromId,
       ]);
+      await updateBudgetsCategory(db, fromId, toId, new Date().toISOString());
       await reassignSpendingPlanCategoryRows(db, fromId, toId);
       await db.runAsync('DELETE FROM categories WHERE id = ?', [fromId]);
     });
   }
 
-  async getTransactionCount(id: string): Promise<number> {
+  async getUsage(id: string): Promise<CategoryUsage> {
     const db = await getDb();
-    return getCategoryTransactionCount(db, id);
+    return getCategoryUsage(db, id);
   }
 }

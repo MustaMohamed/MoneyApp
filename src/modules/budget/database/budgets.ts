@@ -42,6 +42,29 @@ export async function getBudgetRowsForCategoryMonth(
   );
 }
 
+export async function getBudgetRowsForCategory(
+  db: SQLiteDatabase,
+  categoryId: string,
+): Promise<Budget[]> {
+  return db.getAllAsync<Budget>(
+    'SELECT * FROM budgets WHERE category_id = ? ORDER BY effective_from ASC, name ASC',
+    [categoryId],
+  );
+}
+
+export async function updateBudgetsCategory(
+  db: SQLiteDatabase,
+  fromCategoryId: string,
+  toCategoryId: string,
+  updatedAt: string,
+): Promise<void> {
+  await db.runAsync('UPDATE budgets SET category_id = ?, updated_at = ? WHERE category_id = ?', [
+    toCategoryId,
+    updatedAt,
+    fromCategoryId,
+  ]);
+}
+
 // Both `ON CONFLICT` arms update in place so linked transactions keep their `budget_id`.
 export async function setBudgetRow(db: SQLiteDatabase, row: Budget): Promise<void> {
   if (

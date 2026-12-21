@@ -35,7 +35,7 @@ function setup() {
   attachMockSelectorStore(useCategoriesScreenStore as unknown as jest.Mock, () => ({
     editingCategory: null,
     categoryToDelete: null,
-    linkedCount: 0,
+    usage: undefined,
     setEditingCategory: jest.fn(),
     setCategoryToDelete: jest.fn(),
     setLinkedCount: jest.fn(),
@@ -49,7 +49,7 @@ function setup() {
     updateCategory: jest.fn().mockResolvedValue(undefined),
     deleteCategory: jest.fn().mockResolvedValue(undefined),
     reassignAndDelete: jest.fn().mockResolvedValue(undefined),
-    getCategoryTransactionCount: jest.fn().mockResolvedValue(0),
+    getCategoryUsage: jest.fn(),
   }));
 }
 
@@ -80,7 +80,7 @@ describe('useCategories', () => {
       updateCategory: jest.fn().mockResolvedValue(undefined),
       deleteCategory: jest.fn().mockResolvedValue(undefined),
       reassignAndDelete: jest.fn().mockResolvedValue(undefined),
-      getCategoryTransactionCount: jest.fn().mockResolvedValue(0),
+      getCategoryUsage: jest.fn(),
     }));
 
     const { result } = await renderHook(() => useCategories());
@@ -98,7 +98,7 @@ describe('useCategories', () => {
       updateCategory: jest.fn().mockResolvedValue(undefined),
       deleteCategory: jest.fn().mockResolvedValue(undefined),
       reassignAndDelete: jest.fn().mockResolvedValue(undefined),
-      getCategoryTransactionCount: jest.fn().mockResolvedValue(0),
+      getCategoryUsage: jest.fn(),
     }));
     const { result } = await renderHook(() => useCategories());
 
