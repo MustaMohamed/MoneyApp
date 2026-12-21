@@ -503,6 +503,8 @@ const baseState: BudgetScreenState = {
   month: '2026-07',
   hasBudgets: false,
   emptyMonthPreview: undefined,
+  previewCopyBusy: false,
+  previewCopyFailed: false,
   stateChips: [],
   searchQuery: '',
   shownRows: [],
@@ -575,6 +577,9 @@ const emptyMonthPreview: EmptyMonthPreviewVM = {
   count: 2,
   rows: [],
   overflowLabel: undefined,
+  useTheseLabel: 'preview-use-these',
+  sourceMonth: '2026-06',
+  budgetIds: [],
 };
 
 function namedBudget(id: string, name: string, planned: number): NamedBudgetVM {
@@ -656,6 +661,8 @@ function mockUseBudget(state: Partial<BudgetScreenState> = {}) {
     setCopySourceMonth: jest.fn(),
     retryCopyPreview: jest.fn(),
     copySelectedBudgets: jest.fn(),
+    copyPreviewBudgets: jest.fn(),
+    startEmpty: jest.fn(),
     removeSpendingPlanForMonth: jest.fn(),
     setSpendingPlan: jest.fn(),
     removeSpendingPlan: jest.fn(),

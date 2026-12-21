@@ -842,6 +842,8 @@ export const Strings = {
   budgetEmptyMonthCardTitle: (previousMonth: string) => `${previousMonth}'s budgets`,
   budgetEmptyMonthMore: (names: readonly string[]) =>
     `and ${names.length} more: ${names.join(', ')}`,
+  budgetEmptyMonthUseThese: (month: string) => `Use these for ${month}`,
+  budgetEmptyMonthStartEmpty: 'Start empty',
   loadingBudgetA11y: 'Loading budget',
 
   // Budget: 50/30/20 lens

@@ -2,10 +2,14 @@ import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import React from 'react';
 import { StyleSheet, View, useWindowDimensions } from 'react-native';
 
+import { Button } from '@/components/ui/button';
+import { EmptyStateLink } from '@/components/ui/empty_state';
 import { ListCard } from '@/components/ui/list_card';
 import { SectionHeader } from '@/components/ui/section_header';
+import { StatusTrack } from '@/components/ui/status_track';
 import { Text } from '@/components/ui/text';
 import { resolveOneLineTextProps, scaledTextStyle } from '@/components/ui/text_scale.geometry';
+import { Strings } from '@/constants/strings';
 import { Colors, FontFamily, Size, Spacing, Type, lineHeightFor } from '@/constants/theme';
 import type {
   EmptyMonthPreviewRowVM,
@@ -25,7 +29,19 @@ import {
 const EMPTY_MONTH_PREVIEW_DIM_OPACITY = 0.6;
 const EMPTY_MONTH_PREVIEW_BODY_GAP = ms(6);
 
-export function EmptyMonthPreview({ preview }: { preview: EmptyMonthPreviewVM }) {
+export function EmptyMonthPreview({
+  preview,
+  copyBusy,
+  copyFailed,
+  onUseThese,
+  onStartEmpty,
+}: {
+  preview: EmptyMonthPreviewVM;
+  copyBusy: boolean;
+  copyFailed: boolean;
+  onUseThese: () => void;
+  onStartEmpty: () => void;
+}) {
   const { fontScale } = useWindowDimensions();
   const nameLine = resolveOneLineTextProps(
     scaledTextStyle(BUDGET_COPY_PREVIEW_ROW_TITLE_FONT_SIZE, fontScale),
@@ -56,6 +72,31 @@ export function EmptyMonthPreview({ preview }: { preview: EmptyMonthPreviewVM })
           </View>
         ) : null}
       </ListCard>
+      <View style={styles.actions}>
+        <View style={styles.stretch}>
+          <Button
+            variant="primary"
+            flat
+            label={preview.useTheseLabel}
+            accessibilityLabel={preview.useTheseLabel}
+            isLoading={copyBusy}
+            isDisabled={copyBusy}
+            onPress={onUseThese}
+            testID="empty-month-use-these"
+          />
+        </View>
+        <EmptyStateLink
+          label={Strings.budgetEmptyMonthStartEmpty}
+          onPress={onStartEmpty}
+          isDisabled={copyBusy}
+          testID="empty-month-start-empty"
+        />
+        {copyFailed ? (
+          <View style={[styles.stretch, styles.status]}>
+            <StatusTrack testID="empty-month-copy-status" message={Strings.budgetCopyError} />
+          </View>
+        ) : null}
+      </View>
     </View>
   );
 }
@@ -131,6 +172,17 @@ const styles = StyleSheet.create({
   },
   amount: {
     flexShrink: 0,
+  },
+  actions: {
+    alignItems: 'center',
+    paddingTop: Spacing.md,
+    paddingHorizontal: Spacing.md,
+  },
+  stretch: {
+    alignSelf: 'stretch',
+  },
+  status: {
+    marginTop: Spacing.md,
   },
   overflow: {
     flex: 1,

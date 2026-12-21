@@ -14,7 +14,6 @@ import {
   buildBudgetCopyRows,
   buildCategoryBudgetRows,
   resolveBudgetPresentation,
-  resolveMonthLifecycle,
 } from '@/modules/budget/screens/budget/budget.helpers';
 import {
   buildBudgetRuleLens,
@@ -26,15 +25,8 @@ import type { NamedBudgetVM } from '@/modules/budget/screens/budget/budget_categ
 import { buildBudgetCategoriesSummary } from '@/modules/budget/screens/budget/budget_categories_summary.helpers';
 import { useIncomeSheetState } from '@/modules/budget/screens/budget/components/income_sheet.state';
 import { buildEmptyMonthPreview } from '@/modules/budget/screens/budget/empty_month_preview.helpers';
-import {
-  buildBudgetSectionHeader,
-  buildBudgetStateChips,
-  filterBudgetRows,
-  isBudgetFilterOn,
-  pruneBudgetStateChip,
-  toggleBudgetStateChip,
-} from '@/modules/budget/screens/budget/filter/filter.helpers';
-import { useBudgetFilterStore } from '@/modules/budget/screens/budget/filter/filter.store';
+import { useEmptyMonthPreview } from '@/modules/budget/screens/budget/empty_month_preview.hook';
+import { useBudgetFilter } from '@/modules/budget/screens/budget/filter/filter.hook';
 import { buildSpendingPlanRows } from '@/modules/budget/screens/budget/spending_plans.helpers';
 import { computeSpendingPlansSummary } from '@/modules/budget/screens/budget/spending_plans_summary.helpers';
 import { openBudgetTabAddPlan, useBudgetState } from '@/modules/budget/store/budget.state';
@@ -49,7 +41,6 @@ import {
 import { useCategoryStore } from '@/modules/categories/store/category.store';
 import { formatMonthYear, toLocalDateString } from '@/utils/format_date';
 import { runAfterInteractions } from '@/utils/run_after_interactions';
-import { useDebouncedSearch } from '@/utils/use_debounced_value.hook';
 import { useLocalToday } from '@/utils/use_local_today.hook';
 
 const EMPTY_BUDGET_ROWS: Budget[] = [];
@@ -229,6 +220,8 @@ export function useBudget() {
       }),
     [activeBudgetRows, categories, hasBudgets, selectedMonth],
   );
+  const emptyMonth = useEmptyMonthPreview({ preview: emptyMonthPreview, selectedMonth });
+  useFocusEffect(useCallback(() => () => useBudgetState.getState().clearStartEmpty(), []));
   const hasConfiguredIncome = hasBudgetRuleIncome(activeExpectedIncome);
 
   const categoriesSummary = useMemo(
@@ -243,44 +236,20 @@ export function useBudget() {
     [activeExpectedIncome, categoryLedger.unbudgetedSpend, rows, selectedMonth, today],
   );
 
-  const { stateChip, searchQuery } = useBudgetFilterStore(
-    useShallow((s) => ({ stateChip: s.stateChip, searchQuery: s.searchQuery })),
-  );
-  const debouncedSearch = useDebouncedSearch(searchQuery, 300);
-  const lifecycle = resolveMonthLifecycle(selectedMonth, today.slice(0, 7));
-  const effectiveChip = pruneBudgetStateChip(stateChip, lifecycle);
-  useEffect(() => {
-    // Prunes the store's current chip, never this render's, so a press that landed first survives.
-    const { stateChip: current, setStateChip } = useBudgetFilterStore.getState();
-    const pruned = pruneBudgetStateChip(current, lifecycle);
-    if (pruned !== current) setStateChip(pruned);
-  }, [lifecycle, stateChip]);
-  const stateChips = useMemo(
-    () => buildBudgetStateChips(lifecycle, effectiveChip),
-    [effectiveChip, lifecycle],
-  );
-  const shownRows = useMemo(
-    () => filterBudgetRows(rows, { stateChip: effectiveChip, searchQuery: debouncedSearch }),
-    [debouncedSearch, effectiveChip, rows],
-  );
-  const sectionHeader = useMemo(
-    () =>
-      buildBudgetSectionHeader({
-        unfilteredTitle: categoriesSummary.categoryCountLabel,
-        totalCount: rows.length,
-        shownRows,
-        filterOn: isBudgetFilterOn({ stateChip: effectiveChip, searchQuery: debouncedSearch }),
-      }),
-    [categoriesSummary.categoryCountLabel, debouncedSearch, effectiveChip, rows.length, shownRows],
-  );
-  const toggleStateChip = useCallback(
-    (id: string | undefined) => {
-      const { stateChip: current, setStateChip } = useBudgetFilterStore.getState();
-      setStateChip(toggleBudgetStateChip(current, id, lifecycle));
-    },
-    [lifecycle],
-  );
-  const { setSearchQuery, resetFilters } = useBudgetFilterStore.getState();
+  const {
+    stateChips,
+    searchQuery,
+    shownRows,
+    sectionHeader,
+    toggleStateChip,
+    setSearchQuery,
+    resetFilters,
+  } = useBudgetFilter({
+    rows,
+    selectedMonth,
+    today,
+    unfilteredTitle: categoriesSummary.categoryCountLabel,
+  });
 
   const spendingPlanRows = useMemo(
     () =>
@@ -592,7 +561,9 @@ export function useBudget() {
       spendingPlansSummary,
       month: selectedMonth,
       hasBudgets,
-      emptyMonthPreview,
+      emptyMonthPreview: emptyMonth.preview,
+      previewCopyBusy: emptyMonth.copyBusy,
+      previewCopyFailed: emptyMonth.copyFailed,
       hasSpendingPlans: spendingPlanRows.length > 0,
       budgetableCategories,
       budgetSheetGroupByCategoryId,
@@ -640,6 +611,8 @@ export function useBudget() {
     setCopySourceMonth,
     retryCopyPreview,
     copySelectedBudgets,
+    copyPreviewBudgets: emptyMonth.copyPreviewBudgets,
+    startEmpty: emptyMonth.startEmpty,
     removeSpendingPlanForMonth,
     setSpendingPlan,
     removeSpendingPlan,

@@ -166,3 +166,94 @@ describe('useBudgetState empty-month preview slot (MA-300)', () => {
     expect(useBudgetState.getState().emptyMonthPreviewShown).toBe(false);
   });
 });
+
+describe('useBudgetState Start empty and the preview copy (MA-349)', () => {
+  it('keeps one Start empty entry per month until it is cleared, across a month change', () => {
+    const state = () => useBudgetState.getState();
+    state().startEmpty('2026-12');
+    state().startEmpty('2026-12');
+    expect(state().startEmptyMonths).toEqual(['2026-12']);
+
+    state().startEmpty('2027-01');
+    expect(state().startEmptyMonths).toEqual(['2026-12', '2027-01']);
+
+    state().setSelectedMonth('2027-02');
+    expect(state().startEmptyMonths).toEqual(['2026-12', '2027-01']);
+
+    state().clearStartEmpty();
+    expect(state().startEmptyMonths).toEqual([]);
+  });
+
+  it('keeps Start empty across a lens switch to Plans, 50/30/20 and back', () => {
+    const state = () => useBudgetState.getState();
+    state().startEmpty('2026-12');
+
+    state().setLensTab('plans');
+    state().setLensTab('fiftythirty');
+    state().setLensTab('categories');
+
+    expect(state().startEmptyMonths).toEqual(['2026-12']);
+  });
+
+  it("clears the copy failure on Start empty for the failed month, and keeps it for another month's", () => {
+    const state = () => useBudgetState.getState();
+    state().finishPreviewCopy('2026-12');
+    state().startEmpty('2026-12');
+    expect(state().previewCopyFailedMonth).toBeUndefined();
+
+    state().finishPreviewCopy('2026-12');
+    state().startEmpty('2027-01');
+    expect(state().previewCopyFailedMonth).toBe('2026-12');
+  });
+
+  it('records the preview copy failure against its month, and a second tap or a month change clears it', () => {
+    const state = () => useBudgetState.getState();
+    state().startPreviewCopy();
+    expect(state().previewCopyBusy).toBe(true);
+    state().finishPreviewCopy('2026-12');
+    expect(state().previewCopyBusy).toBe(false);
+    expect(state().previewCopyFailedMonth).toBe('2026-12');
+
+    state().startPreviewCopy();
+    expect(state().previewCopyBusy).toBe(true);
+    expect(state().previewCopyFailedMonth).toBeUndefined();
+
+    state().finishPreviewCopy('2026-12');
+    state().setSelectedMonth('2027-01');
+    expect(state().previewCopyFailedMonth).toBeUndefined();
+
+    state().finishPreviewCopy('2027-01');
+    state().resetSelectedMonthToCurrent();
+    expect(state().previewCopyFailedMonth).toBeUndefined();
+  });
+
+  it("keeps the preview copy's busy and failure apart from the copy sheet's", () => {
+    const state = () => useBudgetState.getState();
+    state().startPreviewCopy();
+    state().openCopy();
+    expect(state().previewCopyBusy).toBe(true);
+    expect(state().copyBusy).toBe(false);
+    expect(state().copyError).toBe(false);
+
+    state().finishPreviewCopy('2026-12');
+    state().closeCopy();
+    state().resetCopy();
+    expect(state().previewCopyFailedMonth).toBe('2026-12');
+    state().openCopy();
+    expect(state().previewCopyFailedMonth).toBe('2026-12');
+    expect(state().copyError).toBe(false);
+
+    state().setCopyBusy(true);
+    state().setCopyError(true);
+    expect(state().previewCopyBusy).toBe(false);
+    expect(state().previewCopyFailedMonth).toBe('2026-12');
+  });
+
+  it('starts with no Start empty month and no preview copy running or failed', () => {
+    const s = useBudgetState.getState();
+
+    expect(s.startEmptyMonths).toEqual([]);
+    expect(s.previewCopyBusy).toBe(false);
+    expect(s.previewCopyFailedMonth).toBeUndefined();
+  });
+});

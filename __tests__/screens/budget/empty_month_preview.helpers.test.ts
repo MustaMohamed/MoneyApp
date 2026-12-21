@@ -199,3 +199,39 @@ describe('buildEmptyMonthPreview: glyph contrast', () => {
     },
   );
 });
+
+describe('buildEmptyMonthPreview: what Use these copies (MA-349)', () => {
+  it('carries every budget id of the month before, the two past the six rows included', () => {
+    const result = preview(A2_BUDGETS);
+
+    expect(result?.rows.map((row) => row.id)).not.toContain('b-home');
+    expect(result?.budgetIds).toHaveLength(A2_BUDGETS.length);
+    expect([...(result?.budgetIds ?? [])].sort()).toEqual(A2_BUDGETS.map((b) => b.id).sort());
+    expect(result?.budgetIds).toEqual(expect.arrayContaining(['b-home', 'b-subscriptions']));
+  });
+
+  it('copies from the month before, December of the year before for a January', () => {
+    expect(preview(A2_BUDGETS)?.sourceMonth).toBe(BEFORE);
+
+    const january = preview(
+      [budget('b-dec', 'groceries', 'Groceries', 6000, '2026-12')],
+      A2_CATEGORIES,
+      '2027-01',
+    );
+    expect(january?.sourceMonth).toBe('2026-12');
+    expect(january?.budgetIds).toEqual(['b-dec']);
+  });
+
+  it('labels the primary action with the selected month', () => {
+    expect(preview(A2_BUDGETS)?.useTheseLabel).toBe(
+      Strings.budgetEmptyMonthUseThese(fullMonthName(SELECTED)),
+    );
+    expect(
+      preview(
+        [budget('b-dec', 'groceries', 'Groceries', 6000, '2026-12')],
+        A2_CATEGORIES,
+        '2027-01',
+      )?.useTheseLabel,
+    ).toBe(Strings.budgetEmptyMonthUseThese(fullMonthName('2027-01')));
+  });
+});

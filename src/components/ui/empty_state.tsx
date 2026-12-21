@@ -198,11 +198,46 @@ export function resolveEmptyStatePlacement(
   return override ?? variantPlacement;
 }
 
+interface EmptyStateLinkProps {
+  label: string;
+  onPress?: () => void;
+  isDisabled?: boolean;
+  testID?: string;
+}
+
+export function EmptyStateLink({
+  label,
+  onPress,
+  isDisabled = false,
+  testID,
+}: EmptyStateLinkProps) {
+  const { fontScale } = useWindowDimensions();
+  const clearText = scaledTextStyle(Type.body, fontScale);
+  const clearLine = resolveOneLineTextProps(clearText);
+  return (
+    <Pressable
+      onPress={onPress}
+      disabled={isDisabled}
+      hitSlop={resolveEmptyStateLinkHitSlop(clearText.lineHeight)}
+      style={styles.clearWrapper}
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      accessibilityState={{ disabled: isDisabled }}
+      testID={testID}
+    >
+      <Text
+        {...clearLine}
+        style={[styles.clearLabel, isDisabled && styles.clearLabelDisabled, clearLine.style]}
+      >
+        {label}
+      </Text>
+    </Pressable>
+  );
+}
+
 export function EmptyState(props: EmptyStateProps) {
   const { fontScale } = useWindowDimensions();
   const bottomReserve = resolveStateScreenBottomReserve(fontScale);
-  const clearText = scaledTextStyle(Type.body, fontScale);
-  const clearLine = resolveOneLineTextProps(clearText);
   const { onAction, clearsFab } = props;
   const frame =
     props.variant === 'transactionsMonth' || props.variant === 'commitmentsMonth'
@@ -247,17 +282,7 @@ export function EmptyState(props: EmptyStateProps) {
       )}
 
       {copy.clearLabel !== undefined && (
-        <Pressable
-          onPress={onAction}
-          hitSlop={resolveEmptyStateLinkHitSlop(clearText.lineHeight)}
-          style={styles.clearWrapper}
-          accessibilityRole="button"
-          accessibilityLabel={copy.clearLabel}
-        >
-          <Text {...clearLine} style={[styles.clearLabel, clearLine.style]}>
-            {copy.clearLabel}
-          </Text>
-        </Pressable>
+        <EmptyStateLink label={copy.clearLabel} onPress={onAction} />
       )}
     </View>
   );
@@ -291,5 +316,8 @@ const styles = StyleSheet.create({
   clearLabel: {
     fontFamily: FontFamily.interMedium,
     color: Colors.dark.gold,
+  },
+  clearLabelDisabled: {
+    color: Colors.dark.text3,
   },
 });

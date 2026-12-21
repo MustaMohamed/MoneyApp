@@ -28,6 +28,9 @@ export interface EmptyMonthPreviewVM {
   count: number;
   rows: EmptyMonthPreviewRowVM[];
   overflowLabel: string | undefined;
+  useTheseLabel: string;
+  sourceMonth: string;
+  budgetIds: string[];
 }
 
 export function buildEmptyMonthPreview({
@@ -70,5 +73,8 @@ export function buildEmptyMonthPreview({
     rows: shown.map((row) => ({ id: row.id, name: row.name, ...resolveBudgetCopyRowFace(row) })),
     overflowLabel:
       rest.length > 0 ? Strings.budgetEmptyMonthMore(rest.map((row) => row.name)) : undefined,
+    useTheseLabel: Strings.budgetEmptyMonthUseThese(fullMonthName(selectedMonth)),
+    sourceMonth: previousMonth,
+    budgetIds: sourceRows.map((row) => row.id),
   };
 }

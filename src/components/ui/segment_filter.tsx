@@ -1,4 +1,4 @@
-import { useWindowDimensions } from 'react-native';
+import { useWindowDimensions, View } from 'react-native';
 
 import { resolveSegmentFilterWidth } from './segment_filter.geometry';
 import { type SegmentFilterProps, useSegmentFilter } from './segment_filter.hook';
@@ -6,9 +6,14 @@ import { SegmentedTabs } from './tabs';
 
 export function SegmentFilter<T extends string>(props: SegmentFilterProps<T>) {
   const segmentFilter = useSegmentFilter(props);
-  const segmentWidth = resolveSegmentFilterWidth(useWindowDimensions().fontScale);
+  const segmentWidth = resolveSegmentFilterWidth(
+    useWindowDimensions().fontScale,
+    props.filters.length,
+    segmentFilter.trackWidth,
+    props.fill,
+  );
 
-  return (
+  const tabs = (
     <SegmentedTabs
       segments={segmentFilter.segments}
       value={props.selectedFilter}
@@ -28,6 +33,11 @@ export function SegmentFilter<T extends string>(props: SegmentFilterProps<T>) {
       triggerHitSlop={props.triggerHitSlop}
       accessibilityLabel={props.accessibilityLabel}
     />
+  );
+  return (
+    <View style={{ alignSelf: 'stretch' }} onLayout={segmentFilter.onTrackLayout}>
+      {tabs}
+    </View>
   );
 }
 

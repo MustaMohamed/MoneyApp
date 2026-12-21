@@ -104,6 +104,10 @@ function setupStores(
     setSpendingPlan: jest.fn().mockResolvedValue(undefined),
   }));
   attachMockSelectorStore(useBudgetState as jest.Mock, () => ({
+    startEmptyMonths: [],
+    previewCopyBusy: false,
+    previewCopyFailedMonth: undefined,
+    setEmptyMonthPreviewShown: jest.fn(),
     selectedMonth: '2026-07',
     copySourceMonth: '2026-06',
     lensTab: 'plans',

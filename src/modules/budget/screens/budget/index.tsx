@@ -73,6 +73,8 @@ export default function BudgetScreen() {
     setCopySourceMonth,
     retryCopyPreview,
     copySelectedBudgets,
+    copyPreviewBudgets,
+    startEmpty,
     removeSpendingPlanForMonth,
     openPlanDetails,
     openIncomeSheet,
@@ -171,6 +173,7 @@ export default function BudgetScreen() {
           onSelectedFilterChange={setLensTab}
           filters={BUDGET_LENS_FILTERS}
           accessibilityLabel={Strings.budgetLensAccessibility}
+          fill
         />
       )}
 
@@ -259,7 +262,15 @@ export default function BudgetScreen() {
               <EmptyState variant="filtered" placement="inline" onAction={resetFilters} />
             )
           ) : state.emptyMonthPreview !== undefined ? (
-            <EmptyMonthPreview preview={state.emptyMonthPreview} />
+            <EmptyMonthPreview
+              preview={state.emptyMonthPreview}
+              copyBusy={state.previewCopyBusy}
+              copyFailed={state.previewCopyFailed}
+              onUseThese={() => {
+                void copyPreviewBudgets();
+              }}
+              onStartEmpty={startEmpty}
+            />
           ) : (
             <View className="min-h-80">
               <EmptyState variant="budget" onAction={openAdd} />
