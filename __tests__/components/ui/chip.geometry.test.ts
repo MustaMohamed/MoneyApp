@@ -4,7 +4,10 @@ import { createElement } from 'react';
 import { HERO_PILL_HEIGHT, SelectablePill } from '@/components/ui/chip';
 import {
   CHIP_MD_PADDING_BLOCK,
+  SELECTABLE_PILL_ADORNED_PADDING_BLOCK,
+  SELECTABLE_PILL_PADDING_BLOCK,
   resolveHeroPillGeometry,
+  resolveSelectablePillHeight,
   resolveSuccessChipGeometry,
 } from '@/components/ui/chip.geometry';
 import { scaledTextStyle } from '@/components/ui/text_scale.geometry';
@@ -51,6 +54,24 @@ describe('resolveHeroPillGeometry', () => {
 
     expect(resolveHeroPillGeometry(2, lineBox + 1).height).toBe(lineBox + 1);
     expect(resolveHeroPillGeometry(2, lineBox - 1).height).toBe(lineBox);
+  });
+});
+
+describe('resolveSelectablePillHeight', () => {
+  it.each([1, 2])(
+    'MA-360: at font scale %p an adorned pill is 4 dp taller than a bare one',
+    (fontScale) => {
+      const adorned = resolveSelectablePillHeight(fontScale, SELECTABLE_PILL_ADORNED_PADDING_BLOCK);
+      const bare = resolveSelectablePillHeight(fontScale, SELECTABLE_PILL_PADDING_BLOCK);
+
+      expect(adorned - bare).toBeCloseTo(4, 5);
+    },
+  );
+
+  it('MA-360: the pill grows with the font scale', () => {
+    expect(resolveSelectablePillHeight(2, SELECTABLE_PILL_PADDING_BLOCK)).toBeGreaterThan(
+      resolveSelectablePillHeight(1, SELECTABLE_PILL_PADDING_BLOCK),
+    );
   });
 });
 
