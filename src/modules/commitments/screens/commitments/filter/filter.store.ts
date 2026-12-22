@@ -5,6 +5,7 @@ import {
   type AmountRangeBounds,
   parseAmountInput,
 } from '@/modules/transactions/utils/amount_range_filter';
+import { toggleValue } from '@/modules/transactions/utils/filter_selection';
 import { createMoneyAppSelectors } from '@/utils/zustand_selectors';
 
 export interface CommitmentAdvancedFilters extends AmountRangeBounds {
@@ -53,10 +54,6 @@ const INITIAL_STATE: DraftShape = {
   amountMinText: '',
   amountMaxText: '',
 };
-
-function toggleValue<T>(values: T[], value: T): T[] {
-  return values.includes(value) ? values.filter((item) => item !== value) : [...values, value];
-}
 
 export const useCommitmentFilterStore = createMoneyAppSelectors(
   create<CommitmentFilterStore>((set) => ({

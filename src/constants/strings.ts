@@ -1142,6 +1142,7 @@ export const Strings = {
   filterAllAmountTypes: 'All types',
   filterAllRepeats: 'All',
   filterAllCommitments: 'All commitments',
+  filterAllGroups: 'All groups',
 
   datePresetToday: 'Today',
   datePresetThisWeek: 'This week',
@@ -1553,6 +1554,8 @@ export const Strings = {
   filterAmountRangeInvalid: 'Minimum must be less than or equal to maximum',
   filterAccountAccessibility: (name: string) => `${name}, account filter`,
   filterCategoryAccessibility: (name: string) => `${name}, category filter`,
+  budgetCategoryFilterAccessibility: (name: string) => `${name}, budget category filter`,
+  budgetGroupFilterAccessibility: (label: string) => `${label}, budget group filter`,
   commitmentFilterAccountAccessibility: (name: string) => `${name}, commitment account filter`,
   commitmentFilterCategoryAccessibility: (name: string) => `${name}, commitment category filter`,
   commitmentFilterAmountTypeAccessibility: (label: string) =>

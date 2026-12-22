@@ -3,6 +3,7 @@ import React from 'react';
 
 import { FilterAccordionShell, FilterOptionPillList } from '@/components/ui/filter_accordion';
 import { Strings } from '@/constants/strings';
+import { resolveAccountGlyphColor } from '@/modules/accounts/constants/account_glyph_color';
 import type { Category } from '@/modules/categories/entities/category.entity';
 import { toIconName } from '@/utils/icon_name_guard';
 import { ms } from '@/utils/responsive';
@@ -37,7 +38,7 @@ export function FilterCategoryAccordion({
       <MaterialCommunityIcons
         name={toIconName(category.icon, 'tag')}
         size={ms(13)}
-        color={category.color}
+        color={resolveAccountGlyphColor(category.color)}
       />
     ),
   }));

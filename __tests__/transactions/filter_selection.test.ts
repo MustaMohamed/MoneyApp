@@ -6,6 +6,7 @@ import {
   hasAmountFilter,
   sameStringSet,
   selectedNames,
+  toggleValue,
 } from '@/modules/transactions/utils/filter_selection';
 
 describe('formatSelectionSummary', () => {
@@ -76,5 +77,27 @@ describe('selectedNames', () => {
 
   it('drops an id the map does not hold', () => {
     expect(selectedNames(['a', 'missing', 'b'], source)).toEqual(['Alpha', 'Beta']);
+  });
+});
+
+describe('toggleValue (MA-353)', () => {
+  it('appends an absent value to a new array', () => {
+    const values = ['a', 'b'];
+
+    const next = toggleValue(values, 'c');
+
+    expect(next).toEqual(['a', 'b', 'c']);
+    expect(next).not.toBe(values);
+    expect(values).toEqual(['a', 'b']);
+  });
+
+  it('drops a present value from a new array', () => {
+    const values = ['a', 'b', 'c'];
+
+    const next = toggleValue(values, 'b');
+
+    expect(next).toEqual(['a', 'c']);
+    expect(next).not.toBe(values);
+    expect(values).toEqual(['a', 'b', 'c']);
   });
 });

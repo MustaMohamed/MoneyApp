@@ -4,7 +4,11 @@ import { BudgetGroup, CategoryType } from '@/constants/enums';
 import { Strings } from '@/constants/strings';
 import type { Budget } from '@/modules/budget/entities/budget.entity';
 import { useIncomeSheetState } from '@/modules/budget/screens/budget/components/income_sheet.state';
-import { useBudgetFilterStore } from '@/modules/budget/screens/budget/filter/filter.store';
+import {
+  BUDGET_NOT_GROUPED,
+  type BudgetGroupFilter,
+  useBudgetFilterStore,
+} from '@/modules/budget/screens/budget/filter/filter.store';
 import {
   BUDGET_TAB_SHEET_OWNER,
   useSetBudgetSheetState,
@@ -732,5 +736,110 @@ describe('useBudget state chips and search (MA-302)', () => {
     expect(result.current.state.stateChips[0]?.selected).toBe(true);
     expect(result.current.state.searchQuery).toBe('');
     expect(idsOf(result.current.state.shownRows)).toEqual(['food', 'car']);
+  });
+});
+
+describe('useBudget sheet filters (MA-353)', () => {
+  // July holds Food (5,000, spent 1,200: on track) and Car (1,200, spent 1,300: over).
+  const JULY_OPTIONS = {
+    rows: [...budgetRows, budget('budget-car-jul', 'car', 'Fuel', 1200, '2026-07')],
+    spendByMonth: { food: { '2026-07': 1200 }, car: { '2026-07': 1300 } },
+  };
+  const FOOD_ONLY = { categoryIds: ['food'], groups: [] };
+  const idsOf = (rows: { categoryId: string }[]) => rows.map((row) => row.categoryId);
+
+  function applyFood() {
+    const { toggleDraftCategoryId, applyDraft } = useBudgetFilterStore.getState();
+    toggleDraftCategoryId('food');
+    applyDraft();
+  }
+
+  beforeEach(() => {
+    jest.useFakeTimers({ now: new Date('2026-07-14T12:00:00') });
+    setupStores('2026-07', 10000, undefined, undefined, JULY_OPTIONS);
+  });
+
+  afterEach(() => {
+    jest.useRealTimers();
+  });
+
+  it('narrows shownRows by the applied sheet while the hero keeps the whole month', async () => {
+    const { result } = await renderHook(() => useBudget());
+    const wholeMonth = result.current.state.categoriesSummary;
+    expect(wholeMonth.hero).toBeDefined();
+    expect(result.current.state.activeFilterCount).toBe(0);
+
+    await act(applyFood);
+
+    expect(idsOf(result.current.state.shownRows)).toEqual(['food']);
+    expect(result.current.state.activeFilterCount).toBe(1);
+    expect(result.current.state.sectionHeader.title).toBe(
+      Strings.budgetFilteredCategoryCountLabel(1, 2),
+    );
+    expect(result.current.state.categoriesSummary).toEqual(wholeMonth);
+  });
+
+  it.each<[BudgetGroupFilter, string]>([
+    [BudgetGroup.Savings, 'food'],
+    [BUDGET_NOT_GROUPED, 'car'],
+  ])("the group pick %s reads the month's groups, not the category defaults", async (group, id) => {
+    setupStores('2026-07', 10000, { food: BudgetGroup.Savings }, undefined, JULY_OPTIONS);
+    const { toggleDraftGroup, applyDraft } = useBudgetFilterStore.getState();
+    toggleDraftGroup(group);
+    applyDraft();
+
+    const { result } = await renderHook(() => useBudget());
+
+    expect(idsOf(result.current.state.shownRows)).toEqual([id]);
+  });
+
+  it('keeps the applied sheet through a month with no budgets, whose preview stays unfiltered', async () => {
+    const { result, rerender } = await renderHook(() => useBudget());
+    const moveTo = async (month: string) => {
+      setSelectedMonthMock.mockImplementation((next: string) =>
+        setupStores(next, 10000, undefined, undefined, JULY_OPTIONS),
+      );
+      await act(() => result.current.setSelectedMonth(month));
+      await rerender(undefined);
+    };
+    await act(applyFood);
+
+    await moveTo('2026-08');
+    expect(result.current.state.hasBudgets).toBe(false);
+    expect(result.current.state.emptyMonthPreview?.count).toBe(3);
+    expect(useBudgetFilterStore.getState().sheet).toEqual(FOOD_ONLY);
+    expect(result.current.state.activeFilterCount).toBe(1);
+
+    await moveTo('2026-06');
+    expect(idsOf(result.current.state.rows)).toEqual(['food', 'car']);
+    expect(idsOf(result.current.state.shownRows)).toEqual(['food']);
+    expect(useBudgetFilterStore.getState().sheet).toEqual(FOOD_ONLY);
+    expect(result.current.state.activeFilterCount).toBe(1);
+  });
+
+  it('resetFilters clears a sheet and a chip that match no row together', async () => {
+    const { result } = await renderHook(() => useBudget());
+    await act(applyFood);
+    await act(() => result.current.toggleStateChip('over'));
+    expect(result.current.state.shownRows).toEqual([]);
+    expect(result.current.state.activeFilterCount).toBe(1);
+
+    await act(() => result.current.resetFilters());
+
+    expect(result.current.state.activeFilterCount).toBe(0);
+    expect(useBudgetFilterStore.getState().sheet).toEqual({ categoryIds: [], groups: [] });
+    expect(idsOf(result.current.state.shownRows)).toEqual(['food', 'car']);
+  });
+
+  it('keeps the applied sheet when the tab unmounts and mounts again', async () => {
+    const first = await renderHook(() => useBudget());
+    await act(applyFood);
+    await first.unmount();
+
+    const { result } = await renderHook(() => useBudget());
+
+    expect(useBudgetFilterStore.getState().sheet).toEqual(FOOD_ONLY);
+    expect(result.current.state.activeFilterCount).toBe(1);
+    expect(idsOf(result.current.state.shownRows)).toEqual(['food']);
   });
 });

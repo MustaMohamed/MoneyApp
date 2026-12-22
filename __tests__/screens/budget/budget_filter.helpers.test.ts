@@ -1,17 +1,26 @@
-import { CategoryType, Currency } from '@/constants/enums';
+import { BudgetGroup, CategoryType, Currency } from '@/constants/enums';
 import { Strings } from '@/constants/strings';
 import type { Budget } from '@/modules/budget/entities/budget.entity';
 import { buildCategoryBudgetRows } from '@/modules/budget/screens/budget/budget.helpers';
 import type { CategoryBudgetRowVM } from '@/modules/budget/screens/budget/budget_categories.types';
 import { buildBudgetCategoriesSummary } from '@/modules/budget/screens/budget/budget_categories_summary.helpers';
 import {
+  budgetSheetFiltersEqual,
   buildBudgetSectionHeader,
   buildBudgetStateChips,
+  countBudgetSheetFilters,
   filterBudgetRows,
+  formatBudgetGroupSummary,
   isBudgetFilterOn,
+  listBudgetFilterCategories,
   pruneBudgetStateChip,
   toggleBudgetStateChip,
 } from '@/modules/budget/screens/budget/filter/filter.helpers';
+import {
+  BUDGET_NOT_GROUPED,
+  type BudgetGroupFilter,
+  type BudgetSheetFilters,
+} from '@/modules/budget/screens/budget/filter/filter.store';
 import type { Category } from '@/modules/categories/entities/category.entity';
 import { formatDisplayAmountParts } from '@/utils/format_amount';
 
@@ -19,6 +28,7 @@ const NOW = '2026-01-01T00:00:00.000Z';
 const TODAY = '2026-11-14';
 const MONTH = '2026-11';
 const LIMIT = 1000;
+const EMPTY_MATCH = { filters: { categoryIds: [], groups: [] }, groupByCategoryId: {} };
 
 interface Entry {
   id: string;
@@ -82,6 +92,11 @@ function rowsFor(entries: Entry[], month = MONTH, today = TODAY): CategoryBudget
 const ROWS = rowsFor(WORKED);
 const idsOf = (rows: readonly CategoryBudgetRowVM[]) => rows.map((row) => row.categoryId);
 const ALL_IDS = WORKED.map((entry) => entry.id);
+const sheetOf = (picks: Partial<BudgetSheetFilters>): BudgetSheetFilters => ({
+  categoryIds: [],
+  groups: [],
+  ...picks,
+});
 
 describe('buildBudgetStateChips (MA-302)', () => {
   const OPEN_LABELS = [
@@ -149,7 +164,7 @@ describe('filterBudgetRows (MA-302)', () => {
     ['on-track', ['food']],
     ['withinLimit', ['food', 'transport', 'health']],
   ] as const)('the %s chip keeps exactly its rows, in input order', (stateChip, ids) => {
-    expect(idsOf(filterBudgetRows(ROWS, { stateChip, searchQuery: '' }))).toEqual(ids);
+    expect(idsOf(filterBudgetRows(ROWS, { stateChip, searchQuery: '' }, EMPTY_MATCH))).toEqual(ids);
   });
 
   it.each([
@@ -160,7 +175,9 @@ describe('filterBudgetRows (MA-302)', () => {
   ] as const)(
     'a search %j matches a category or budget name, ignoring case and outer spaces',
     (searchQuery, ids) => {
-      expect(idsOf(filterBudgetRows(ROWS, { stateChip: undefined, searchQuery }))).toEqual(ids);
+      expect(
+        idsOf(filterBudgetRows(ROWS, { stateChip: undefined, searchQuery }, EMPTY_MATCH)),
+      ).toEqual(ids);
     },
   );
 
@@ -170,7 +187,7 @@ describe('filterBudgetRows (MA-302)', () => {
     ['over', 'gear', []],
     ['withinLimit', 'out', []],
   ] as const)('the %s chip with search %j keeps only rows matching both', (stateChip, q, ids) => {
-    expect(idsOf(filterBudgetRows(ROWS, { stateChip, searchQuery: q }))).toEqual(ids);
+    expect(idsOf(filterBudgetRows(ROWS, { stateChip, searchQuery: q }, EMPTY_MATCH))).toEqual(ids);
   });
 });
 
@@ -284,5 +301,139 @@ describe('buildBudgetSectionHeader (MA-302)', () => {
     expect(Strings.budgetFilteredCategoryCountLabel(1, 1)).not.toBe(
       Strings.budgetFilteredCategoryCountLabel(1, 2),
     );
+  });
+});
+
+describe("filterBudgetRows with the sheet's filters (MA-353)", () => {
+  // Leisure has no group for the month.
+  const GROUPS = {
+    food: BudgetGroup.Need,
+    transport: BudgetGroup.Want,
+    health: BudgetGroup.Savings,
+  };
+  const NO_CHIP_OR_SEARCH = { stateChip: undefined, searchQuery: '' };
+  const matchOf = (picks: Partial<BudgetSheetFilters>) => ({
+    filters: sheetOf(picks),
+    groupByCategoryId: GROUPS,
+  });
+
+  it.each<[string, Partial<BudgetSheetFilters>, string[]]>([
+    ['two picked categories', { categoryIds: ['leisure', 'food'] }, ['food', 'leisure']],
+    ['the Savings group', { groups: [BudgetGroup.Savings] }, ['health']],
+    [
+      'the Need group or no group',
+      { groups: [BudgetGroup.Need, BUDGET_NOT_GROUPED] },
+      ['food', 'leisure'],
+    ],
+    [
+      'both a picked category and a picked group',
+      { categoryIds: ['food', 'transport'], groups: [BudgetGroup.Want] },
+      ['transport'],
+    ],
+    ['a picked category the month lacks', { categoryIds: ['gone'] }, []],
+  ])('keeps only the rows matching %s, in input order', (_picked, picks, ids) => {
+    expect(idsOf(filterBudgetRows(ROWS, NO_CHIP_OR_SEARCH, matchOf(picks)))).toEqual(ids);
+  });
+
+  it('keeps only the rows matching the sheet, the chip and the search together', () => {
+    const match = matchOf({ groups: [BudgetGroup.Need, BudgetGroup.Savings, BUDGET_NOT_GROUPED] });
+    const shown = (stateChip: 'withinLimit' | undefined, searchQuery: string) =>
+      idsOf(filterBudgetRows(ROWS, { stateChip, searchQuery }, match));
+
+    expect(shown('withinLimit', '')).toEqual(['food', 'health']);
+    expect(shown(undefined, 'u')).toEqual(['health', 'leisure']);
+    expect(shown('withinLimit', 'u')).toEqual(['health']);
+  });
+
+  it('narrows by a given sheet and keeps every row with the sheet empty', () => {
+    const picked = matchOf({ categoryIds: ['food'] });
+
+    expect(idsOf(filterBudgetRows(ROWS, NO_CHIP_OR_SEARCH, picked))).toEqual(['food']);
+    expect(filterBudgetRows(ROWS, NO_CHIP_OR_SEARCH, matchOf({}))).toEqual(ROWS);
+  });
+});
+
+describe('countBudgetSheetFilters (MA-353)', () => {
+  it.each<[Partial<BudgetSheetFilters>, number]>([
+    [{}, 0],
+    [{ categoryIds: ['food', 'car'] }, 1],
+    [{ groups: [BudgetGroup.Need] }, 1],
+    [{ categoryIds: ['food'], groups: [BudgetGroup.Need, BudgetGroup.Want] }, 2],
+  ])('counts the sections holding a pick in %j as %i', (picks, count) => {
+    expect(countBudgetSheetFilters(sheetOf(picks))).toBe(count);
+  });
+});
+
+describe('budgetSheetFiltersEqual (MA-353)', () => {
+  const base = sheetOf({
+    categoryIds: ['food', 'car'],
+    groups: [BudgetGroup.Need, BudgetGroup.Want],
+  });
+
+  it('ignores the order of the picks in both sections', () => {
+    const reordered = sheetOf({
+      categoryIds: ['car', 'food'],
+      groups: [BudgetGroup.Want, BudgetGroup.Need],
+    });
+    expect(budgetSheetFiltersEqual(base, reordered)).toBe(true);
+  });
+
+  it.each<[string, Partial<BudgetSheetFilters>]>([
+    ['category', { categoryIds: ['food', 'health'] }],
+    ['group', { groups: [BudgetGroup.Need] }],
+  ])('reads one different %s pick as different', (_section, picks) => {
+    expect(budgetSheetFiltersEqual(base, { ...base, ...picks })).toBe(false);
+  });
+});
+
+describe('formatBudgetGroupSummary (MA-353)', () => {
+  const NEED = Strings.budget5030GroupNeed;
+  const WANT = Strings.budget5030GroupWant;
+
+  it('reads no picks as the all-groups label', () => {
+    expect(formatBudgetGroupSummary([])).toBe(Strings.filterAllGroups);
+  });
+
+  it.each<[BudgetGroupFilter, string]>([
+    [BudgetGroup.Need, NEED],
+    [BudgetGroup.Want, WANT],
+    [BudgetGroup.Savings, Strings.budget5030GroupSavings],
+    [BUDGET_NOT_GROUPED, Strings.budget5030NotGroupedMetric],
+  ])('reads the one pick %s as its option label', (group, label) => {
+    expect(formatBudgetGroupSummary([group])).toBe(label);
+  });
+
+  it('joins two picks in option order, whatever order they were picked in', () => {
+    expect(formatBudgetGroupSummary([BudgetGroup.Want, BudgetGroup.Need])).toBe(`${NEED}, ${WANT}`);
+  });
+
+  it('shows the first two of three picks in option order and counts the third', () => {
+    expect(formatBudgetGroupSummary([BUDGET_NOT_GROUPED, BudgetGroup.Want, BudgetGroup.Need])).toBe(
+      `${NEED}, ${WANT} +1`,
+    );
+  });
+});
+
+describe('listBudgetFilterCategories (MA-353)', () => {
+  const CATEGORIES = [
+    category('food', 'Food & Dining'),
+    category('gifts', 'Gifts'),
+    category('transport', 'Transport'),
+    category('leisure', 'Leisure'),
+  ];
+  const MONTH_ROWS = ROWS.filter((row) => ['leisure', 'food'].includes(row.categoryId));
+  const listed = (heldIds: string[]) =>
+    listBudgetFilterCategories(CATEGORIES, MONTH_ROWS, heldIds).map((item) => item.id);
+
+  it("lists the month's budgeted categories in category order", () => {
+    expect(listed([])).toEqual(['food', 'leisure']);
+  });
+
+  it("adds a held category the month's rows lack, once and in its place", () => {
+    expect(listed(['transport', 'food', 'transport'])).toEqual(['food', 'transport', 'leisure']);
+  });
+
+  it('leaves out a held category that no longer exists', () => {
+    expect(listed(['deleted'])).toEqual(['food', 'leisure']);
   });
 });

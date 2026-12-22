@@ -34,6 +34,7 @@ import { IncomeSheet } from '@/modules/budget/screens/budget/components/income_s
 import { SetBudgetSheet } from '@/modules/budget/screens/budget/components/set_budget_sheet';
 import { SpendingPlanDeleteConfirmSheet } from '@/modules/budget/screens/budget/components/spending_plan_delete_confirm_sheet';
 import { SpendingPlansLens } from '@/modules/budget/screens/budget/components/spending_plans_lens';
+import { BudgetFilterSheet } from '@/modules/budget/screens/budget/filter';
 import { SpendingPlanSheet } from '@/modules/budget/screens/budget/spending_plan_sheet';
 import type { LensTab } from '@/modules/budget/store/budget.state';
 import { BUDGET_TAB_SHEET_OWNER } from '@/modules/budget/store/set_budget_sheet.state';
@@ -352,6 +353,7 @@ export default function BudgetScreen() {
         }}
       />
       <IncomeSheet />
+      <BudgetFilterSheet rows={state.rows} />
     </Screen>
   );
 }
