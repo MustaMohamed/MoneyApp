@@ -71,6 +71,23 @@ export async function snapshotBudgetMonthCategoryGroups(
   );
 }
 
+/** A month the target already has a group for keeps it. */
+export async function copyMonthGroupsToCategory(
+  db: SQLiteDatabase,
+  fromCategoryId: string,
+  toCategoryId: string,
+): Promise<void> {
+  const now = new Date().toISOString();
+  await db.runAsync(
+    `INSERT OR IGNORE INTO budget_month_category_groups
+       (year_month, category_id, budget_group, created_at, updated_at)
+     SELECT year_month, ?, budget_group, ?, ?
+       FROM budget_month_category_groups
+      WHERE category_id = ?`,
+    [toCategoryId, now, now, fromCategoryId],
+  );
+}
+
 export async function setBudgetMonthCategoryGroup(
   db: SQLiteDatabase,
   yearMonth: string,

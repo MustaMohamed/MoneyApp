@@ -1,25 +1,25 @@
 import { create } from 'zustand';
 
-import type { Category } from '@/modules/categories/store/category.store';
+import type { Category, CategoryUsage } from '@/modules/categories/store/category.store';
 import { createMoneyAppSelectors } from '@/utils/zustand_selectors';
 
 interface CategoriesScreenStoreShape {
   editingCategory: Category | null;
   categoryToDelete: Category | null;
-  linkedCount: number;
+  usage: CategoryUsage | undefined;
 }
 
 type CategoriesScreenStore = CategoriesScreenStoreShape & {
   setEditingCategory: (c: Category | null) => void;
   setCategoryToDelete: (c: Category | null) => void;
-  setLinkedCount: (count: number) => void;
+  setUsage: (usage: CategoryUsage | undefined) => void;
   reset: () => void;
 };
 
 const INITIAL_STATE: CategoriesScreenStoreShape = {
   editingCategory: null,
   categoryToDelete: null,
-  linkedCount: 0,
+  usage: undefined,
 };
 
 export const useCategoriesScreenStore = createMoneyAppSelectors(
@@ -27,7 +27,7 @@ export const useCategoriesScreenStore = createMoneyAppSelectors(
     ...INITIAL_STATE,
     setEditingCategory: (c) => set({ editingCategory: c }),
     setCategoryToDelete: (c) => set({ categoryToDelete: c }),
-    setLinkedCount: (count) => set({ linkedCount: count }),
+    setUsage: (usage) => set({ usage }),
     reset: () => set(INITIAL_STATE),
   })),
 );

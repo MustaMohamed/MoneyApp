@@ -2,6 +2,8 @@ import { useRouter } from 'expo-router';
 import { useCallback, useMemo } from 'react';
 import { useShallow } from 'zustand/react/shallow';
 
+import { useToast } from '@/components/ui/toast';
+import { Strings } from '@/constants/strings';
 import { CategoryReloadError } from '@/modules/categories/repositories/category.errors';
 import type {
   Category,
@@ -10,11 +12,22 @@ import type {
 } from '@/modules/categories/store/category.store';
 import { useCategoryStore } from '@/modules/categories/store/category.store';
 
+import { blocksDelete } from './categories.helpers';
 import { useCategoriesScreenState } from './categories.state';
 import { useCategoriesScreenStore } from './categories.store';
 
+/** A committed write whose list reload failed is done; the screen's load error reports the reload. */
+async function settleCommittedWrite(write: Promise<void>): Promise<void> {
+  try {
+    await write;
+  } catch (error) {
+    if (!(error instanceof CategoryReloadError)) throw error;
+  }
+}
+
 export function useCategories() {
   const router = useRouter();
+  const { toast } = useToast();
   const { categories, hasLoaded, loadError } = useCategoryStore(
     useShallow((s) => ({
       categories: s.categories,
@@ -27,18 +40,18 @@ export function useCategories() {
   const updateCategory = useCategoryStore.getState().updateCategory;
   const deleteCategory = useCategoryStore.getState().deleteCategory;
   const reassignAndDelete = useCategoryStore.getState().reassignAndDelete;
-  const getCategoryTransactionCount = useCategoryStore.getState().getCategoryTransactionCount;
-  const { editingCategory, categoryToDelete, linkedCount } = useCategoriesScreenStore(
+  const getCategoryUsage = useCategoryStore.getState().getCategoryUsage;
+  const { editingCategory, categoryToDelete, usage } = useCategoriesScreenStore(
     useShallow((s) => ({
       editingCategory: s.editingCategory,
       categoryToDelete: s.categoryToDelete,
-      linkedCount: s.linkedCount,
+      usage: s.usage,
     })),
   );
   const setEditingCategory = useCategoriesScreenStore.getState().setEditingCategory;
   const setCategoryToDelete = useCategoriesScreenStore.getState().setCategoryToDelete;
-  const setLinkedCount = useCategoriesScreenStore.getState().setLinkedCount;
-  const { activeTab, showAddSheet, showDeleteConfirm, showReassignSheet, isDeleting } =
+  const setUsage = useCategoriesScreenStore.getState().setUsage;
+  const { activeTab, showAddSheet, showDeleteConfirm, showReassignSheet, isDeleting, deleteError } =
     useCategoriesScreenState(
       useShallow((s) => ({
         activeTab: s.activeTab,
@@ -46,6 +59,7 @@ export function useCategories() {
         showDeleteConfirm: s.showDeleteConfirm,
         showReassignSheet: s.showReassignSheet,
         isDeleting: s.isDeleting,
+        deleteError: s.deleteError,
       })),
     );
   const setActiveTab = useCategoriesScreenState.getState().setActiveTab;
@@ -53,6 +67,7 @@ export function useCategories() {
   const setShowDeleteConfirm = useCategoriesScreenState.getState().setShowDeleteConfirm;
   const setShowReassignSheet = useCategoriesScreenState.getState().setShowReassignSheet;
   const setIsDeleting = useCategoriesScreenState.getState().setIsDeleting;
+  const setDeleteError = useCategoriesScreenState.getState().setDeleteError;
 
   const displayedCategories = useMemo(
     () => categories.filter((c) => c.type === activeTab),
@@ -110,24 +125,18 @@ export function useCategories() {
     setCategoryToDelete(null);
     setShowDeleteConfirm(false);
     setShowReassignSheet(false);
-    setLinkedCount(0);
-  }, [setCategoryToDelete, setLinkedCount, setShowDeleteConfirm, setShowReassignSheet]);
+    setUsage(undefined);
+    setDeleteError(undefined);
+  }, [setCategoryToDelete, setDeleteError, setShowDeleteConfirm, setShowReassignSheet, setUsage]);
 
   const handleSave = useCallback(
     async (data: NewCategoryInput | UpdateCategoryInput) => {
-      try {
-        if (editingCategory) {
-          await updateCategory(editingCategory.id, data);
-        } else {
-          // `addCategory` throws `CategoryNameTakenError` on a name+type collision; the sheet surfaces it.
-          // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- else-branch means editingCategory is null, so data is always NewCategoryInput
-          await addCategory(data as NewCategoryInput);
-        }
-      } catch (error) {
-        // The write committed; its failed reload is the screen's load error, not the sheet's message.
-        if (!(error instanceof CategoryReloadError)) {
-          throw error;
-        }
+      if (editingCategory) {
+        await settleCommittedWrite(updateCategory(editingCategory.id, data));
+      } else {
+        // `addCategory` throws `CategoryNameTakenError` on a name+type collision; the sheet surfaces it.
+        // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- else-branch means editingCategory is null, so data is always NewCategoryInput
+        await settleCommittedWrite(addCategory(data as NewCategoryInput));
       }
       closeSheet();
     },
@@ -139,37 +148,41 @@ export function useCategories() {
     async (category: Category) => {
       setIsDeleting(true);
       try {
-        const count = await getCategoryTransactionCount(category.id);
-        setLinkedCount(count);
-        if (count > 0) {
+        const categoryUsage = await getCategoryUsage(category.id);
+        setUsage(categoryUsage);
+        if (blocksDelete(categoryUsage)) {
           openReassignSheet(category);
         } else {
           openDeleteConfirm(category);
         }
+      } catch {
+        toast.show({ label: Strings.categoriesDeleteError, variant: 'danger' });
       } finally {
         setIsDeleting(false);
       }
     },
-    [
-      getCategoryTransactionCount,
-      openDeleteConfirm,
-      openReassignSheet,
-      setIsDeleting,
-      setLinkedCount,
-    ],
+    [getCategoryUsage, openDeleteConfirm, openReassignSheet, setIsDeleting, setUsage, toast],
   );
 
   const handleDeleteConfirm = useCallback(async () => {
     if (!categoryToDelete) return;
-    await deleteCategory(categoryToDelete.id);
-    closeDeleteFlow();
-  }, [categoryToDelete, closeDeleteFlow, deleteCategory]);
+    setDeleteError(undefined);
+    setIsDeleting(true);
+    try {
+      await settleCommittedWrite(deleteCategory(categoryToDelete.id));
+      closeDeleteFlow();
+    } catch {
+      setDeleteError(Strings.categoriesDeleteError);
+    } finally {
+      setIsDeleting(false);
+    }
+  }, [categoryToDelete, closeDeleteFlow, deleteCategory, setDeleteError, setIsDeleting]);
 
   /** `reassignAndDelete` is atomic and throws on rollback; the caller surfaces the error. */
   const handleReassignConfirm = useCallback(
     async (toId: string) => {
       if (!categoryToDelete) return;
-      await reassignAndDelete(categoryToDelete.id, toId);
+      await settleCommittedWrite(reassignAndDelete(categoryToDelete.id, toId));
       closeDeleteFlow();
     },
     [categoryToDelete, closeDeleteFlow, reassignAndDelete],
@@ -208,8 +221,9 @@ export function useCategories() {
       showDeleteConfirm,
       showReassignSheet,
       reassignOptions,
-      linkedCount,
+      usage,
       isDeleting,
+      deleteError,
     },
     setActiveTab,
     openAddSheet,

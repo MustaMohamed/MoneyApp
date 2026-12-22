@@ -151,6 +151,8 @@ export default function CategoriesScreen() {
       <DeleteConfirmationDialog
         visible={state.showDeleteConfirm}
         categoryName={state.categoryToDelete?.name ?? ''}
+        busy={state.isDeleting}
+        errorMessage={state.deleteError}
         onConfirm={() => {
           void handleDeleteConfirm();
         }}
@@ -160,7 +162,7 @@ export default function CategoriesScreen() {
       <ReassignCategorySheet
         isOpen={state.showReassignSheet}
         categoryName={state.categoryToDelete?.name ?? ''}
-        linkedCount={state.linkedCount}
+        usage={state.usage}
         options={state.reassignOptions}
         onConfirm={handleReassignConfirm}
         onOpenChange={(open) => {

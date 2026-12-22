@@ -30,7 +30,6 @@ const UNREDESIGNED_OLD_VOICE_KEYS = [
   'dashboardLoadRetry',
   'incomeSheetSaveError',
   'categoriesSaveError',
-  'categoriesReassignError',
 ] as const satisfies readonly (keyof typeof Strings)[];
 
 function readsOldVoice(text: string): boolean {

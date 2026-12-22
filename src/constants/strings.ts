@@ -2,6 +2,7 @@ const moreCount = (count: number) => `+${count}`;
 const inProgressMark = '*';
 const pacePointsLabel = (points: number) => (points === 1 ? '1 pt' : `${points} pts`);
 const onPace = 'On pace';
+const countOf = (count: number, noun: string) => `${count} ${noun}${count === 1 ? '' : 's'}`;
 
 export const Strings = {
   loading: 'Loading...',
@@ -983,10 +984,11 @@ export const Strings = {
   categoriesDeleteBody: (name: string) => `Delete "${name}"? This cannot be undone.`,
   categoriesDeleteConfirm: 'Delete',
   categoriesDeleteCancel: 'Cancel',
-  categoriesReassignTitle: (name: string) => `"${name}" has transactions`,
-  categoriesReassignBody: 'Move its transactions to:',
+  categoriesDeleteError: "Couldn't delete this category. Nothing was changed.",
+  categoriesReassignTitle: (name: string) => `"${name}" is in use`,
+  categoriesReassignBody: 'Move to:',
   categoriesReassignConfirm: 'Move & Delete',
-  categoriesReassignError: 'Could not move this category.',
+  categoriesReassignError: "Couldn't move this category. Nothing was changed.",
   categoriesReassignPlanOverlap: (sourcePlan: string, targetPlan: string) =>
     `Cannot merge categories used by overlapping spending plans: ${sourcePlan} and ${targetPlan}.`,
 
@@ -1446,8 +1448,21 @@ export const Strings = {
     `All balances and analytics are shown in ${name} (${code}).`,
 
   // §4 Category additions
-  categoriesReassignSubtitle: (count: number) =>
-    count === 1 ? '1 transaction will be moved' : `${count} transactions will be moved`,
+  categoriesReassignSubtitle: (usage: {
+    transactions: number;
+    commitments: number;
+    budgets: number;
+    plans: number;
+  }) => {
+    const kinds = [
+      usage.transactions > 0 ? countOf(usage.transactions, 'transaction') : '',
+      usage.commitments > 0 ? countOf(usage.commitments, 'commitment') : '',
+      usage.budgets > 0 ? countOf(usage.budgets, 'budget') : '',
+      usage.plans > 0 ? countOf(usage.plans, 'spending plan') : '',
+    ].filter((kind) => kind !== '');
+    const listed = [kinds.slice(0, -1).join(', '), ...kinds.slice(-1)].filter(Boolean);
+    return `${listed.join(' and ')} will be moved`;
+  },
 
   // §4 EmptyState: categories variant
   emptyStateCategoriesHeadline: 'No categories yet',

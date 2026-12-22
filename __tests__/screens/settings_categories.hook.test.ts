@@ -7,6 +7,7 @@ import { useCategoryStore } from '@/modules/categories/store/category.store';
 import { attachMockSelectorStore } from '@/test_helpers/mock_zustand_selectors';
 
 jest.mock('zustand/react/shallow', () => ({ useShallow: (sel: any) => sel }));
+jest.mock('@/components/ui/toast', () => ({ useToast: () => ({ toast: { show: jest.fn() } }) }));
 jest.mock('expo-router', () => ({
   useRouter: () => ({ push: jest.fn(), back: jest.fn() }),
 }));
@@ -35,7 +36,7 @@ function setup() {
   attachMockSelectorStore(useCategoriesScreenStore as unknown as jest.Mock, () => ({
     editingCategory: null,
     categoryToDelete: null,
-    linkedCount: 0,
+    usage: undefined,
     setEditingCategory: jest.fn(),
     setCategoryToDelete: jest.fn(),
     setLinkedCount: jest.fn(),
@@ -49,7 +50,7 @@ function setup() {
     updateCategory: jest.fn().mockResolvedValue(undefined),
     deleteCategory: jest.fn().mockResolvedValue(undefined),
     reassignAndDelete: jest.fn().mockResolvedValue(undefined),
-    getCategoryTransactionCount: jest.fn().mockResolvedValue(0),
+    getCategoryUsage: jest.fn(),
   }));
 }
 
@@ -80,7 +81,7 @@ describe('useCategories', () => {
       updateCategory: jest.fn().mockResolvedValue(undefined),
       deleteCategory: jest.fn().mockResolvedValue(undefined),
       reassignAndDelete: jest.fn().mockResolvedValue(undefined),
-      getCategoryTransactionCount: jest.fn().mockResolvedValue(0),
+      getCategoryUsage: jest.fn(),
     }));
 
     const { result } = await renderHook(() => useCategories());
@@ -98,7 +99,7 @@ describe('useCategories', () => {
       updateCategory: jest.fn().mockResolvedValue(undefined),
       deleteCategory: jest.fn().mockResolvedValue(undefined),
       reassignAndDelete: jest.fn().mockResolvedValue(undefined),
-      getCategoryTransactionCount: jest.fn().mockResolvedValue(0),
+      getCategoryUsage: jest.fn(),
     }));
     const { result } = await renderHook(() => useCategories());
 

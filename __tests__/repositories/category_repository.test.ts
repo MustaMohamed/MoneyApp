@@ -3,6 +3,7 @@ import * as SQLite from 'expo-sqlite';
 
 import { CategoryType } from '@/constants/enums';
 import { MIGRATIONS } from '@/database/migrations';
+import { CategoryPlanOverlapError } from '@/modules/categories/repositories/category.errors';
 import {
   CategoryRepository,
   type NewCategoryInput,
@@ -81,6 +82,8 @@ beforeEach(() => {
   // Seeded (`is_default = 1`) rows stay, so FK targets like `cat_food` remain valid.
   realDb.exec('DELETE FROM transactions');
   realDb.exec('DELETE FROM commitments');
+  realDb.exec('DELETE FROM budgets');
+  realDb.exec('DELETE FROM budget_month_category_groups');
   realDb.exec('DELETE FROM spending_plan_categories');
   realDb.exec('DELETE FROM spending_plans');
   realDb.exec('DELETE FROM categories WHERE is_default = 0');
@@ -222,8 +225,8 @@ describe('CategoryRepository.reassignAndDelete — TC-01 (transaction reassignme
       { categoryId: 'cat_food', allocatedAmount: 200 },
     ]);
 
-    await expect(repo.reassignAndDelete('from-plan-overlap', 'cat_food')).rejects.toThrow(
-      /overlapping spending plans/i,
+    await expect(repo.reassignAndDelete('from-plan-overlap', 'cat_food')).rejects.toBeInstanceOf(
+      CategoryPlanOverlapError,
     );
 
     expect(countCategories('from-plan-overlap')).toBe(1);
@@ -379,6 +382,170 @@ describe('CategoryRepository.reassignAndDelete — TC-02 (commitment cascade)', 
     expect(countCommitments('from-cat-02c')).toBe(0);
     expect(countCommitments('cat_entertainment')).toBe(1);
     expect(countCategories('from-cat-02c')).toBe(0);
+  });
+});
+
+describe('CategoryRepository.reassignAndDelete — budgets (H9)', () => {
+  function insertBudget(id: string, categoryId: string, name: string, month: string): void {
+    realDb
+      .prepare(
+        `INSERT INTO budgets
+         (id, category_id, name, limit_amount, effective_from, created_at, updated_at)
+         VALUES (?, ?, ?, 750.5, ?, ?, ?)`,
+      )
+      .run(id, categoryId, name, month, NOW, NOW);
+  }
+
+  function readAll() {
+    return [
+      'transactions',
+      'commitments',
+      'budgets',
+      'budget_month_category_groups',
+      'spending_plan_categories',
+      'categories',
+    ].map((table) => realDb.prepare(`SELECT * FROM ${table} ORDER BY 1, 2`).all());
+  }
+
+  function insertMonthGroup(categoryId: string, month: string, group: string): void {
+    realDb
+      .prepare(
+        `INSERT INTO budget_month_category_groups
+         (year_month, category_id, budget_group, created_at, updated_at)
+         VALUES (?, ?, ?, ?, ?)`,
+      )
+      .run(month, categoryId, group, NOW, NOW);
+  }
+
+  it('gives the target each month group it lacks and leaves the ones it has', async () => {
+    insertFromCategory('from-groups');
+    insertBudget('bud-april', 'from-groups', 'Trip', '2026-04');
+    insertBudget('bud-may', 'from-groups', 'Trip', '2026-05');
+    insertMonthGroup('from-groups', '2026-04', 'want');
+    insertMonthGroup('from-groups', '2026-05', 'want');
+    insertMonthGroup('cat_food', '2026-05', 'need');
+    insertMonthGroup('cat_transport', '2026-04', 'savings');
+
+    await repo.reassignAndDelete('from-groups', 'cat_food');
+
+    expect(
+      realDb
+        .prepare(
+          `SELECT year_month, category_id, budget_group
+             FROM budget_month_category_groups
+            ORDER BY year_month, category_id`,
+        )
+        .all(),
+    ).toEqual([
+      { year_month: '2026-04', category_id: 'cat_food', budget_group: 'want' },
+      { year_month: '2026-04', category_id: 'cat_transport', budget_group: 'savings' },
+      { year_month: '2026-05', category_id: 'cat_food', budget_group: 'need' },
+    ]);
+  });
+
+  it('moves every budget and changes only category_id and updated_at', async () => {
+    insertFromCategory('from-budgets');
+    insertBudget('bud-may', 'from-budgets', 'Trip', '2026-05');
+    insertBudget('bud-june', 'from-budgets', 'Trip', '2026-06');
+    insertBudget('bud-held-other-name', 'cat_food', 'Lunch', '2026-05');
+    insertBudget('bud-held-other-month', 'cat_food', 'Trip', '2026-07');
+    const before = realDb.prepare('SELECT * FROM budgets ORDER BY id').all() as Array<{
+      id: string;
+      updated_at: string;
+    }>;
+
+    await repo.reassignAndDelete('from-budgets', 'cat_food');
+
+    const after = realDb.prepare('SELECT * FROM budgets ORDER BY id').all() as typeof before;
+    expect(after).toEqual(
+      before.map((row) =>
+        ['bud-may', 'bud-june'].includes(row.id)
+          ? { ...row, category_id: 'cat_food', updated_at: expect.any(String) }
+          : row,
+      ),
+    );
+    expect(after.filter((row) => row.updated_at > NOW).map((row) => row.id)).toEqual([
+      'bud-june',
+      'bud-may',
+    ]);
+    expect(countCategories('from-budgets')).toBe(0);
+  });
+
+  it.each([
+    ['letter case', 'monthly food', 'Monthly Food'],
+    ['the case of a letter outside ASCII', 'café', 'CAFÉ'],
+  ])(
+    'refuses a budget whose name differs from a held one only in %s, and writes nothing',
+    async (_label, moving, held) => {
+      insertFromCategory('from-collision');
+      insertTransaction('from-collision', 'collision');
+      insertCommitment('com-collision', 'from-collision');
+      insertPlan('plan-collision', '2026-01-01', '2026-01-03', [
+        { categoryId: 'from-collision', allocatedAmount: 300 },
+      ]);
+      insertBudget('bud-free', 'from-collision', 'Free', '2026-04');
+      insertBudget('bud-moving', 'from-collision', moving, '2026-05');
+      insertBudget('bud-held', 'cat_food', held, '2026-05');
+      insertMonthGroup('from-collision', '2026-05', 'want');
+      const before = readAll();
+
+      await expect(repo.reassignAndDelete('from-collision', 'cat_food')).rejects.toMatchObject({
+        name: 'CategoryBudgetTakenError',
+        budgetName: held,
+        yearMonth: '2026-05',
+      });
+
+      expect(readAll()).toEqual(before);
+    },
+  );
+
+  it('refuses overlapping plans with a typed error that names both', async () => {
+    insertFromCategory('from-typed-overlap');
+    insertPlan('source', '2026-01-01', '2026-01-10', [
+      { categoryId: 'from-typed-overlap', allocatedAmount: 300 },
+    ]);
+    insertPlan('target', '2026-01-05', '2026-01-15', [
+      { categoryId: 'cat_food', allocatedAmount: 200 },
+    ]);
+
+    await expect(repo.reassignAndDelete('from-typed-overlap', 'cat_food')).rejects.toMatchObject({
+      name: 'CategoryPlanOverlapError',
+      sourcePlanName: 'Plan source',
+      targetPlanName: 'Plan target',
+    });
+  });
+});
+
+describe('CategoryRepository.getUsage', () => {
+  it('counts each referencing table for the category alone', async () => {
+    insertFromCategory('usage-source');
+    insertTransaction('usage-source', 'usage-1');
+    insertTransaction('usage-source', 'usage-2');
+    insertTransaction('usage-source', 'usage-3');
+    insertTransaction('cat_food', 'usage-other');
+    insertCommitment('usage-com-1', 'usage-source');
+    insertCommitment('usage-com-2', 'usage-source');
+    insertPlan('usage-plan', '2026-01-01', '2026-01-03', [
+      { categoryId: 'usage-source', allocatedAmount: 300 },
+    ]);
+
+    await expect(repo.getUsage('usage-source')).resolves.toEqual({
+      transactions: 3,
+      commitments: 2,
+      budgets: 0,
+      plans: 1,
+    });
+  });
+
+  it('counts nothing for a category no table references', async () => {
+    insertFromCategory('usage-none');
+
+    await expect(repo.getUsage('usage-none')).resolves.toEqual({
+      transactions: 0,
+      commitments: 0,
+      budgets: 0,
+      plans: 0,
+    });
   });
 });
 

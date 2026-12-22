@@ -29,7 +29,9 @@ function makeRepo(overrides: Partial<ICategoryRepository> = {}): ICategoryReposi
     update: jest.fn().mockResolvedValue(undefined),
     delete: jest.fn().mockResolvedValue(undefined),
     reassignAndDelete: jest.fn().mockResolvedValue(undefined),
-    getTransactionCount: jest.fn().mockResolvedValue(0),
+    getUsage: jest
+      .fn()
+      .mockResolvedValue({ transactions: 0, commitments: 0, budgets: 0, plans: 0 }),
     ...overrides,
   };
 }
@@ -485,13 +487,14 @@ describe('categoryStore — error branches', () => {
   });
 });
 
-describe('categoryStore.getCategoryTransactionCount', () => {
-  it('delegates to repo.getTransactionCount and returns the count', async () => {
-    const repo = makeRepo({ getTransactionCount: jest.fn().mockResolvedValue(7) });
+describe('categoryStore.getCategoryUsage', () => {
+  it('returns what repo.getUsage reads for the category', async () => {
+    const usage = { transactions: 7, commitments: 1, budgets: 2, plans: 0 };
+    const repo = makeRepo({ getUsage: jest.fn().mockResolvedValue(usage) });
     const useStore = createCategoryStore(repo);
-    const count = await useStore.getState().getCategoryTransactionCount('cat-1');
-    expect(repo.getTransactionCount).toHaveBeenCalledWith('cat-1');
-    expect(count).toBe(7);
+
+    await expect(useStore.getState().getCategoryUsage('cat-1')).resolves.toEqual(usage);
+    expect(repo.getUsage).toHaveBeenCalledWith('cat-1');
   });
 });
 
