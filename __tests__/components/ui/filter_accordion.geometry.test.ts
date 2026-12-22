@@ -1,5 +1,7 @@
 import {
+  PILL_BORDER_WIDTH,
   SELECTABLE_PILL_ADORNED_PADDING_BLOCK,
+  SELECTABLE_PILL_LABEL_FONT_SIZE,
   resolveSelectablePillHeight,
 } from '@/components/ui/chip.geometry';
 import {
@@ -21,13 +23,25 @@ import { ms } from '@/utils/responsive';
 
 // The pill Android draws at font scale 2 on the 411 dp emulator, shorter than its linear line height.
 const DRAWN_PILL_HEIGHT_AT_TWO = 41.14;
-const FONT_SCALES = [0.85, 1, 1.3, 1.5, 2];
+// The dp Android draws for 14 and 18 sp (SDK 34 `FontScaleConverterFactory.java`); 1.6 lies a third of the way from its 1.5 table to its 1.8 one.
+const ANDROID_DP_OF_14_AND_18_SP = new Map<number, [number, number]>([
+  [1.3, [18.8, 21.6]],
+  [1.5, [22, 24]],
+  [1.6, [22.8, 25.2]],
+  [1.8, [24.4, 27.6]],
+]);
+const FONT_SCALES = [0.85, 1, ...ANDROID_DP_OF_14_AND_18_SP.keys(), 2];
 const PIXEL_DENSITIES = [2.625, 3];
 
 function resolveOptionHeight(fontScale: number): number {
-  return fontScale === 2
-    ? DRAWN_PILL_HEIGHT_AT_TWO
-    : resolveSelectablePillHeight(fontScale, SELECTABLE_PILL_ADORNED_PADDING_BLOCK);
+  if (fontScale === 2) return DRAWN_PILL_HEIGHT_AT_TWO;
+  const drawn = ANDROID_DP_OF_14_AND_18_SP.get(fontScale);
+  if (drawn === undefined) {
+    return resolveSelectablePillHeight(fontScale, SELECTABLE_PILL_ADORNED_PADDING_BLOCK);
+  }
+  const [at14, at18] = drawn;
+  const line = at14 + ((lineHeightFor(SELECTABLE_PILL_LABEL_FONT_SIZE) - 14) / 4) * (at18 - at14);
+  return line + 2 * SELECTABLE_PILL_ADORNED_PADDING_BLOCK + 2 * PILL_BORDER_WIDTH;
 }
 
 function resolveOptionSlops(fontScale: number) {

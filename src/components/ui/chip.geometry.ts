@@ -23,7 +23,7 @@ export const SELECTABLE_PILL_ADORNED_PADDING_BLOCK = 6;
 // `SelectablePill`'s `px-3`, unscaled CSS px, frame `.spill` `padding: 4px 12px`.
 export const SELECTABLE_PILL_PADDING_INLINE = 12;
 
-/** A `SelectablePill`'s height while its label keeps to one line. */
+/** A `SelectablePill`'s height around one line of a label the app scales; a label Android scales can draw it shorter above scale 1. */
 export function resolveSelectablePillHeight(fontScale: number, paddingBlock: number): number {
   return (
     scaledLineHeight(SELECTABLE_PILL_LABEL_FONT_SIZE, fontScale) +

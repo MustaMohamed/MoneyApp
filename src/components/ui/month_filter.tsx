@@ -6,7 +6,6 @@ import { Strings } from '@/constants/strings';
 import { Colors, HIT_SLOP_UNCLIPPED_STYLE, Size, Spacing } from '@/constants/theme';
 
 import {
-  MONTH_PICKER_CELL_GAP,
   MONTH_PICKER_GRID_EDGE,
   MONTH_PICKER_GRID_GAP,
   MONTH_PICKER_YEAR_ROW_GAP,
@@ -149,7 +148,7 @@ export function MonthFilter(props: MonthFilterProps) {
             />
           </View>
 
-          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: MONTH_PICKER_CELL_GAP }}>
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', ...MONTH_PICKER_GRID_GAP }}>
             {monthFilter.state.pickerMonths.map((month) => (
               <PressableFeedback
                 key={month.key}

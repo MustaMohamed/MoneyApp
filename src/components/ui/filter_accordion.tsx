@@ -9,7 +9,11 @@ import { Type, lineHeightFor } from '@/constants/theme';
 import { CoreTokens } from '@/constants/theme_tokens';
 
 import { SelectablePill } from './chip';
-import { WRAPPING_PILL_LABEL_STYLE, WRAPPING_PILL_STYLE } from './chip.geometry';
+import {
+  SELECTABLE_PILL_ADORNED_PADDING_BLOCK,
+  WRAPPING_PILL_LABEL_STYLE,
+  WRAPPING_PILL_STYLE,
+} from './chip.geometry';
 import {
   FILTER_ACCORDION_CARD_BORDER,
   FILTER_ACCORDION_CARD_MARGIN_BOTTOM,
@@ -24,6 +28,12 @@ import { SegmentedTabs } from './tabs';
 import { Text } from './text';
 import { resolveOneLineTextProps, scaledTextStyleAboveOne } from './text_scale.geometry';
 import { useTouchFloorGridHitSlop } from './touch_floor.hook';
+
+/** Beats the pill's adornment `py-1.5`, so the padding drawn is the one the row gap is resolved from. */
+const OPTION_PILL_STYLE = Object.freeze([
+  WRAPPING_PILL_STYLE,
+  { paddingVertical: SELECTABLE_PILL_ADORNED_PADDING_BLOCK },
+]);
 
 interface FilterAccordionShellProps {
   title: string;
@@ -167,7 +177,7 @@ export function FilterOptionPillList<T extends string = string>({
           startIcon={option.startIcon}
           checkable
           accessibilityLabel={option.accessibilityLabel}
-          style={WRAPPING_PILL_STYLE}
+          style={OPTION_PILL_STYLE}
           labelStyle={WRAPPING_PILL_LABEL_STYLE}
         />
       ))}

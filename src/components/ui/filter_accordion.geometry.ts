@@ -12,6 +12,7 @@ import {
 import { scaledLineHeight } from '@/components/ui/text_scale.geometry';
 import type { GridGap } from '@/components/ui/touch_floor.geometry';
 import {
+  TOUCH_SLOP_PIXEL_MARGIN,
   type TouchFloorRoom,
   Type,
   touchFloorHitSlop,
@@ -33,10 +34,14 @@ export interface FilterOptionListSpacing {
   edge: TouchFloorRoom;
 }
 
-/** Half the row gap lifts a one-line pill to the touch floor; the top row's half is the list's own padding, since the trigger draws over the content above it. */
+/** Half the row gap lifts a one-line pill to the touch floor, with a second pixel margin above scale 1, where Android can draw the pill shorter than `pillHeight`; the top row's half is the list's own padding, since the trigger draws over the content above it. */
 export function resolveFilterOptionListSpacing(fontScale: number): FilterOptionListSpacing {
   const pillHeight = resolveSelectablePillHeight(fontScale, SELECTABLE_PILL_ADORNED_PADDING_BLOCK);
-  const rowGap = Math.max(FILTER_OPTION_PILL_GAP, 2 * touchFloorHitSlop(pillHeight).top);
+  const nonlinearMargin = fontScale > 1 ? TOUCH_SLOP_PIXEL_MARGIN : 0;
+  const rowGap = Math.max(
+    FILTER_OPTION_PILL_GAP,
+    2 * (touchFloorHitSlop(pillHeight).top + nonlinearMargin),
+  );
   const paddingTop = rowGap / 2;
   return {
     gap: { rowGap, columnGap: FILTER_OPTION_PILL_GAP },
