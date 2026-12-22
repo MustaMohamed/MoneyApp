@@ -2,11 +2,11 @@ import { create } from 'zustand';
 
 import { createMoneyAppSelectors } from '@/utils/zustand_selectors';
 
-type BudgetFilterSection = 'categories' | 'group' | null;
+type BudgetFilterSection = 'categories' | 'group';
 
 interface BudgetFilterSheetStateShape {
   visible: boolean;
-  openSection: BudgetFilterSection;
+  openSection: BudgetFilterSection | undefined;
 }
 
 type BudgetFilterSheetState = BudgetFilterSheetStateShape & {
@@ -18,7 +18,7 @@ type BudgetFilterSheetState = BudgetFilterSheetStateShape & {
 
 const INITIAL_STATE: BudgetFilterSheetStateShape = {
   visible: false,
-  openSection: null,
+  openSection: undefined,
 };
 
 export const useBudgetFilterSheetState = createMoneyAppSelectors(
@@ -27,7 +27,7 @@ export const useBudgetFilterSheetState = createMoneyAppSelectors(
     open: () => set({ visible: true }),
     close: () => set(INITIAL_STATE),
     toggleSection: (target) =>
-      set((state) => ({ openSection: state.openSection === target ? null : target })),
+      set((state) => ({ openSection: state.openSection === target ? undefined : target })),
     reset: () => set(INITIAL_STATE),
   })),
 );

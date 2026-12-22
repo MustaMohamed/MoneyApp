@@ -22,7 +22,7 @@ function clearsEveryBackdrop(candidate: string): boolean {
   );
 }
 
-/** An account colour drawn as a glyph, stepped toward the text colour until it clears 3:1; the stored colour is untouched. */
+/** An account or category colour drawn as a glyph, stepped toward the text colour until it clears 3:1; the stored colour is untouched. */
 export function resolveAccountGlyphColor(hex: string | null | undefined): string {
   return stepTowardText(hex ?? CoreTokens.text2, clearsEveryBackdrop);
 }

@@ -28,6 +28,7 @@ const NOW = '2026-01-01T00:00:00.000Z';
 const TODAY = '2026-11-14';
 const MONTH = '2026-11';
 const LIMIT = 1000;
+const EMPTY_MATCH = { filters: { categoryIds: [], groups: [] }, groupByCategoryId: {} };
 
 interface Entry {
   id: string;
@@ -163,7 +164,7 @@ describe('filterBudgetRows (MA-302)', () => {
     ['on-track', ['food']],
     ['withinLimit', ['food', 'transport', 'health']],
   ] as const)('the %s chip keeps exactly its rows, in input order', (stateChip, ids) => {
-    expect(idsOf(filterBudgetRows(ROWS, { stateChip, searchQuery: '' }))).toEqual(ids);
+    expect(idsOf(filterBudgetRows(ROWS, { stateChip, searchQuery: '' }, EMPTY_MATCH))).toEqual(ids);
   });
 
   it.each([
@@ -174,7 +175,9 @@ describe('filterBudgetRows (MA-302)', () => {
   ] as const)(
     'a search %j matches a category or budget name, ignoring case and outer spaces',
     (searchQuery, ids) => {
-      expect(idsOf(filterBudgetRows(ROWS, { stateChip: undefined, searchQuery }))).toEqual(ids);
+      expect(
+        idsOf(filterBudgetRows(ROWS, { stateChip: undefined, searchQuery }, EMPTY_MATCH)),
+      ).toEqual(ids);
     },
   );
 
@@ -184,7 +187,7 @@ describe('filterBudgetRows (MA-302)', () => {
     ['over', 'gear', []],
     ['withinLimit', 'out', []],
   ] as const)('the %s chip with search %j keeps only rows matching both', (stateChip, q, ids) => {
-    expect(idsOf(filterBudgetRows(ROWS, { stateChip, searchQuery: q }))).toEqual(ids);
+    expect(idsOf(filterBudgetRows(ROWS, { stateChip, searchQuery: q }, EMPTY_MATCH))).toEqual(ids);
   });
 });
 
@@ -342,11 +345,10 @@ describe("filterBudgetRows with the sheet's filters (MA-353)", () => {
     expect(shown('withinLimit', 'u')).toEqual(['health']);
   });
 
-  it('narrows by a given sheet and keeps every row with the sheet omitted or empty', () => {
+  it('narrows by a given sheet and keeps every row with the sheet empty', () => {
     const picked = matchOf({ categoryIds: ['food'] });
 
     expect(idsOf(filterBudgetRows(ROWS, NO_CHIP_OR_SEARCH, picked))).toEqual(['food']);
-    expect(filterBudgetRows(ROWS, NO_CHIP_OR_SEARCH)).toEqual(ROWS);
     expect(filterBudgetRows(ROWS, NO_CHIP_OR_SEARCH, matchOf({}))).toEqual(ROWS);
   });
 });

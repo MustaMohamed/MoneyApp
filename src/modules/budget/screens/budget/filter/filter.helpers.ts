@@ -35,7 +35,7 @@ export interface BudgetSectionHeader {
   meta: string | undefined;
 }
 
-export interface BudgetSheetMatch {
+interface BudgetSheetMatch {
   filters: BudgetSheetFilters;
   groupByCategoryId: BudgetMonthGroupMap;
 }
@@ -98,24 +98,26 @@ function matchesSheet(
   { filters, groupByCategoryId }: BudgetSheetMatch,
 ): boolean {
   const { categoryIds, groups } = filters;
-  return (
-    (categoryIds.length === 0 || categoryIds.includes(row.categoryId)) &&
-    (groups.length === 0 ||
-      groups.includes(groupByCategoryId[row.categoryId] ?? BUDGET_NOT_GROUPED))
-  );
+  const matches = {
+    categoryIds: categoryIds.length === 0 || categoryIds.includes(row.categoryId),
+    groups:
+      groups.length === 0 ||
+      groups.includes(groupByCategoryId[row.categoryId] ?? BUDGET_NOT_GROUPED),
+  } satisfies Record<keyof BudgetSheetFilters, boolean>;
+  return Object.values(matches).every(Boolean);
 }
 
 export function filterBudgetRows(
   rows: readonly CategoryBudgetRowVM[],
   filter: BudgetFilter,
-  sheet?: BudgetSheetMatch,
+  sheet: BudgetSheetMatch,
 ): CategoryBudgetRowVM[] {
   const query = filter.searchQuery.trim().toLowerCase();
   return rows.filter(
     (row) =>
       matchesStateChip(row, filter.stateChip) &&
       matchesSearch(row, query) &&
-      (sheet === undefined || matchesSheet(row, sheet)),
+      matchesSheet(row, sheet),
   );
 }
 
@@ -123,13 +125,20 @@ export function isBudgetFilterOn(filter: BudgetFilter): boolean {
   return filter.stateChip !== undefined || filter.searchQuery.trim() !== '';
 }
 
-/** The sheet sections that hold a selection. */
 export function countBudgetSheetFilters(filters: BudgetSheetFilters): number {
-  return [filters.categoryIds, filters.groups].filter((picked) => picked.length > 0).length;
+  const picked = {
+    categoryIds: filters.categoryIds.length > 0,
+    groups: filters.groups.length > 0,
+  } satisfies Record<keyof BudgetSheetFilters, boolean>;
+  return Object.values(picked).filter(Boolean).length;
 }
 
 export function budgetSheetFiltersEqual(a: BudgetSheetFilters, b: BudgetSheetFilters): boolean {
-  return sameStringSet(a.categoryIds, b.categoryIds) && sameStringSet(a.groups, b.groups);
+  const same = {
+    categoryIds: sameStringSet(a.categoryIds, b.categoryIds),
+    groups: sameStringSet(a.groups, b.groups),
+  } satisfies Record<keyof BudgetSheetFilters, boolean>;
+  return Object.values(same).every(Boolean);
 }
 
 export function formatBudgetGroupSummary(groups: readonly BudgetGroupFilter[]): string {

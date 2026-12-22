@@ -20,7 +20,7 @@ export interface BudgetSheetFilters {
   groups: BudgetGroupFilter[];
 }
 
-export const EMPTY_BUDGET_SHEET_FILTERS: BudgetSheetFilters = { categoryIds: [], groups: [] };
+const EMPTY_BUDGET_SHEET_FILTERS: BudgetSheetFilters = { categoryIds: [], groups: [] };
 
 interface BudgetFilterShape extends BudgetFilter {
   sheet: BudgetSheetFilters;

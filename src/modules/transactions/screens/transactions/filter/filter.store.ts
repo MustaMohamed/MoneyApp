@@ -5,6 +5,7 @@ import {
   type AmountRangeBounds,
   parseAmountInput,
 } from '@/modules/transactions/utils/amount_range_filter';
+import { toggleValue } from '@/modules/transactions/utils/filter_selection';
 import { createMoneyAppSelectors } from '@/utils/zustand_selectors';
 
 export interface AdvancedFilters extends AmountRangeBounds {
@@ -59,24 +60,10 @@ export const useFilterStore = createMoneyAppSelectors(
     resetDraft: () => set(INITIAL_STATE),
 
     toggleAccountId: (id) =>
-      set((s) => ({
-        draft: {
-          ...s.draft,
-          accountIds: s.draft.accountIds.includes(id)
-            ? s.draft.accountIds.filter((x) => x !== id)
-            : [...s.draft.accountIds, id],
-        },
-      })),
+      set((s) => ({ draft: { ...s.draft, accountIds: toggleValue(s.draft.accountIds, id) } })),
 
     toggleCategoryId: (id) =>
-      set((s) => ({
-        draft: {
-          ...s.draft,
-          categoryIds: s.draft.categoryIds.includes(id)
-            ? s.draft.categoryIds.filter((x) => x !== id)
-            : [...s.draft.categoryIds, id],
-        },
-      })),
+      set((s) => ({ draft: { ...s.draft, categoryIds: toggleValue(s.draft.categoryIds, id) } })),
 
     setAmountMin: (v) =>
       set((s) => ({ draft: { ...s.draft, amountMin: v }, amountMinText: amountText(v) })),
