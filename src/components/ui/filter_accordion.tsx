@@ -15,10 +15,9 @@ import {
   FILTER_ACCORDION_CARD_MARGIN_BOTTOM,
   FILTER_ACCORDION_CONTENT_PADDING_BOTTOM,
   FILTER_AMOUNT_TABS_MARGIN_BOTTOM,
-  FILTER_OPTION_LIST_EDGE,
-  FILTER_OPTION_PILL_GAP,
   resolveFilterAmountCurrencyHitSlop,
   resolveFilterAmountSlotStyle,
+  resolveFilterOptionListSpacing,
 } from './filter_accordion.geometry';
 import { Input } from './input';
 import { SegmentedTabs } from './tabs';
@@ -144,15 +143,20 @@ export function FilterOptionPillList<T extends string = string>({
   options,
   onToggle,
 }: FilterOptionPillListProps<T>): React.ReactElement {
+  const { fontScale } = useWindowDimensions();
+  const { gap, paddingTop, edge } = resolveFilterOptionListSpacing(fontScale);
   const touch = useTouchFloorGridHitSlop(
-    FILTER_OPTION_PILL_GAP,
-    FILTER_OPTION_LIST_EDGE,
+    gap,
+    edge,
     undefined,
     options.map((option) => option.id),
   );
 
   return (
-    <View className="flex-row flex-wrap" style={{ gap: FILTER_OPTION_PILL_GAP }}>
+    <View
+      className="flex-row flex-wrap"
+      style={{ rowGap: gap.rowGap, columnGap: gap.columnGap, paddingTop }}
+    >
       {options.map((option) => (
         <SelectablePill
           key={option.id}

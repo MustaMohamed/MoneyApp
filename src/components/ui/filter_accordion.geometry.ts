@@ -1,12 +1,22 @@
 import type { ViewStyle } from 'react-native';
 
 import {
+  SELECTABLE_PILL_ADORNED_PADDING_BLOCK,
+  resolveSelectablePillHeight,
+} from '@/components/ui/chip.geometry';
+import {
   TABS_LIST_PADDING,
   type TabsTriggerHitSlop,
   resolveDrawnDefaultTriggerHeight,
 } from '@/components/ui/tabs.geometry';
 import { scaledLineHeight } from '@/components/ui/text_scale.geometry';
-import { type TouchFloorRoom, Type, touchFloorHitSlopWithin } from '@/constants/theme';
+import type { GridGap } from '@/components/ui/touch_floor.geometry';
+import {
+  type TouchFloorRoom,
+  Type,
+  touchFloorHitSlop,
+  touchFloorHitSlopWithin,
+} from '@/constants/theme';
 import { ms } from '@/utils/responsive';
 
 // The filter card's `border`, `mb-2` and content `pb-3.5`, unscaled CSS px.
@@ -14,18 +24,33 @@ export const FILTER_ACCORDION_CARD_BORDER = 1;
 export const FILTER_ACCORDION_CARD_MARGIN_BOTTOM = 8;
 export const FILTER_ACCORDION_CONTENT_PADDING_BOTTOM = 14;
 
-// The filter option list's `gap-1.5`, unscaled CSS px (frame B1FilterSheet `.facc .pl`).
+// The space between two pills on one row, unscaled CSS px (frame B1FilterSheet `.facc .pl`).
 export const FILTER_OPTION_PILL_GAP = 6;
 
-/** No room above the top row, where the trigger draws over the content; half the gap to the next card's trigger below the bottom row. */
-export const FILTER_OPTION_LIST_EDGE: TouchFloorRoom = {
-  top: 0,
-  bottom:
-    (FILTER_ACCORDION_CONTENT_PADDING_BOTTOM +
-      2 * FILTER_ACCORDION_CARD_BORDER +
-      FILTER_ACCORDION_CARD_MARGIN_BOTTOM) /
-    2,
-};
+export interface FilterOptionListSpacing {
+  gap: GridGap;
+  paddingTop: number;
+  edge: TouchFloorRoom;
+}
+
+/** Half the row gap lifts a one-line pill to the touch floor; the top row's half is the list's own padding, since the trigger draws over the content above it. */
+export function resolveFilterOptionListSpacing(fontScale: number): FilterOptionListSpacing {
+  const pillHeight = resolveSelectablePillHeight(fontScale, SELECTABLE_PILL_ADORNED_PADDING_BLOCK);
+  const rowGap = Math.max(FILTER_OPTION_PILL_GAP, 2 * touchFloorHitSlop(pillHeight).top);
+  const paddingTop = rowGap / 2;
+  return {
+    gap: { rowGap, columnGap: FILTER_OPTION_PILL_GAP },
+    paddingTop,
+    edge: {
+      top: paddingTop,
+      bottom:
+        (FILTER_ACCORDION_CONTENT_PADDING_BOTTOM +
+          2 * FILTER_ACCORDION_CARD_BORDER +
+          FILTER_ACCORDION_CARD_MARGIN_BOTTOM) /
+        2,
+    },
+  };
+}
 
 // The Amount currency tabs' `mb-3`, unscaled CSS px.
 export const FILTER_AMOUNT_TABS_MARGIN_BOTTOM = 12;

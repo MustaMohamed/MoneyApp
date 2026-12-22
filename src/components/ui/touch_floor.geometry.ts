@@ -34,30 +34,37 @@ export interface GridRows {
   maxY: number;
 }
 
+/** The space a list draws between its rows and between the items of one row. */
+export interface GridGap {
+  rowGap: number;
+  columnGap: number;
+}
+
 /** A list item's slop: half the gap toward an inner neighbour, the list's edge room on its outer rows, never past a room. */
 export function resolveGridItemHitSlop(
   box: GridItemBox | undefined,
   rows: GridRows | undefined,
-  gap: number,
+  gap: GridGap,
   edge: TouchFloorRoom,
   minSlop?: TouchFloorHitSlop,
 ): Required<Insets> {
-  const half = gap / 2;
+  const halfRow = gap.rowGap / 2;
+  const halfColumn = gap.columnGap / 2;
   if (box === undefined || rows === undefined) {
-    return { top: half, bottom: half, left: half, right: half };
+    return { top: halfRow, bottom: halfRow, left: halfColumn, right: halfColumn };
   }
   const pixel = 1 / PixelRatio.get();
   const isTopRow = Math.abs(box.y - rows.minY) <= pixel;
   const isBottomRow = Math.abs(box.y - rows.maxY) <= pixel;
   const within = touchFloorHitSlopWithin(box.height, {
-    top: isTopRow ? edge.top : half,
-    bottom: isBottomRow ? edge.bottom : half,
+    top: isTopRow ? edge.top : halfRow,
+    bottom: isBottomRow ? edge.bottom : halfRow,
   });
   return {
-    top: isTopRow ? resolveEdgeSide(edge.top, within.top, minSlop?.top) : half,
-    bottom: isBottomRow ? resolveEdgeSide(edge.bottom, within.bottom, minSlop?.bottom) : half,
-    left: half,
-    right: half,
+    top: isTopRow ? resolveEdgeSide(edge.top, within.top, minSlop?.top) : halfRow,
+    bottom: isBottomRow ? resolveEdgeSide(edge.bottom, within.bottom, minSlop?.bottom) : halfRow,
+    left: halfColumn,
+    right: halfColumn,
   };
 }
 

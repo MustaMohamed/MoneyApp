@@ -1,4 +1,8 @@
-import { type ScaledTextStyle, scaledTextStyle } from '@/components/ui/text_scale.geometry';
+import {
+  type ScaledTextStyle,
+  scaledLineHeight,
+  scaledTextStyle,
+} from '@/components/ui/text_scale.geometry';
 import { Size, Spacing, Type } from '@/constants/theme';
 
 /** The `SelectablePill` label's size at scale 1. */
@@ -13,8 +17,20 @@ export const PILL_BORDER_WIDTH = 1;
 // A `SelectablePill` with no adornment takes `py-1`, unscaled CSS px.
 export const SELECTABLE_PILL_PADDING_BLOCK = 4;
 
+// A `SelectablePill` with a check or an icon takes `py-1.5`, unscaled CSS px.
+export const SELECTABLE_PILL_ADORNED_PADDING_BLOCK = 6;
+
 // `SelectablePill`'s `px-3`, unscaled CSS px, frame `.spill` `padding: 4px 12px`.
 export const SELECTABLE_PILL_PADDING_INLINE = 12;
+
+/** A `SelectablePill`'s height while its label keeps to one line. */
+export function resolveSelectablePillHeight(fontScale: number, paddingBlock: number): number {
+  return (
+    scaledLineHeight(SELECTABLE_PILL_LABEL_FONT_SIZE, fontScale) +
+    2 * paddingBlock +
+    2 * PILL_BORDER_WIDTH
+  );
+}
 
 /** A pill never exceeds its line, so a label that wraps keeps the pill's rounded right end inside its card. */
 export const WRAPPING_PILL_STYLE = { maxWidth: '100%' } as const;
