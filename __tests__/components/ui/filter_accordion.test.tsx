@@ -10,14 +10,14 @@ import {
   FilterOptionPillList,
 } from '@/components/ui/filter_accordion';
 import {
-  FILTER_OPTION_LIST_EDGE,
-  FILTER_OPTION_PILL_GAP,
   resolveFilterAmountCurrencyHitSlop,
   resolveFilterAmountSlotStyle,
+  resolveFilterOptionListSpacing,
 } from '@/components/ui/filter_accordion.geometry';
 import { FilterAccountAccordion } from '@/components/ui/filter_account_accordion';
 import { FilterAmountAccordion } from '@/components/ui/filter_amount_accordion';
 import { FilterCategoryAccordion } from '@/components/ui/filter_category_accordion';
+import { resolveGridItemHitSlop } from '@/components/ui/touch_floor.geometry';
 import { Currency } from '@/constants/enums';
 import { Strings } from '@/constants/strings';
 import { makeTestAccount, makeTestCategory } from '@/test_helpers/transaction';
@@ -196,46 +196,57 @@ describe('FilterOptionPillList', () => {
     expect(onToggle).toHaveBeenCalledWith('food');
   });
 
-  it('MA-236: each pill takes half the gap before layout, the list edge on its outer rows after, and wraps unclipped', async () => {
-    const pillHeight = 29.33;
-    const { getByLabelText } = await render(
-      <FilterOptionPillList
-        options={[
-          { id: 'food', label: 'Food', selected: false, accessibilityLabel: 'Food filter' },
-          { id: 'rent', label: 'Rent', selected: false, accessibilityLabel: 'Rent filter' },
-        ]}
-        onToggle={jest.fn()}
-      />,
-    );
+  it('MA-360: the list draws the resolved gaps and top padding, and each pill takes half of each gap before layout and its row slop after, wrapping unclipped', async () => {
+    const { gap, paddingTop, edge } = resolveFilterOptionListSpacing(1);
+    expect(gap.rowGap).toBeGreaterThan(gap.columnGap);
+    const foodBox = { y: 0, height: 29.33 };
+    const rentBox = { y: 35, height: 29.33 };
+    const windowAtTwo = Dimensions.get('window');
+    const atOne = jest.spyOn(Dimensions, 'get').mockReturnValue({ ...windowAtTwo, fontScale: 1 });
+    try {
+      const { getByLabelText } = await render(
+        <FilterOptionPillList
+          options={[
+            { id: 'food', label: 'Food', selected: false, accessibilityLabel: 'Food filter' },
+            { id: 'rent', label: 'Rent', selected: false, accessibilityLabel: 'Rent filter' },
+          ]}
+          onToggle={jest.fn()}
+        />,
+      );
 
-    const half = FILTER_OPTION_PILL_GAP / 2;
-    const unmeasured = { top: half, bottom: half, left: half, right: half };
-    for (const label of ['Food filter', 'Rent filter']) {
-      expect(getByLabelText(label).props.hitSlop).toEqual(unmeasured);
-      expect(getByLabelText(label)).toHaveStyle(WRAPPING_PILL_STYLE);
+      expect(getByLabelText('Food filter').parent).toHaveStyle({
+        rowGap: gap.rowGap,
+        columnGap: gap.columnGap,
+        paddingTop,
+      });
+      const unmeasured = {
+        top: gap.rowGap / 2,
+        bottom: gap.rowGap / 2,
+        left: gap.columnGap / 2,
+        right: gap.columnGap / 2,
+      };
+      for (const label of ['Food filter', 'Rent filter']) {
+        expect(getByLabelText(label).props.hitSlop).toEqual(unmeasured);
+        expect(getByLabelText(label)).toHaveStyle(WRAPPING_PILL_STYLE);
+      }
+
+      await fireEvent(getByLabelText('Food filter'), 'layout', {
+        nativeEvent: { layout: { x: 0, width: 60, ...foodBox } },
+      });
+      await fireEvent(getByLabelText('Rent filter'), 'layout', {
+        nativeEvent: { layout: { x: 0, width: 60, ...rentBox } },
+      });
+
+      const rows = { minY: foodBox.y, maxY: rentBox.y };
+      expect(getByLabelText('Food filter').props.hitSlop).toEqual(
+        resolveGridItemHitSlop(foodBox, rows, gap, edge),
+      );
+      expect(getByLabelText('Rent filter').props.hitSlop).toEqual(
+        resolveGridItemHitSlop(rentBox, rows, gap, edge),
+      );
+    } finally {
+      atOne.mockRestore();
     }
-
-    await fireEvent(getByLabelText('Food filter'), 'layout', {
-      nativeEvent: { layout: { x: 0, y: 0, width: 60, height: pillHeight } },
-    });
-    await fireEvent(getByLabelText('Rent filter'), 'layout', {
-      nativeEvent: { layout: { x: 0, y: 35, width: 60, height: pillHeight } },
-    });
-
-    expect(getByLabelText('Food filter')).toHaveProp(
-      'hitSlop',
-      expect.objectContaining({
-        top: FILTER_OPTION_LIST_EDGE.top,
-        bottom: FILTER_OPTION_PILL_GAP / 2,
-      }),
-    );
-    expect(getByLabelText('Rent filter')).toHaveProp(
-      'hitSlop',
-      expect.objectContaining({
-        top: FILTER_OPTION_PILL_GAP / 2,
-        bottom: FILTER_OPTION_LIST_EDGE.bottom,
-      }),
-    );
   });
 });
 

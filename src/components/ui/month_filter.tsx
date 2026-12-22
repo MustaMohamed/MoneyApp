@@ -6,8 +6,8 @@ import { Strings } from '@/constants/strings';
 import { Colors, HIT_SLOP_UNCLIPPED_STYLE, Size, Spacing } from '@/constants/theme';
 
 import {
-  MONTH_PICKER_CELL_GAP,
   MONTH_PICKER_GRID_EDGE,
+  MONTH_PICKER_GRID_GAP,
   MONTH_PICKER_YEAR_ROW_GAP,
   MONTH_ROW_GAP,
   resolveMonthPillGeometry,
@@ -56,7 +56,7 @@ export function MonthFilter(props: MonthFilterProps) {
   const monthFilter = useMonthFilter(props);
   const showStepButtons = props.showStepButtons ?? true;
   const pill = resolveMonthPillGeometry(useWindowDimensions().fontScale);
-  const cellTouch = useTouchFloorGridHitSlop(MONTH_PICKER_CELL_GAP, MONTH_PICKER_GRID_EDGE);
+  const cellTouch = useTouchFloorGridHitSlop(MONTH_PICKER_GRID_GAP, MONTH_PICKER_GRID_EDGE);
 
   return (
     <>
@@ -148,7 +148,7 @@ export function MonthFilter(props: MonthFilterProps) {
             />
           </View>
 
-          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: MONTH_PICKER_CELL_GAP }}>
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', ...MONTH_PICKER_GRID_GAP }}>
             {monthFilter.state.pickerMonths.map((month) => (
               <PressableFeedback
                 key={month.key}

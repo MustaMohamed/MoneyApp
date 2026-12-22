@@ -4,7 +4,7 @@ import { type ScaledTextStyle, scaledTextStyle } from '@/components/ui/text_scal
 import { Size, Spacing, type TouchFloorRoom, Type, touchFloorHitSlop } from '@/constants/theme';
 
 import { SHEET_HEADER_PADDING_BOTTOM } from './sheet.helpers';
-import { touchFloorHitSlopCentred } from './touch_floor.geometry';
+import { type GridGap, touchFloorHitSlopCentred } from './touch_floor.geometry';
 
 /** The gap between the step buttons and the pill. */
 export const MONTH_ROW_GAP = Spacing.xxs;
@@ -14,6 +14,11 @@ export const MONTH_PICKER_YEAR_ROW_GAP = Spacing.sm;
 
 /** The gap between the month picker's cells, across and down. */
 export const MONTH_PICKER_CELL_GAP = Spacing.xs;
+
+export const MONTH_PICKER_GRID_GAP: GridGap = {
+  rowGap: MONTH_PICKER_CELL_GAP,
+  columnGap: MONTH_PICKER_CELL_GAP,
+};
 
 /** The cells' room past the grid: half the year row gap above; below lies only the body's padding. */
 export const MONTH_PICKER_GRID_EDGE: TouchFloorRoom = { top: MONTH_PICKER_YEAR_ROW_GAP / 2 };

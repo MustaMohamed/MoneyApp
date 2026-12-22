@@ -1,9 +1,11 @@
 import { act, renderHook } from '@testing-library/react-native';
 import type { LayoutChangeEvent } from 'react-native';
 
+import type { GridGap } from '@/components/ui/touch_floor.geometry';
 import { useTouchFloorGridHitSlop } from '@/components/ui/touch_floor.hook';
 
 const GAP = 6;
+const GRID_GAP: GridGap = { rowGap: GAP, columnGap: GAP };
 const EDGE = { top: 0, bottom: 12 };
 const PILL_HEIGHT = 29.33;
 
@@ -13,7 +15,7 @@ function layoutEvent(y: number, height: number): LayoutChangeEvent {
 
 describe('useTouchFloorGridHitSlop', () => {
   it('MA-236: before any layout every item takes half the gap on every side, with a layout handler', async () => {
-    const hook = await renderHook(() => useTouchFloorGridHitSlop(GAP, EDGE));
+    const hook = await renderHook(() => useTouchFloorGridHitSlop(GRID_GAP, EDGE));
     const half = { top: GAP / 2, bottom: GAP / 2, left: GAP / 2, right: GAP / 2 };
 
     expect(hook.result.current.item('first').hitSlop).toEqual(half);
@@ -22,7 +24,7 @@ describe('useTouchFloorGridHitSlop', () => {
   });
 
   it('MA-236: after two rows lay out, the top row takes the edge room above and the bottom row the edge room below', async () => {
-    const hook = await renderHook(() => useTouchFloorGridHitSlop(GAP, EDGE));
+    const hook = await renderHook(() => useTouchFloorGridHitSlop(GRID_GAP, EDGE));
 
     await act(() => hook.result.current.item('first').onLayout(layoutEvent(0, PILL_HEIGHT)));
     await act(() => hook.result.current.item('second').onLayout(layoutEvent(35, PILL_HEIGHT)));
@@ -37,7 +39,7 @@ describe('useTouchFloorGridHitSlop', () => {
 
   it('MA-236: when the bottom row leaves the mounted keys, the top row takes the bottom edge room', async () => {
     const hook = await renderHook(
-      ({ keys }: { keys: string[] }) => useTouchFloorGridHitSlop(GAP, EDGE, undefined, keys),
+      ({ keys }: { keys: string[] }) => useTouchFloorGridHitSlop(GRID_GAP, EDGE, undefined, keys),
       { initialProps: { keys: ['first', 'second'] } },
     );
 

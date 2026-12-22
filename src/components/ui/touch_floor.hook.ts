@@ -2,6 +2,7 @@ import { useCallback, useState } from 'react';
 import type { Insets, LayoutChangeEvent } from 'react-native';
 
 import {
+  type GridGap,
   type GridItemBox,
   type GridRows,
   resolveGridItemHitSlop,
@@ -35,7 +36,7 @@ function resolveGridRows(boxes: MeasuredBoxes): GridRows | undefined {
 
 /** Each list item's touch-floor slop from its measured box, since Android scales an OS-scaled label's line nonlinearly; `keys` names the items now mounted, and an unmounted item's box is dropped. */
 export function useTouchFloorGridHitSlop(
-  gap: number,
+  gap: GridGap,
   edge: TouchFloorRoom,
   minSlop?: TouchFloorHitSlop,
   keys?: readonly string[],

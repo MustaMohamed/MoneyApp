@@ -1,9 +1,9 @@
 import type { Insets } from 'react-native';
 
 import {
-  PILL_BORDER_WIDTH,
   SELECTABLE_PILL_LABEL_FONT_SIZE,
   SELECTABLE_PILL_PADDING_BLOCK,
+  resolveSelectablePillHeight,
 } from '@/components/ui/chip.geometry';
 import { DISPLAY_HEADLINE_MAX_FONT_SCALE } from '@/components/ui/display_headline.geometry';
 import { resolveFactRowHeight } from '@/components/ui/fact_row.geometry';
@@ -112,7 +112,7 @@ export function resolveAmountSuggestionChipGeometry(fontScale: number): {
   const label = scaledTextStyle(SELECTABLE_PILL_LABEL_FONT_SIZE, fontScale);
   const height = Math.max(
     AMOUNT_SUGGESTION_CHIP_MIN_HEIGHT,
-    label.lineHeight + 2 * SELECTABLE_PILL_PADDING_BLOCK + 2 * PILL_BORDER_WIDTH,
+    resolveSelectablePillHeight(fontScale, SELECTABLE_PILL_PADDING_BLOCK),
   );
   return { height, label, hitSlop: touchFloorHitSlop(height) };
 }
