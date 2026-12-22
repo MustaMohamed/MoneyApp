@@ -86,7 +86,7 @@ export function ReassignCategorySheet({
       scrollable
       footer={footer}
     >
-      <Typography className="font-inter text-muted mb-1 px-4 text-base">
+      <Typography className="font-inter text-foreground mb-1 px-4 text-base">
         {usage ? Strings.categoriesReassignSubtitle(usage) : ''}
       </Typography>
       <Typography className="font-inter text-muted mb-4 px-4 text-base">
