@@ -58,7 +58,7 @@ Each figure below passes through `snapToZero` in the pure function that returns 
 
 **Amended 2026-10-06 (#578, MA-112).** The warning thresholds compare in cents too: `computeStatus`, `computeBudgetHealth` and the plan category's `isWarning` read `compareToPercent(spent, limit, BUDGET_WARNING_PERCENT) >= 0`, and the plan's pace watch reads `compareGapToPoints`. The rings and bars above pass their two amounts to `budgetBandColor`, where a tie to the cent is `budgetNear` because `exceedsToCent` is false. The two percentage labels read the file-local `allocationPercentage(spent, allocated)`, which takes an allocation of `0` from `allocationRatio`, 100 when over and 0 otherwise. `BUDGET_WARNING_PERCENT` is declared in `src/modules/budget/utils/budget_summary.ts`, where the 80% step of `budgetBandColor` reads it too.
 
-**Amended 2026-12-24, MA-357 (#1072).** The plan card's allocation footer and `allocationPercentage` are deleted with the card. The plan row prints no `buffer` and no percent (`docs/adr/2026-12-23-plans-row.md`).
+**Amended 2026-12-24, MA-357 (#1072).** The plan card's allocation footer and `allocationPercentage` are deleted with the card. The plan row prints no `buffer` and no percent (`docs/adr/2026-12-23-plans-row.md`). `SpendingPlanAllocationRowVM` carries no `isOver` or `pct`, so `buildSpendingPlanRows` sets two `isOver` values, not three: the plan's, and that of each detail category with an allocation. `allocationRatio` has one call site, the detail category's.
 
 ## 5. The 50/30/20 bucket cap and summary balance need no gate
 
