@@ -1,9 +1,8 @@
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import React from 'react';
-import { View, type ViewStyle } from 'react-native';
+import { View } from 'react-native';
 
-import { Radius, Size, Spacing, withAlpha } from '@/constants/theme';
-import { CoreTokens } from '@/constants/theme_tokens';
+import { Radius, Size, Spacing } from '@/constants/theme';
 import { BudgetLimitRowBody } from '@/modules/budget/components/budget_limit_row_body';
 import { BudgetBar } from '@/modules/budget/screens/budget/components/budget_bar';
 import type { SpendingPlanDetailCategoryRowVM } from '@/modules/budget/screens/budget/spending_plans.types';
@@ -15,23 +14,6 @@ interface Props {
 }
 
 const TILE_STYLE = { width: Size.spendingPlanLimitTile, height: Size.spendingPlanLimitTile };
-const TICK_WIDTH = Spacing.xxxs + 2 * Size.hairline;
-const TICK_STYLE: Readonly<ViewStyle> = Object.freeze({
-  position: 'absolute',
-  bottom: (Size.spendingPlanLimitTrack - Size.spendingPlanLimitTick) / 2 - Size.hairline,
-  width: TICK_WIDTH,
-  height: Size.spendingPlanLimitTick + 2 * Size.hairline,
-  borderWidth: Size.hairline,
-  borderRadius: Size.hairline,
-  borderColor: CoreTokens.surface,
-  backgroundColor: withAlpha(CoreTokens.text1, 'CC'),
-});
-
-// The offset slides with the percent so the tick stays on the track at 0 and 100.
-const tickAt = (percent: number): ViewStyle => ({
-  left: `${percent}%`,
-  transform: [{ translateX: (-TICK_WIDTH * percent) / 100 }],
-});
 
 // D2 `.bg-row.sm`: a row with no limit pads 8 dp top and bottom and has no bar, so no min height.
 export function SpendingPlanDetailCategoryRow({ row, tickPercentage }: Props) {
@@ -69,22 +51,13 @@ export function SpendingPlanDetailCategoryRow({ row, tickPercentage }: Props) {
         amountWordColor={row.balanceColor}
       >
         {allocated ? (
-          <View>
-            <BudgetBar
-              pct={row.pct}
-              status="under"
-              color={row.progressColor}
-              height={Size.spendingPlanLimitTrack}
-            />
-            {tickPercentage === undefined ? null : (
-              <View
-                accessibilityElementsHidden
-                importantForAccessibility="no-hide-descendants"
-                pointerEvents="none"
-                style={[TICK_STYLE, tickAt(tickPercentage)]}
-              />
-            )}
-          </View>
+          <BudgetBar
+            pct={row.pct}
+            status="under"
+            color={row.progressColor}
+            height={Size.spendingPlanLimitTrack}
+            tickPercentage={tickPercentage}
+          />
         ) : null}
       </BudgetLimitRowBody>
     </View>

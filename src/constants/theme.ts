@@ -209,7 +209,7 @@ export const Size = {
   aboutLogoTile: ms(80),
   aboutLogoMark: ms(44),
   compactChipHeight: ms(28),
-  spendingPlanChipHeight: ms(25),
+  spendingPlanChipHeight: ms(22),
   spendingPlanProgressTrack: ms(4),
   spendingPlanStatusHeight: ms(18),
   spendingPlanLimitTile: ms(28),

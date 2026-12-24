@@ -25,10 +25,7 @@ import {
 import type {
   AllocationHelperVM,
   SpendingPlanAllocationRowVM,
-  SpendingPlanCardAllocationChipVM,
-  SpendingPlanCardCategoryChipVM,
   SpendingPlanCardChipVM,
-  SpendingPlanCardDisplayChipVM,
   SpendingPlanCardVM,
   SpendingPlanCategoryChipVM,
   SpendingPlanDetailCategoryVM,
@@ -37,15 +34,16 @@ import type {
   SpendingPlanDetailVM,
   SpendingPlanRowVM,
   SpendingPlanStatus,
-  SpendingPlanStatusTone,
   SpendingPlanTimingVM,
 } from '@/modules/budget/screens/budget/spending_plans.types';
 import {
   BUDGET_LIMIT_TAGS,
   budgetHeroBar,
   budgetHeroFigure,
+  budgetLimitTag,
   budgetStatusHeroTag,
   heroStatusTag,
+  type BudgetLimitTag,
 } from '@/modules/budget/utils/budget_hero';
 import { rankedBy } from '@/modules/budget/utils/budget_row_order';
 import { BUDGET_WARNING_PERCENT, budgetBandColor } from '@/modules/budget/utils/budget_summary';
@@ -55,7 +53,11 @@ import {
   formatCurrencyAmount,
   formatDisplayAmountParts,
 } from '@/utils/format_amount';
-import { formatDateTileParts, formatShortDate, formatWeekdayDateRange } from '@/utils/format_date';
+import {
+  formatDateTileParts,
+  formatDayMonthRange,
+  formatWeekdayDateRange,
+} from '@/utils/format_date';
 import {
   compareToPercent,
   exceedsToCent,
@@ -67,15 +69,12 @@ import {
   wholePercentOf,
 } from '@/utils/money';
 
-import { remainingLabel, type BudgetStatus } from './budget.helpers';
+import { remainingLabel } from './budget.helpers';
 
 export type {
   AllocationHelperVM,
   SpendingPlanAllocationRowVM,
-  SpendingPlanCardAllocationChipVM,
-  SpendingPlanCardCategoryChipVM,
   SpendingPlanCardChipVM,
-  SpendingPlanCardDisplayChipVM,
   SpendingPlanCardVM,
   SpendingPlanCategoryChipVM,
   SpendingPlanDetailCategoryRowVM,
@@ -85,20 +84,24 @@ export type {
   SpendingPlanRowVM,
   SpendingPlansSummaryVM,
   SpendingPlanStatus,
-  SpendingPlanStatusTone,
   SpendingPlanTimingVM,
 } from '@/modules/budget/screens/budget/spending_plans.types';
 
 export { computePlanTiming } from '@/modules/budget/screens/budget/spending_plan_timing.helpers';
 
-const PLAN_STATUS_PRESENTATION: Record<
-  SpendingPlanStatus,
-  { label: string; tone: SpendingPlanStatusTone }
-> = {
-  upcoming: { label: Strings.budgetPlansStatusUpcoming, tone: 'accent' },
-  onTrack: { label: Strings.budgetPlansStatusOnTrack, tone: 'success' },
-  watch: { label: Strings.budgetPlansStatusWatch, tone: 'warning' },
-  over: { label: Strings.budgetPlansStatusOver, tone: 'danger' },
+const PLAN_ROW_TAGS: Record<SpendingPlanStatus, BudgetLimitTag> = {
+  upcoming: budgetLimitTag(Strings.budgetPlansStatusUpcoming, 'upcoming'),
+  onTrack: budgetLimitTag(Strings.budgetPlansStatusOnTrack, 'onTrack'),
+  watch: budgetLimitTag(Strings.budgetPlansStatusWatch, 'watch'),
+  over: budgetLimitTag(Strings.budgetPlansStatusOver, 'over'),
+};
+
+const PLAN_WITHIN_LIMIT_ROW_TAG = budgetLimitTag(Strings.budgetPlansHeroWithinLimit, 'onTrack');
+
+const PLAN_AMOUNT_META: Record<SpendingPlanTimingVM['lifecycle'], string> = {
+  upcoming: Strings.budgetPlansPlannedMeta,
+  active: Strings.budgetPlansSpentStatus,
+  completed: Strings.budgetPlansActualMeta,
 };
 
 type LimitedCategory = SpendingPlanDetailCategoryVM &
@@ -107,20 +110,22 @@ type LimitedCategory = SpendingPlanDetailCategoryVM &
 // D2 `.cat-tile`: the category colour at alpha 0x26 over the card surface.
 const CATEGORY_TILE_FILL_SHARE = 0x26 / 255;
 
-/** `color` is a `#RRGGBB`; the glyph steps toward the text colour until it clears 3:1 on the tile. */
+// `bg-default/40` as it paints on the card surface.
+const CARD_CHIP_FILL = mixHex(Colors.dark.surfaceEl, CoreTokens.surface, 0.4);
+const CARD_CHIPS_MAX = 3;
+
+/** `color` is a `#RRGGBB`; the glyph steps toward the text colour until it clears 3:1 on `fill`. */
+function glyphColorOn(color: string, fill: string): string {
+  return stepTowardText(color, (c) => contrastRatio(c, fill) >= NON_TEXT_MIN_CONTRAST_RATIO);
+}
+
 export function resolveCategoryTileColors(color: string): { tileFill: string; glyphColor: string } {
   const tileFill = mixHex(color, CoreTokens.surface, CATEGORY_TILE_FILL_SHARE);
-  return {
-    tileFill,
-    glyphColor: stepTowardText(
-      color,
-      (c) => contrastRatio(c, tileFill) >= NON_TEXT_MIN_CONTRAST_RATIO,
-    ),
-  };
+  return { tileFill, glyphColor: glyphColorOn(color, tileFill) };
 }
 
 function planHeroTag(status: Exclude<SpendingPlanStatus, 'upcoming'>): DetailHeroBadge {
-  return budgetStatusHeroTag(PLAN_STATUS_PRESENTATION[status].label, status);
+  return budgetStatusHeroTag(PLAN_ROW_TAGS[status].label, status);
 }
 
 const PLAN_HERO_TAGS: Record<SpendingPlanStatus, DetailHeroBadge> = {
@@ -156,13 +161,6 @@ function planLifecycleLabel(timing: SpendingPlanTimingVM): string {
   if (timing.daysValue === 0) return Strings.budgetPlansEndsToday;
   if (timing.daysValue === 1) return Strings.budgetPlansEndsTomorrow;
   return Strings.budgetPlansDaysLeft(timing.daysValue);
-}
-
-function activePlanPaceLabel(pacePoints: number): string {
-  if (pacePoints === 0) return Strings.budgetPlansPaceEven;
-  return pacePoints > 0
-    ? Strings.budgetPlansPaceAhead(pacePoints)
-    : Strings.budgetPlansPaceUnder(Math.abs(pacePoints));
 }
 
 function planHeroPaceLine(pacePoints: number, timing: SpendingPlanTimingVM): DetailHeroText {
@@ -280,172 +278,78 @@ function allocationRatio(spent: number, allocated: number): { isOver: boolean; p
   return { isOver, pct: isOver ? 1 : 0 };
 }
 
-/** The whole percent beside `allocationRatio`, which alone decides what an allocation of 0 reads. */
-function allocationPercentage(spent: number, allocated: number): number {
-  if (allocated > 0) return wholePercent(spent, allocated);
-  return allocationRatio(spent, allocated).pct * 100;
-}
-
-function buildSpendingPlanAllocationCardChip(
-  allocation: SpendingPlanAllocationRowVM,
-): SpendingPlanCardAllocationChipVM {
-  const spentLabel = formatAmount(allocation.spent);
-  const allocatedLabel = formatAmount(allocation.allocatedAmount);
-  const percentage = allocationPercentage(allocation.spent, allocation.allocatedAmount);
-  const percentageLabel =
-    allocation.allocatedAmount === 0 && allocation.isOver
-      ? PLAN_STATUS_PRESENTATION.over.label
-      : `${percentage}%`;
-  return {
-    ...allocation,
-    amountLabel: `${spentLabel}/${allocatedLabel}`,
-    percentageLabel,
-    bandColor: allocation.isOver
-      ? Colors.dark.negative
-      : budgetBandColor(allocation.spent, allocation.allocatedAmount),
-    accessibilityLabel: Strings.budgetPlansAllocationChipA11y(
-      allocation.categoryName,
-      spentLabel,
-      allocatedLabel,
-      percentage,
-    ),
-  };
-}
-
-function buildSpendingPlanCategoryCardChip(
-  category: SpendingPlanCategoryChipVM,
-): SpendingPlanCardCategoryChipVM {
-  const amountLabel = formatAmount(category.spent);
-  return {
-    ...category,
-    accessibilityLabel: Strings.budgetPlansCategoryChipA11y(category.name, amountLabel),
-  };
-}
-
-function buildSpendingPlanCardDisplayChips({
-  chips,
-  allocationChips,
-  categoryChips,
-}: {
-  chips: SpendingPlanCardChipVM[];
-  allocationChips: SpendingPlanCardAllocationChipVM[];
-  categoryChips: SpendingPlanCardCategoryChipVM[];
-}): SpendingPlanCardDisplayChipVM[] {
-  const allocationById = new Map(
-    allocationChips.map((allocation) => [allocation.categoryId, allocation]),
-  );
-  const categoryById = new Map(categoryChips.map((category) => [category.id, category]));
-  return chips.map((chip) => {
-    if (chip.type === 'allocation') {
-      const allocation = allocationById.get(chip.id);
-      if (allocation === undefined) throw new Error(`Missing allocation card chip: ${chip.id}`);
-      return { ...chip, allocation };
-    }
-    if (chip.type === 'category') {
-      const category = categoryById.get(chip.id);
-      if (category === undefined) throw new Error(`Missing category card chip: ${chip.id}`);
-      return { ...chip, category };
-    }
-    return {
-      ...chip,
-      label: Strings.budgetPlanMoreCategoriesCount(chip.count),
-      accessibilityLabel: Strings.budgetPlansMoreCategoriesA11y(chip.count),
-    };
-  });
-}
-
 function buildSpendingPlanCard({
   name,
   startDate,
   endDate,
+  today,
   totalAmount,
   spent,
   left,
-  usedPercentage,
   elapsedPercentage,
-  pacePoints,
   isOver,
   timing,
   status,
-  allocatedTotal,
-  buffer,
   chips,
-  allocationRows,
-  categoryChips,
 }: {
   name: string;
   startDate: string;
   endDate: string;
+  today: string;
   totalAmount: number;
   spent: number;
   left: number;
-  usedPercentage: number;
   elapsedPercentage: number;
-  pacePoints: number;
   isOver: boolean;
   timing: SpendingPlanTimingVM;
   status: SpendingPlanStatus;
-  allocatedTotal: number;
-  buffer: number;
   chips: SpendingPlanCardChipVM[];
-  allocationRows: SpendingPlanAllocationRowVM[];
-  categoryChips: SpendingPlanCategoryChipVM[];
 }): SpendingPlanCardVM {
-  const balance = remainingLabel(left);
-  const statusPresentation = PLAN_STATUS_PRESENTATION[status];
-  const dateRange = Strings.budgetPlansDateRange(
-    formatShortDate(startDate),
-    formatShortDate(endDate),
+  const upcoming = timing.lifecycle === 'upcoming';
+  const active = timing.lifecycle === 'active';
+  const dimmed = timing.lifecycle === 'completed';
+  const tag = dimmed && !isOver ? PLAN_WITHIN_LIMIT_ROW_TAG : PLAN_ROW_TAGS[status];
+  const tileTag = active ? PLAN_ROW_TAGS.watch : PLAN_ROW_TAGS.upcoming;
+  const totalLabel = formatAmount(totalAmount);
+  const balanceLabel = formatAmount(remainingLabel(left).magnitude);
+  const overOrLeft = isOver
+    ? Strings.budgetPlansOverTotal(balanceLabel, totalLabel)
+    : Strings.budgetPlansLeftOfTotal(balanceLabel, totalLabel);
+  const caption = Strings.budgetPlansDateWithLifecycle(
+    upcoming ? formatDayMonthRange(startDate, endDate, today) : overOrLeft,
+    planLifecycleLabel(timing),
   );
-  const progressStatus: BudgetStatus = isOver ? 'over' : 'under';
-  const balanceMetaLabel = Strings.budgetPlansCardBalanceMeta(
-    Strings.currencyEgp,
-    balance.label === 'over' ? Strings.budgetPlansOverStatus : Strings.budgetPlansLeftStatus,
-  );
-  const paceLabel =
-    timing.lifecycle === 'active'
-      ? activePlanPaceLabel(pacePoints)
-      : timing.lifecycle === 'completed'
-        ? isOver
-          ? Strings.budgetPlansFinishedOver(formatAmount(balance.magnitude))
-          : Strings.budgetPlansFinishedLeft(formatAmount(balance.magnitude))
-        : undefined;
-  const allocationChips = allocationRows.map(buildSpendingPlanAllocationCardChip);
-  const categoryCardChips = categoryChips.map(buildSpendingPlanCategoryCardChip);
+  const amountLabel = upcoming ? totalLabel : formatAmount(spent);
+  const amountCode = CURRENCY_CONFIG[Currency.EGP].code;
+  const amountMeta = PLAN_AMOUNT_META[timing.lifecycle];
 
   return {
-    openDetailsAccessibilityLabel: Strings.budgetPlansOpenDetailsA11y(name),
-    statusLabel: statusPresentation.label,
-    statusTone: statusPresentation.tone,
-    dateLabel: Strings.budgetPlansDateWithLifecycle(dateRange, planLifecycleLabel(timing)),
-    balanceAmountLabel: formatAmount(balance.magnitude),
-    balanceMetaLabel,
-    balanceAccessibilityLabel: Strings.budgetPlansCardBalanceA11y(
-      formatAmount(balance.magnitude),
-      balanceMetaLabel,
+    accessibilityLabel: Strings.budgetPlansDetailCategoryA11y(
+      name,
+      caption,
+      Strings.budgetPlansDetailBalance(
+        amountLabel,
+        Strings.budgetPlansCardBalanceMeta(amountCode, amountMeta),
+      ),
+      tag.label,
     ),
-    balanceColor: isOver ? Colors.dark.negative : Colors.dark.positive,
-    spentLabel: Strings.budgetPlansCardSpentOf(formatAmount(spent), formatAmount(totalAmount)),
-    percentageLabel: Strings.budgetPlansSummaryUsed(usedPercentage),
-    progressColor: isOver ? Colors.dark.negative : Colors.dark.gold,
-    progressStatus,
-    ...(timing.lifecycle === 'active'
-      ? {
-          elapsedMarkerPercentage: elapsedPercentage,
-          elapsedMarkerColor: Colors.shared.transferBlue,
-        }
-      : {}),
-    ...(paceLabel === undefined ? {} : { paceLabel }),
-    allocationFooterLabel: Strings.budgetPlansCardAllocationFooter(
-      formatAmount(allocatedTotal),
-      formatAmount(buffer),
-    ),
-    allocationChips,
-    chips: buildSpendingPlanCardDisplayChips({
-      chips,
-      allocationChips,
-      categoryChips: categoryCardChips,
-    }),
+    dateTile: { ...formatDateTileParts(startDate), fill: tileTag.fill, ink: tileTag.foreground },
+    tag,
+    caption,
+    ...(upcoming
+      ? {}
+      : {
+          bar: {
+            ...budgetHeroBar(spent, totalAmount, isOver),
+            ...(active ? { tickPercentage: elapsedPercentage } : {}),
+          },
+        }),
+    amountLabel,
+    amountCode,
+    amountMeta,
+    amountMetaColor: isOver && !upcoming ? Colors.dark.negative : Colors.dark.text2,
+    dimmed,
+    chips,
   };
 }
 
@@ -571,8 +475,8 @@ function buildSpendingPlanDetail({
       : {
           limitsCard: {
             assignedLabel: Strings.budgetPlansDetailLimitsAssigned(formatAmount(allocatedTotal)),
-            ...(card.elapsedMarkerPercentage !== undefined
-              ? { tickPercentage: card.elapsedMarkerPercentage }
+            ...(card.bar?.tickPercentage !== undefined
+              ? { tickPercentage: card.bar.tickPercentage }
               : {}),
             rows: limitRows,
           },
@@ -611,35 +515,26 @@ export function buildSpendingPlanCardChips({
   allocationRows: SpendingPlanAllocationRowVM[];
   categoryChips: SpendingPlanCategoryChipVM[];
 }): SpendingPlanCardChipVM[] {
-  const allocatedCategoryIds = new Set(allocationRows.map((allocation) => allocation.categoryId));
-  const plainCategoryChips = categoryChips.filter(
-    (category) => !allocatedCategoryIds.has(category.id),
-  );
-  const visibleAllocationChips = allocationRows.slice(0, 3);
-  const visiblePlainChips = plainCategoryChips.slice(
-    0,
-    Math.max(0, 3 - visibleAllocationChips.length),
-  );
-  const hiddenChipCount = Math.max(
-    0,
-    allocationRows.length +
-      plainCategoryChips.length -
-      visibleAllocationChips.length -
-      visiblePlainChips.length,
-  );
-  const chips: SpendingPlanCardChipVM[] = [
-    ...visibleAllocationChips.map((allocation) => ({
-      type: 'allocation' as const,
-      id: allocation.categoryId,
-      allocation,
-    })),
-    ...visiblePlainChips.map((category) => ({
-      type: 'category' as const,
-      id: category.id,
-      category,
-    })),
+  const limitedIds = new Set(allocationRows.map((allocation) => allocation.categoryId));
+  const ordered = [
+    ...allocationRows.map((row) => ({ ...row, id: row.categoryId, name: row.categoryName })),
+    ...categoryChips.filter((category) => !limitedIds.has(category.id)),
   ];
-  if (hiddenChipCount > 0) chips.push({ type: 'more', id: 'more', count: hiddenChipCount });
+  const shown = ordered.length > CARD_CHIPS_MAX ? ordered.slice(0, CARD_CHIPS_MAX - 1) : ordered;
+  const hiddenCount = ordered.length - shown.length;
+  const chips: SpendingPlanCardChipVM[] = shown.map(({ id, name, icon, color }) => ({
+    id,
+    label: name,
+    accessibilityLabel: name,
+    glyph: { icon, color: glyphColorOn(color, CARD_CHIP_FILL) },
+  }));
+  if (hiddenCount > 0) {
+    chips.push({
+      id: 'more',
+      label: Strings.budgetPlanMoreCategoriesCount(hiddenCount),
+      accessibilityLabel: Strings.budgetPlansMoreCategoriesA11y(hiddenCount),
+    });
+  }
   return chips;
 }
 
@@ -760,27 +655,21 @@ export function buildSpendingPlanRows({
         totalDays: timing.totalDays,
         hasCategoryPressure: allocatedDetailRows.some((row) => row.isOver || row.isWarning),
       });
-      const cardChips = buildSpendingPlanCardChips({ allocationRows, categoryChips });
       const buffer = snapToZero(plan.total_amount - allocatedTotal);
       const flexible = Math.max(buffer, 0);
       const card = buildSpendingPlanCard({
         name: plan.name,
         startDate: plan.start_date,
         endDate: plan.end_date,
+        today,
         totalAmount: plan.total_amount,
         spent,
         left,
-        usedPercentage,
         elapsedPercentage,
-        pacePoints,
         isOver,
         timing,
         status,
-        allocatedTotal,
-        buffer,
-        chips: cardChips,
-        allocationRows,
-        categoryChips,
+        chips: buildSpendingPlanCardChips({ allocationRows, categoryChips }),
       });
       const hero = buildSpendingPlanHero({
         name: plan.name,
@@ -819,7 +708,6 @@ export function buildSpendingPlanRows({
         categoryCount: plan.categories.length,
         categoryChips,
         allocationRows,
-        cardChips,
         allocatedTotal,
         buffer,
         timing,

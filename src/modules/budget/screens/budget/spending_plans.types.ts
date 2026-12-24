@@ -1,10 +1,10 @@
 import type { DetailHeroModel } from '@/components/ui/detail_hero';
 import type { BudgetStatus } from '@/modules/budget/screens/budget/budget.helpers';
 import type { BudgetLimitTag } from '@/modules/budget/utils/budget_hero';
+import type { DateTileParts } from '@/utils/format_date';
 
 export type SpendingPlanLifecycle = 'upcoming' | 'active' | 'completed';
 export type SpendingPlanStatus = 'upcoming' | 'onTrack' | 'watch' | 'over';
-export type SpendingPlanStatusTone = 'accent' | 'success' | 'warning' | 'danger';
 
 export interface SpendingPlansSummaryStatusItemVM {
   key: 'onTrack' | 'watch' | 'over' | 'upcoming';
@@ -53,46 +53,27 @@ export interface SpendingPlanCategoryChipVM {
   spent: number;
 }
 
-export type SpendingPlanCardChipVM =
-  | { type: 'allocation'; id: string; allocation: SpendingPlanAllocationRowVM }
-  | { type: 'category'; id: string; category: SpendingPlanCategoryChipVM }
-  | { type: 'more'; id: 'more'; count: number };
-
-export interface SpendingPlanCardAllocationChipVM extends SpendingPlanAllocationRowVM {
-  amountLabel: string;
-  percentageLabel: string;
-  bandColor: string;
+export interface SpendingPlanCardChipVM {
+  id: string;
+  label: string;
   accessibilityLabel: string;
+  /** Absent on the `more` chip. */
+  glyph?: { icon: string; color: string };
 }
-
-export interface SpendingPlanCardCategoryChipVM extends SpendingPlanCategoryChipVM {
-  accessibilityLabel: string;
-}
-
-export type SpendingPlanCardDisplayChipVM =
-  | { type: 'allocation'; id: string; allocation: SpendingPlanCardAllocationChipVM }
-  | { type: 'category'; id: string; category: SpendingPlanCardCategoryChipVM }
-  | { type: 'more'; id: 'more'; count: number; label: string; accessibilityLabel: string };
 
 export interface SpendingPlanCardVM {
-  openDetailsAccessibilityLabel: string;
-  statusLabel: string;
-  statusTone: SpendingPlanStatusTone;
-  dateLabel: string;
-  balanceAmountLabel: string;
-  balanceMetaLabel: string;
-  balanceAccessibilityLabel: string;
-  balanceColor: string;
-  spentLabel: string;
-  percentageLabel: string;
-  progressColor: string;
-  progressStatus: BudgetStatus;
-  elapsedMarkerPercentage?: number;
-  elapsedMarkerColor?: string;
-  paceLabel?: string;
-  allocationFooterLabel: string;
-  allocationChips: SpendingPlanCardAllocationChipVM[];
-  chips: SpendingPlanCardDisplayChipVM[];
+  accessibilityLabel: string;
+  dateTile: DateTileParts & { fill: string; ink: string };
+  tag: BudgetLimitTag;
+  caption: string;
+  /** Absent on an upcoming plan; `tickPercentage`, 0 to 100, only on an active one. */
+  bar?: { share: number; color: string; tickPercentage?: number };
+  amountLabel: string;
+  amountCode: string;
+  amountMeta: string;
+  amountMetaColor: string;
+  dimmed: boolean;
+  chips: SpendingPlanCardChipVM[];
 }
 
 export type SpendingPlanDetailCategoryRowVM =
@@ -162,7 +143,6 @@ export interface SpendingPlanRowVM {
   categoryCount: number;
   categoryChips: SpendingPlanCategoryChipVM[];
   allocationRows: SpendingPlanAllocationRowVM[];
-  cardChips: SpendingPlanCardChipVM[];
   allocatedTotal: number;
   buffer: number;
   timing: SpendingPlanTimingVM;

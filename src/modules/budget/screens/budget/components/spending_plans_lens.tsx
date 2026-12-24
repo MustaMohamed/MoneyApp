@@ -3,6 +3,7 @@ import React from 'react';
 import { View } from 'react-native';
 
 import { Button } from '@/components/ui/button';
+import { ListCard } from '@/components/ui/list_card';
 import { Text } from '@/components/ui/text';
 import { Strings } from '@/constants/strings';
 import { Colors, Spacing } from '@/constants/theme';
@@ -18,7 +19,6 @@ interface SpendingPlansLensProps {
   summary: SpendingPlansSummaryVM;
   onCreate: () => void;
   onOpenDetails: (id: string) => void;
-  onDelete: (plan: { id: string; name: string }) => void;
 }
 
 export function SpendingPlansLens({
@@ -26,7 +26,6 @@ export function SpendingPlansLens({
   summary,
   onCreate,
   onOpenDetails,
-  onDelete,
 }: SpendingPlansLensProps) {
   return (
     <View>
@@ -35,16 +34,13 @@ export function SpendingPlansLens({
       </View>
 
       {rows.length > 0 ? (
-        <>
-          {rows.map((row) => (
-            <SpendingPlanCard
-              key={row.id}
-              row={row}
-              onOpenDetails={onOpenDetails}
-              onDelete={onDelete}
-            />
+        <ListCard className="mx-4 mt-3">
+          {rows.map((row, index) => (
+            <View key={row.id} className={index > 0 ? 'border-separator border-t' : undefined}>
+              <SpendingPlanCard row={row} onOpenDetails={onOpenDetails} />
+            </View>
           ))}
-        </>
+        </ListCard>
       ) : (
         <View className="min-h-[300px] items-center justify-center px-6">
           <View className="bg-surface h-[72px] w-[72px] items-center justify-center rounded-full">

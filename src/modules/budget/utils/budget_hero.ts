@@ -10,6 +10,7 @@ import { formatDisplayAmountParts } from '@/utils/format_amount';
 import { ratioHeldAtTie } from '@/utils/money';
 
 export const LIMIT_TAG_FILL_SHARE = 0.15;
+const UPCOMING_TAG_FILL_SHARE = 0.18;
 
 export function heroStatusTag(
   label: string,
@@ -27,12 +28,12 @@ export function heroStatusTag(
 
 export interface BudgetLimitTag {
   label: string;
-  icon: 'trending-up' | 'alert-circle';
+  icon: NonNullable<DetailHeroBadge['badgeIcon']>;
   fill: string;
   foreground: string;
 }
 
-type BudgetTagStatus = 'onTrack' | 'watch' | 'over';
+type BudgetTagStatus = 'onTrack' | 'watch' | 'over' | 'upcoming';
 
 export const BUDGET_HEALTH_ICONS = {
   'on-track': 'check-circle',
@@ -44,6 +45,7 @@ const BUDGET_STATUS_TAG_STYLE = {
   onTrack: { icon: BUDGET_HEALTH_ICONS['on-track'], tone: Colors.dark.positive },
   watch: { icon: BUDGET_HEALTH_ICONS.watch, tone: Colors.dark.gold },
   over: { icon: BUDGET_HEALTH_ICONS.over, tone: Colors.dark.negative },
+  upcoming: { icon: 'calendar-outline', tone: Colors.dark.text2 },
 } as const satisfies Record<BudgetTagStatus, { icon: DetailHeroBadge['badgeIcon']; tone: string }>;
 
 export function budgetStatusHeroTag(label: string, status: BudgetTagStatus): DetailHeroBadge {
@@ -51,12 +53,12 @@ export function budgetStatusHeroTag(label: string, status: BudgetTagStatus): Det
   return heroStatusTag(label, icon, tone);
 }
 
-function budgetLimitTag(label: string, status: 'watch' | 'over'): BudgetLimitTag {
+export function budgetLimitTag(label: string, status: BudgetTagStatus): BudgetLimitTag {
   const { icon, tone } = BUDGET_STATUS_TAG_STYLE[status];
   const { fill, foreground } = resolveBadgeColors({
     tone,
     backdrop: CoreTokens.surface,
-    fillShare: LIMIT_TAG_FILL_SHARE,
+    fillShare: status === 'upcoming' ? UPCOMING_TAG_FILL_SHARE : LIMIT_TAG_FILL_SHARE,
     inkShare: 1,
   });
   return { label, icon, fill, foreground };

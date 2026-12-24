@@ -32,13 +32,11 @@ import { EmptyMonthPreview } from '@/modules/budget/screens/budget/components/em
 import { FiftyThirtyTwentyLens } from '@/modules/budget/screens/budget/components/fifty_thirty_twenty';
 import { IncomeSheet } from '@/modules/budget/screens/budget/components/income_sheet';
 import { SetBudgetSheet } from '@/modules/budget/screens/budget/components/set_budget_sheet';
-import { SpendingPlanDeleteConfirmSheet } from '@/modules/budget/screens/budget/components/spending_plan_delete_confirm_sheet';
 import { SpendingPlansLens } from '@/modules/budget/screens/budget/components/spending_plans_lens';
 import { BudgetFilterSheet } from '@/modules/budget/screens/budget/filter';
 import { SpendingPlanSheet } from '@/modules/budget/screens/budget/spending_plan_sheet';
 import type { LensTab } from '@/modules/budget/store/budget.state';
 import { BUDGET_TAB_SHEET_OWNER } from '@/modules/budget/store/set_budget_sheet.state';
-import { useConfirmAction } from '@/utils/use_confirm_action.hook';
 
 const BUDGET_LENS_FILTERS: ReadonlyArray<SegmentFilterOption<LensTab>> = [
   {
@@ -76,7 +74,6 @@ export default function BudgetScreen() {
     copySelectedBudgets,
     copyPreviewBudgets,
     startEmpty,
-    removeSpendingPlanForMonth,
     openPlanDetails,
     openIncomeSheet,
     setExpandedBudgetGroup,
@@ -114,15 +111,6 @@ export default function BudgetScreen() {
       progressBackgroundColor={Colors.dark.surface}
     />
   );
-
-  const {
-    pendingPayload: pendingPlanDelete,
-    busy: planDeleteBusy,
-    error: planDeleteError,
-    request: requestPlanDelete,
-    confirm: confirmPlanDelete,
-    cancel: cancelPlanDelete,
-  } = useConfirmAction<{ id: string; name: string }>(removeSpendingPlanForMonth);
 
   useFocusEffect(
     useCallback(() => {
@@ -288,7 +276,6 @@ export default function BudgetScreen() {
             summary={state.spendingPlansSummary}
             onCreate={openAddPlan}
             onOpenDetails={openPlanDetails}
-            onDelete={requestPlanDelete}
           />
         </ScreenScroll>
       ) : (
@@ -341,16 +328,6 @@ export default function BudgetScreen() {
         budgetableCategories={state.budgetableCategories}
         editingPlan={state.editingPlan}
         owner="budget"
-      />
-      <SpendingPlanDeleteConfirmSheet
-        isOpen={pendingPlanDelete !== null}
-        planName={pendingPlanDelete?.name ?? ''}
-        busy={planDeleteBusy}
-        errorMessage={planDeleteError ? Strings.budgetPlanDeleteError : undefined}
-        onCancel={cancelPlanDelete}
-        onConfirm={() => {
-          void confirmPlanDelete();
-        }}
       />
       <IncomeSheet />
       <BudgetFilterSheet rows={state.rows} />
