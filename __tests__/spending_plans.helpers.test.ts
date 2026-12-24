@@ -5,6 +5,7 @@ import { Strings } from '@/constants/strings';
 import { Colors } from '@/constants/theme';
 import { CoreTokens } from '@/constants/theme_tokens';
 import { mixHex } from '@/modules/accounts/constants/account_badge_color';
+import { CHIP_UNSELECTED_FILL } from '@/modules/accounts/constants/account_glyph_color';
 import {
   contrastRatio,
   NON_TEXT_MIN_CONTRAST_RATIO,
@@ -171,8 +172,6 @@ describe('spending plan helpers', () => {
             categoryId: 'cat_food',
             categoryName: 'Food',
             allocatedAmount: 3000,
-            spent: 1200,
-            pct: 0.4,
           }),
         ],
       }),
@@ -200,10 +199,6 @@ describe('spending plan helpers', () => {
       icon: 'food',
       color: '#FF9900',
       allocatedAmount: 3000,
-      spent: 1200,
-      left: 1800,
-      pct: 0.4,
-      isOver: false,
     });
     expect(row.card.chips).toStrictEqual([
       {
@@ -251,7 +246,6 @@ describe('spending plan helpers', () => {
       name: 'Travel',
       icon: 'bag',
       color: '#0099FF',
-      spent: 125,
     });
     expect(row.card.chips).toStrictEqual([
       {
@@ -785,8 +779,6 @@ describe('a spend that ties its plan or its allocation to the cent is not over (
       bar: { share: 1, color: Colors.dark.budgetOver },
       amountMetaColor: Colors.dark.negative,
     });
-    expect(over.row.allocationRows[0].isOver).toBe(true);
-    expect(over.row.allocationRows[0].pct).toBeGreaterThan(1);
     expect(limitRow(over.row, 'cat_food')).toMatchObject({
       balanceColor: Colors.dark.negative,
       progressColor: Colors.dark.budgetOver,
@@ -803,7 +795,6 @@ describe('a spend that ties its plan or its allocation to the cent is not over (
       bar: { share: 1, color: Colors.dark.budgetNear },
       amountMetaColor: Colors.dark.text2,
     });
-    expect(tie.row.allocationRows[0]).toMatchObject({ isOver: false, pct: 1 });
     expect(limitRow(tie.row, 'cat_food')).toMatchObject({
       balanceColor: Colors.dark.text2,
       progressColor: Colors.dark.budgetNear,
@@ -2007,12 +1998,8 @@ describe('buildSpendingPlanCardChips (MA-357)', () => {
         icon: 'tag',
         color,
         allocatedAmount: 1000,
-        spent: 200,
-        left: 800,
-        pct: 0.2,
-        isOver: false,
       })),
-      categoryChips: names.map((name) => ({ id: name, name, icon: 'tag', color, spent: 200 })),
+      categoryChips: names.map((name) => ({ id: name, name, icon: 'tag', color })),
     });
   const more = (count: number) => ({
     id: 'more',
@@ -2058,8 +2045,9 @@ describe('buildSpendingPlanCardChips (MA-357)', () => {
       const glyph = chipsOf(['Food'], { color })[0].glyph;
       if (glyph === undefined) throw new Error('Expected a chip glyph');
 
-      const fill = mixHex(Colors.dark.surfaceEl, CoreTokens.surface, 0.4);
-      expect(contrastRatio(glyph.color, fill)).toBeGreaterThanOrEqual(NON_TEXT_MIN_CONTRAST_RATIO);
+      expect(contrastRatio(glyph.color, CHIP_UNSELECTED_FILL)).toBeGreaterThanOrEqual(
+        NON_TEXT_MIN_CONTRAST_RATIO,
+      );
     },
   );
 });

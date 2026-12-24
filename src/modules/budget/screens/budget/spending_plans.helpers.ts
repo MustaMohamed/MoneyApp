@@ -6,6 +6,7 @@ import { Strings } from '@/constants/strings';
 import { Colors } from '@/constants/theme';
 import { CoreTokens } from '@/constants/theme_tokens';
 import { mixHex } from '@/modules/accounts/constants/account_badge_color';
+import { CHIP_UNSELECTED_FILL } from '@/modules/accounts/constants/account_glyph_color';
 import {
   contrastRatio,
   NON_TEXT_MIN_CONTRAST_RATIO,
@@ -42,7 +43,6 @@ import {
   budgetHeroFigure,
   budgetLimitTag,
   budgetStatusHeroTag,
-  heroStatusTag,
   type BudgetLimitTag,
 } from '@/modules/budget/utils/budget_hero';
 import { rankedBy } from '@/modules/budget/utils/budget_row_order';
@@ -110,8 +110,6 @@ type LimitedCategory = SpendingPlanDetailCategoryVM &
 // D2 `.cat-tile`: the category colour at alpha 0x26 over the card surface.
 const CATEGORY_TILE_FILL_SHARE = 0x26 / 255;
 
-// `bg-default/40` as it paints on the card surface.
-const CARD_CHIP_FILL = mixHex(Colors.dark.surfaceEl, CoreTokens.surface, 0.4);
 const CARD_CHIPS_MAX = 3;
 
 /** `color` is a `#RRGGBB`; the glyph steps toward the text colour until it clears 3:1 on `fill`. */
@@ -124,12 +122,12 @@ export function resolveCategoryTileColors(color: string): { tileFill: string; gl
   return { tileFill, glyphColor: glyphColorOn(color, tileFill) };
 }
 
-function planHeroTag(status: Exclude<SpendingPlanStatus, 'upcoming'>): DetailHeroBadge {
+function planHeroTag(status: SpendingPlanStatus): DetailHeroBadge {
   return budgetStatusHeroTag(PLAN_ROW_TAGS[status].label, status);
 }
 
 const PLAN_HERO_TAGS: Record<SpendingPlanStatus, DetailHeroBadge> = {
-  upcoming: heroStatusTag(Strings.budgetPlansStatusUpcoming, 'calendar-outline', Colors.dark.text2),
+  upcoming: planHeroTag('upcoming'),
   onTrack: planHeroTag('onTrack'),
   watch: planHeroTag('watch'),
   over: planHeroTag('over'),
@@ -309,6 +307,7 @@ function buildSpendingPlanCard({
   const active = timing.lifecycle === 'active';
   const dimmed = timing.lifecycle === 'completed';
   const tag = dimmed && !isOver ? PLAN_WITHIN_LIMIT_ROW_TAG : PLAN_ROW_TAGS[status];
+  // Frame D1 draws every active plan's tile in the Watch tag's gold, whatever its own tag.
   const tileTag = active ? PLAN_ROW_TAGS.watch : PLAN_ROW_TAGS.upcoming;
   const totalLabel = formatAmount(totalAmount);
   const balanceLabel = formatAmount(remainingLabel(left).magnitude);
@@ -526,7 +525,7 @@ export function buildSpendingPlanCardChips({
     id,
     label: name,
     accessibilityLabel: name,
-    glyph: { icon, color: glyphColorOn(color, CARD_CHIP_FILL) },
+    glyph: { icon, color: glyphColorOn(color, CHIP_UNSELECTED_FILL) },
   }));
   if (hiddenCount > 0) {
     chips.push({
@@ -567,7 +566,6 @@ export function buildSpendingPlanRows({
           name: category.name,
           icon: category.icon,
           color: category.color,
-          spent: spend[category.id] ?? 0,
         }));
       const spent = plan.categories.reduce(
         (total, row) => total + (spend[row.category_id] ?? 0),
@@ -581,19 +579,12 @@ export function buildSpendingPlanRows({
         )
         .map((row) => {
           const category = categoryById.get(row.category_id);
-          const allocatedAmount = row.allocated_amount;
-          const categorySpent = spend[row.category_id] ?? 0;
-          const { isOver, pct } = allocationRatio(categorySpent, allocatedAmount);
           return {
             categoryId: row.category_id,
             categoryName: category?.name ?? row.category_id,
             icon: category?.icon ?? 'tag',
             color: category?.color ?? Colors.dark.text1,
-            allocatedAmount,
-            spent: categorySpent,
-            left: allocatedAmount - categorySpent,
-            pct,
-            isOver,
+            allocatedAmount: row.allocated_amount,
           };
         });
       const allocatedTotal = plan.categories.reduce(

@@ -39,10 +39,6 @@ export interface SpendingPlanAllocationRowVM {
   icon: string;
   color: string;
   allocatedAmount: number;
-  spent: number;
-  left: number;
-  pct: number;
-  isOver: boolean;
 }
 
 export interface SpendingPlanCategoryChipVM {
@@ -50,7 +46,6 @@ export interface SpendingPlanCategoryChipVM {
   name: string;
   icon: string;
   color: string;
-  spent: number;
 }
 
 export interface SpendingPlanCardChipVM {
