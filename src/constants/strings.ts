@@ -649,7 +649,7 @@ export const Strings = {
   budgetPlanEndDate: 'Ends',
   budgetPlanCategories: 'Categories',
   budgetPlanPickCategories: 'Pick categories',
-  budgetPlanMoreCategoriesCount: moreCount,
+  budgetPlanMoreCategoriesCount: (count: number) => `${moreCount(count)} more`,
   budgetPlanCategoriesValue: (names: readonly string[], more: number) =>
     more > 0 ? `${names.join(', ')} ${moreCount(more)}` : names.join(', '),
   budgetPlanDailyLine: (days: number, amount: string) =>
@@ -713,9 +713,6 @@ export const Strings = {
   budgetPlansStatusOver: 'Over',
   budgetPlansLeftStatus: 'left',
   budgetPlansOverStatus: 'over',
-  budgetPlansRemoveA11y: 'Remove plan',
-  budgetPlansOpenDetailsA11y: (name: string) => `Open ${name} details`,
-  budgetPlansDateRange: (start: string, end: string) => `${start} - ${end}`,
   budgetPlansDateWithLifecycle: (range: string, lifecycle: string) => `${range} · ${lifecycle}`,
   budgetPlansEndsToday: 'ends today',
   budgetPlansEndsTomorrow: 'ends tomorrow',
@@ -725,15 +722,10 @@ export const Strings = {
   budgetPlansEndedYesterday: 'ended yesterday',
   budgetPlansEndedDaysAgo: (days: number) => `ended ${days} days ago`,
   budgetPlansCardBalanceMeta: (currency: string, status: string) => `${currency} ${status}`,
-  budgetPlansCardBalanceA11y: (amount: string, meta: string) => `${amount} ${meta}`,
-  budgetPlansCardSpentOf: (spent: string, total: string) => `${spent} / ${total} spent`,
-  budgetPlansPaceAhead: (points: number) => `${points} pts ahead of pace`,
-  budgetPlansPaceUnder: (points: number) => `${points} pts under pace`,
-  budgetPlansPaceEven: onPace,
-  budgetPlansFinishedLeft: (amount: string) => `${amount} left at finish`,
-  budgetPlansFinishedOver: (amount: string) => `${amount} over at finish`,
-  budgetPlansCardAllocationFooter: (assigned: string, flexible: string) =>
-    `${assigned} assigned · ${flexible} flexible`,
+  budgetPlansLeftOfTotal: (left: string, total: string) => `${left} left of ${total}`,
+  budgetPlansOverTotal: (over: string, total: string) => `${over} over ${total}`,
+  budgetPlansPlannedMeta: 'planned',
+  budgetPlansActualMeta: 'actual',
   budgetPlansDetailAssigned: 'Assigned',
   budgetPlansDetailFlexible: 'Flexible',
   budgetPlansDetailTitle: 'Plan',
@@ -804,13 +796,6 @@ export const Strings = {
     date: string,
     category: string,
   ) => `${title}, ${amount}, ${date}, ${category}`,
-  budgetPlansAllocationChipA11y: (
-    category: string,
-    spent: string,
-    allocated: string,
-    percentage: number,
-  ) => `${category}, ${spent} of ${allocated}, ${percentage}% used`,
-  budgetPlansCategoryChipA11y: (category: string, spent: string) => `${category}, ${spent} spent`,
   budgetPlansMoreCategoriesA11y: (count: number) =>
     `${count} more ${count === 1 ? 'category' : 'categories'}`,
   budgetPlansCategoriesCount: (count: number) =>

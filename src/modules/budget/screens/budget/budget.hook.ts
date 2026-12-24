@@ -119,7 +119,6 @@ export function useBudget() {
   const loadCopyPreview = useBudgetStore.getState().loadCopyPreview;
   const copyBudgetsToMonth = useBudgetStore.getState().copyBudgetsToMonth;
   const setSpendingPlan = useBudgetStore.getState().setSpendingPlan;
-  const removeSpendingPlan = useBudgetStore.getState().removeSpendingPlan;
   const {
     selectedMonth,
     copySourceMonth,
@@ -481,13 +480,6 @@ export function useBudget() {
     setCopySelectedBudgetIds(copyRows.map((row) => row.id));
   }, [copyRows, setCopySelectedBudgetIds]);
 
-  const removeSpendingPlanForMonth = useCallback(
-    async ({ id }: { id: string; name: string }) => {
-      await removeSpendingPlan(id, selectedMonth);
-    },
-    [removeSpendingPlan, selectedMonth],
-  );
-
   const openPlanDetails = useCallback(
     (planId: string) => {
       router.push({
@@ -613,9 +605,7 @@ export function useBudget() {
     copySelectedBudgets,
     copyPreviewBudgets: emptyMonth.copyPreviewBudgets,
     startEmpty: emptyMonth.startEmpty,
-    removeSpendingPlanForMonth,
     setSpendingPlan,
-    removeSpendingPlan,
     refresh,
     goToCategory,
     pressCategoryRow,

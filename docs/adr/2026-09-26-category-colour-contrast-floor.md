@@ -19,6 +19,8 @@ Stored values stay the truth. No code maps a stored category colour to another a
 
 **Amended 2026-12-21 (#1068, MA-353).** A filter sheet's category option glyph is the stored colour stepped toward the text colour by `resolveAccountGlyphColor` (`src/modules/accounts/constants/account_glyph_color.ts`) until it clears 3:1 on the sheet surface and on both pill fills. The migrated tones read 2.95 to 2.98:1 on the selected pill, gold at 15%. The stored value stays the truth. `resolveCategoryTileColors` (`src/modules/budget/screens/budget/spending_plans.helpers.ts`) would step it the same way below 3:1 on the budget category tiles, which every colour the category form offers already clears.
 
+**Amended 2026-12-24 (#1072, MA-357).** `buildSpendingPlanCardChips` (`src/modules/budget/screens/budget/spending_plans.helpers.ts`) steps a plan row chip's glyph the same way below 3:1 on that chip's fill, `CHIP_UNSELECTED_FILL`, which every stock colour already clears.
+
 ## 3. The guard is the value
 
 The `UPDATE` matches the 13 old hexes by exact, uppercase value, never by id or `is_default`: a user who picked a swatch chose a family, and the family survives the move. `#6B7F99` (Other, Other Income) already clears the floor and is not in the list. A colour outside the list is the user's own and is never written. Every writer stores uppercase (the seeds and `CategoryColors`), so a lowercase variant is treated as a user colour. The `SET` names `color` alone; `updated_at` does not move on any row.

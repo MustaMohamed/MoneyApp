@@ -50,17 +50,36 @@ function weekdayOf(year: number, month: number, day: number): string {
   return WEEKDAYS_SHORT[new Date(year, month - 1, day).getDay()];
 }
 
-/** `Thu 12 – Sun 15 Nov`: the month once when both dates share it, a year outside `today`'s on its date. */
-export function formatWeekdayDateRange(startDate: string, endDate: string, today: string): string {
+function formatDayRange(
+  startDate: string,
+  endDate: string,
+  today: string,
+  dayText: (year: number, month: number, day: number) => string,
+): string {
   const [startYear, startMonth, startDay] = startDate.split('-').map(Number);
   const [endYear, endMonth, endDay] = endDate.split('-').map(Number);
-  if (startYear !== endYear || startMonth !== endMonth) {
-    return `${formatShortWeekdayDate(startDate, today)} – ${formatShortWeekdayDate(endDate, today)}`;
-  }
-  const startWeekday = weekdayOf(startYear, startMonth, startDay);
-  const endWeekday = weekdayOf(endYear, endMonth, endDay);
-  const year = startYear === Number(today.slice(0, 4)) ? '' : ` ${startYear}`;
-  return `${startWeekday} ${startDay} – ${endWeekday} ${endDay} ${MONTHS_SHORT[startMonth - 1]}${year}`;
+  const monthText = (year: number, month: number) =>
+    year === Number(today.slice(0, 4))
+      ? ` ${MONTHS_SHORT[month - 1]}`
+      : ` ${MONTHS_SHORT[month - 1]} ${year}`;
+  const sharesMonth = startYear === endYear && startMonth === endMonth;
+  const start = `${dayText(startYear, startMonth, startDay)}${sharesMonth ? '' : monthText(startYear, startMonth)}`;
+  return `${start} – ${dayText(endYear, endMonth, endDay)}${monthText(endYear, endMonth)}`;
+}
+
+/** `Thu 12 – Sun 15 Nov`: the month once when both dates share it, a year outside `today`'s on its date. */
+export function formatWeekdayDateRange(startDate: string, endDate: string, today: string): string {
+  return formatDayRange(
+    startDate,
+    endDate,
+    today,
+    (year, month, day) => `${weekdayOf(year, month, day)} ${day}`,
+  );
+}
+
+/** `16 – 22 Nov`: `formatWeekdayDateRange` without the weekdays. */
+export function formatDayMonthRange(startDate: string, endDate: string, today: string): string {
+  return formatDayRange(startDate, endDate, today, (_year, _month, day) => String(day));
 }
 
 export function formatMonthYear(dateStr: string): string {

@@ -1,5 +1,6 @@
 import {
   formatDateTileParts,
+  formatDayMonthRange,
   formatShortDate,
   formatShortMonthYear,
   formatMonthYear,
@@ -133,5 +134,19 @@ describe('formatWeekdayDateRange (MA-331)', () => {
     ['2028-02-28', '2028-03-01', '2028-02-28', 'Mon 28 Feb – Wed 1 Mar'],
   ])('reads %s to %s on %s as %s', (startDate, endDate, today, badge) => {
     expect(formatWeekdayDateRange(startDate, endDate, today)).toBe(badge);
+  });
+});
+
+describe('formatDayMonthRange (MA-357)', () => {
+  it.each([
+    ['2026-11-16', '2026-11-22', '2026-11-14', '16 – 22 Nov'],
+    ['2026-11-28', '2026-12-03', '2026-11-14', '28 Nov – 3 Dec'],
+    ['2026-12-30', '2027-01-02', '2026-11-14', '30 Dec – 2 Jan 2027'],
+    ['2026-11-12', '2026-11-12', '2026-11-14', '12 – 12 Nov'],
+    ['2027-01-05', '2027-01-09', '2026-11-14', '5 – 9 Jan 2027'],
+    ['2027-12-28', '2028-01-03', '2026-11-14', '28 Dec 2027 – 3 Jan 2028'],
+    ['2028-02-29', '2028-03-31', '2028-02-28', '29 Feb – 31 Mar'],
+  ])('reads %s to %s on %s as %s', (startDate, endDate, today, range) => {
+    expect(formatDayMonthRange(startDate, endDate, today)).toBe(range);
   });
 });

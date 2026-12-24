@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
+import { fireEvent, render, screen } from '@testing-library/react-native';
 import type { ReactElement, ReactNode } from 'react';
 
 import { BudgetGroup, CategoryType } from '@/constants/enums';
@@ -20,7 +20,6 @@ interface RefreshControlTestProps {
 }
 
 let latestRefreshControl: ReactElement<RefreshControlTestProps> | undefined;
-let mockPendingConfirmPayload: { id: string; name: string } | null = null;
 
 jest.mock('@/modules/budget/screens/budget/budget.hook', () => ({
   useBudget: jest.fn(),
@@ -203,22 +202,6 @@ jest.mock('@/modules/budget/screens/budget/components/empty_month_preview', () =
 }));
 jest.mock('@/components/ui/swipeable_row', () => ({ closeAllRows: jest.fn() }));
 jest.mock('uniwind', () => ({ withUniwind: <T,>(component: T): T => component }));
-jest.mock('@/utils/use_confirm_action.hook', () => ({
-  useConfirmAction: (action: (payload: { id: string; name: string }) => Promise<void>) => ({
-    pendingPayload: mockPendingConfirmPayload,
-    busy: false,
-    request: (payload: { id: string; name: string }) => {
-      mockPendingConfirmPayload = payload;
-    },
-    confirm: jest.fn(() =>
-      mockPendingConfirmPayload === null ? undefined : action(mockPendingConfirmPayload),
-    ),
-    cancel: jest.fn(() => {
-      mockPendingConfirmPayload = null;
-    }),
-    action,
-  }),
-}));
 jest.mock('@/modules/budget/screens/budget/components/budget_screen_skeleton', () => ({
   BudgetScreenSkeleton: ({ variant = 'categories' }: { variant?: string }) => {
     const { Text, View } = jest.requireActual<typeof import('react-native')>('react-native');
@@ -328,13 +311,11 @@ jest.mock('@/modules/budget/screens/budget/components/spending_plans_lens', () =
     summary,
     onOpenDetails,
     onCreate,
-    onDelete,
   }: {
-    rows: Array<{ id: string; name?: string }>;
+    rows: Array<{ id: string }>;
     summary: { monthLabel: string };
     onOpenDetails: (id: string) => void;
     onCreate: () => void;
-    onDelete: (plan: { id: string; name: string }) => void;
   }) => {
     const { Pressable, Text, View } =
       jest.requireActual<typeof import('react-native')>('react-native');
@@ -346,50 +327,16 @@ jest.mock('@/modules/budget/screens/budget/components/spending_plans_lens', () =
           <Text>create spending plan</Text>
         </Pressable>
         {rows.map((row) => (
-          <View key={row.id}>
-            <Pressable
-              accessibilityLabel={`open plan ${row.id}`}
-              onPress={() => onOpenDetails(row.id)}
-            >
-              <Text>{`open plan ${row.id}`}</Text>
-            </Pressable>
-            <Pressable
-              accessibilityLabel={`delete plan ${row.id}`}
-              onPress={() => onDelete({ id: row.id, name: row.name ?? row.id })}
-            >
-              <Text>{`delete plan ${row.id}`}</Text>
-            </Pressable>
-          </View>
+          <Pressable
+            key={row.id}
+            accessibilityLabel={`open plan ${row.id}`}
+            onPress={() => onOpenDetails(row.id)}
+          >
+            <Text>{`open plan ${row.id}`}</Text>
+          </Pressable>
         ))}
       </View>
     );
-  },
-}));
-jest.mock('@/modules/budget/screens/budget/components/spending_plan_delete_confirm_sheet', () => ({
-  SpendingPlanDeleteConfirmSheet: ({
-    isOpen,
-    planName,
-    onConfirm,
-    onCancel,
-  }: {
-    isOpen: boolean;
-    planName: string;
-    onConfirm: () => void;
-    onCancel: () => void;
-  }) => {
-    const { Pressable, Text, View } =
-      jest.requireActual<typeof import('react-native')>('react-native');
-    return isOpen ? (
-      <View>
-        <Text>{`plan-delete:${planName}`}</Text>
-        <Pressable accessibilityLabel="confirm plan delete" onPress={onConfirm}>
-          <Text>confirm plan delete</Text>
-        </Pressable>
-        <Pressable accessibilityLabel="cancel plan delete" onPress={onCancel}>
-          <Text>cancel plan delete</Text>
-        </Pressable>
-      </View>
-    ) : null;
   },
 }));
 jest.mock('@/modules/budget/screens/budget/components/fifty_thirty_twenty', () => ({
@@ -666,9 +613,7 @@ function mockUseBudget(state: Partial<BudgetScreenState> = {}) {
     copySelectedBudgets: jest.fn(),
     copyPreviewBudgets: jest.fn(),
     startEmpty: jest.fn(),
-    removeSpendingPlanForMonth: jest.fn(),
     setSpendingPlan: jest.fn(),
-    removeSpendingPlan: jest.fn(),
     pressCategoryRow: jest.fn(),
     refresh: jest.fn(),
     goToCategory: jest.fn(),
@@ -685,7 +630,6 @@ describe('BudgetScreen', () => {
   beforeEach(() => {
     jest.clearAllMocks();
     latestRefreshControl = undefined;
-    mockPendingConfirmPayload = null;
     mockUseBudget();
   });
 
@@ -1031,9 +975,7 @@ describe('BudgetScreen', () => {
       clearCopySelection: jest.fn(),
       setCopySourceMonth: jest.fn(),
       copySelectedBudgets: jest.fn(),
-      removeSpendingPlanForMonth: jest.fn(),
       setSpendingPlan: jest.fn(),
-      removeSpendingPlan: jest.fn(),
       refresh: jest.fn(),
       goToCategory: jest.fn(),
     });
@@ -1043,55 +985,6 @@ describe('BudgetScreen', () => {
     await fireEvent.press(getByLabelText('open plan plan_trip'));
 
     expect(openPlanDetails).toHaveBeenCalledWith('plan_trip');
-  });
-
-  it('confirms before removing a spending plan', async () => {
-    const removeSpendingPlanForMonth = jest.fn().mockResolvedValue(undefined);
-    mockedUseBudget.mockReturnValue({
-      state: {
-        ...baseState,
-        hasLoaded: true,
-        presentation: 'content',
-        lensTab: 'plans',
-        spendingPlanRows: [{ id: 'plan_trip', name: 'Alexandria weekend' } as never],
-      },
-      openAdd: jest.fn(),
-      openEdit: jest.fn(),
-      openAddPlan: jest.fn(),
-      openEditPlan: jest.fn(),
-      openPlanDetails: jest.fn(),
-      setLensTab: jest.fn(),
-      setSelectedMonth: jest.fn(),
-      openCopy: jest.fn(),
-      closeCopy: jest.fn(),
-      toggleCopyBudgetId: jest.fn(),
-      selectAllCopyBudgets: jest.fn(),
-      clearCopySelection: jest.fn(),
-      setCopySourceMonth: jest.fn(),
-      copySelectedBudgets: jest.fn(),
-      removeSpendingPlanForMonth,
-      setSpendingPlan: jest.fn(),
-      removeSpendingPlan: jest.fn(),
-      refresh: jest.fn(),
-      goToCategory: jest.fn(),
-    });
-
-    const { findByText, getByLabelText, rerender } = await render(<BudgetScreen />);
-
-    await fireEvent.press(getByLabelText('delete plan plan_trip'));
-
-    expect(removeSpendingPlanForMonth).not.toHaveBeenCalled();
-    await rerender(<BudgetScreen />);
-    expect(await findByText('plan-delete:Alexandria weekend')).toBeTruthy();
-
-    await fireEvent.press(getByLabelText('confirm plan delete'));
-
-    await waitFor(() =>
-      expect(removeSpendingPlanForMonth).toHaveBeenCalledWith({
-        id: 'plan_trip',
-        name: 'Alexandria weekend',
-      }),
-    );
   });
 
   it('keeps the header Copy budgets action when the default source month has no rows', async () => {
@@ -1131,9 +1024,7 @@ describe('BudgetScreen', () => {
       clearCopySelection: jest.fn(),
       setCopySourceMonth,
       copySelectedBudgets: jest.fn(),
-      removeSpendingPlanForMonth: jest.fn(),
       setSpendingPlan: jest.fn(),
-      removeSpendingPlan: jest.fn(),
       refresh: jest.fn(),
       goToCategory: jest.fn(),
     });

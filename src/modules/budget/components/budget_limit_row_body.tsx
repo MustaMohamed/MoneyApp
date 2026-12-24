@@ -1,3 +1,4 @@
+import { cn } from 'heroui-native';
 import React from 'react';
 import { View, useWindowDimensions } from 'react-native';
 
@@ -24,6 +25,8 @@ interface BudgetLimitRowBodyProps {
   amountWord: string;
   amountWordColor: string;
   amountMinWidth?: number;
+  dimmed?: boolean;
+  captionWraps?: boolean;
   children?: React.ReactNode;
 }
 
@@ -36,11 +39,14 @@ export function BudgetLimitRowBody({
   amountWord,
   amountWordColor,
   amountMinWidth,
+  dimmed = false,
+  captionWraps = false,
   children,
 }: BudgetLimitRowBodyProps) {
   const { fontScale } = useWindowDimensions();
   const stacked = resolveRowStacking(fontScale) === 'stacked';
   const lines = resolveUncappedLinesAboveOne(1, fontScale);
+  const ink = dimmed ? 'text-foreground/60' : 'text-foreground';
   return (
     <View
       className="min-w-0"
@@ -56,7 +62,7 @@ export function BudgetLimitRowBody({
           style={{ flexDirection: stacked ? 'column' : 'row', gap: Spacing.xxs }}
         >
           <Text
-            className="font-inter-medium text-foreground"
+            className={cn('font-inter-medium', ink)}
             numberOfLines={resolveLoneWordLines(name, lines, fontScale)}
             style={{ ...NAME_TEXT, flexShrink: 1 }}
           >
@@ -66,7 +72,7 @@ export function BudgetLimitRowBody({
         </View>
         <Text
           className="font-inter text-content-secondary mt-0.5"
-          numberOfLines={lines}
+          numberOfLines={captionWraps ? undefined : lines}
           style={MICRO_TEXT}
         >
           {caption}
@@ -78,7 +84,7 @@ export function BudgetLimitRowBody({
         style={amountMinWidth === undefined ? undefined : { minWidth: amountMinWidth }}
       >
         <View className="items-baseline" style={{ flexDirection: 'row', gap: Spacing.xxs }}>
-          <Text className="font-sora text-foreground" style={NAME_TEXT}>
+          <Text className={cn('font-sora', ink)} style={NAME_TEXT}>
             {amountLabel}
           </Text>
           <Text className="font-inter text-content-secondary" style={MICRO_TEXT}>

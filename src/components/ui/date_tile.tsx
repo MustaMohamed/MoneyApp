@@ -3,24 +3,46 @@ import React from 'react';
 import { View } from 'react-native';
 
 import { DETAIL_HERO_TILE_STYLE } from '@/components/ui/detail_hero.geometry';
-import { LetterSpacing, Type, lineHeightFor } from '@/constants/theme';
+import { LetterSpacing, Radius, Size, Type, lineHeightFor } from '@/constants/theme';
 import type { DateTileParts } from '@/utils/format_date';
 
 const DATE_TILE_MONTH_OPACITY = 0.85;
 
+const DATE_TILE_SIZES = {
+  sm: {
+    tile: {
+      ...DETAIL_HERO_TILE_STYLE,
+      width: Size.spendingPlanLimitTile,
+      height: Size.spendingPlanLimitTile,
+      borderRadius: Radius.sm,
+    },
+    month: Type.chipMeta,
+    day: Type.caption,
+  },
+  lg: { tile: DETAIL_HERO_TILE_STYLE, month: Type.pillLabel, day: Type.dateTileDay },
+} as const;
+
 export interface DateTileProps extends DateTileParts {
   fill: string;
   ink: string;
+  size?: keyof typeof DATE_TILE_SIZES;
 }
 
 /** No HeroUI primitive draws a two-line date square: `Avatar` holds one fallback text and `Chip` is a one-line pill. */
-export function DateTile({ month, day, fill, ink }: DateTileProps): React.ReactElement {
+export function DateTile({
+  month,
+  day,
+  fill,
+  ink,
+  size = 'lg',
+}: DateTileProps): React.ReactElement {
+  const sizes = DATE_TILE_SIZES[size];
   return (
-    // The caller's date badge speaks the dates.
+    // The caller's own label speaks for the tile.
     <View
       importantForAccessibility="no-hide-descendants"
       accessibilityElementsHidden
-      style={{ ...DETAIL_HERO_TILE_STYLE, backgroundColor: fill }}
+      style={{ ...sizes.tile, backgroundColor: fill }}
     >
       <Typography
         allowFontScaling={false}
@@ -30,8 +52,8 @@ export function DateTile({ month, day, fill, ink }: DateTileProps): React.ReactE
           color: ink,
           opacity: DATE_TILE_MONTH_OPACITY,
           letterSpacing: LetterSpacing.eyebrow,
-          fontSize: Type.pillLabel,
-          lineHeight: lineHeightFor(Type.pillLabel),
+          fontSize: sizes.month,
+          lineHeight: lineHeightFor(sizes.month),
         }}
       >
         {month}
@@ -42,8 +64,8 @@ export function DateTile({ month, day, fill, ink }: DateTileProps): React.ReactE
         className="font-sora-bold tabular-nums"
         style={{
           color: ink,
-          fontSize: Type.dateTileDay,
-          lineHeight: lineHeightFor(Type.dateTileDay),
+          fontSize: sizes.day,
+          lineHeight: lineHeightFor(sizes.day),
         }}
       >
         {day}

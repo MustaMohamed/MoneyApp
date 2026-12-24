@@ -195,7 +195,6 @@ const NAMED_ROWS = [
       `${TRANSACTIONS}/transaction_form/index.tsx`,
       `${TRANSACTIONS}/transaction_form/transaction_form_body.tsx`,
       BUDGET_PICKER,
-      `${BUDGET}/components/spending_plan_allocation_chip.tsx`,
       `${BUDGET}/components/spending_plan_card.tsx`,
       `${BUDGET}/components/spending_plan_category_chip.tsx`,
       `${BUDGET}/components/spending_plans_lens.tsx`,
@@ -258,8 +257,8 @@ const NAMED_ROWS = [
   },
   {
     files: [TRANSACTIONS_INDEX],
-    banned: ['useConfirmAction', 'useTransactionFormState', 'useTransactionStore'].map(identifier),
-    rule: 'in the transactions template; its hook owns confirm, form and store access',
+    banned: ['useTransactionFormState', 'useTransactionStore'].map(identifier),
+    rule: 'in the transactions template; its hook owns form and store access',
     required: [tag('ListRail')],
     needs: 'the transactions screen filters through `ListRail`',
   },
