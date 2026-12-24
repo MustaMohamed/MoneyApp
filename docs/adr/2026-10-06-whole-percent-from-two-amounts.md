@@ -48,6 +48,8 @@ The largest product is cents times days times 200, the doubled numerator inside 
 | plan allocation chip, detail category row and pressure insight, through the file-local `allocationPercentage` | `wholePercent` | amounts: spent, allocated | an allocation of 0 prints 100 when over and 0 otherwise (ADR 2026-10-04 §4) |
 | 50/30/20 summary and contributor share | `wholePercent` | whole-pound amounts | 0 |
 
+**Amended 2026-12-24, MA-357 (#1072).** The plan card's `<n>% used` and `allocationPercentage` are deleted. The elapsed percent now places today's tick on the plan row and on plan detail's limit rows.
+
 `buildSpendingPlanRows` makes `usedPercentage`, `elapsedPercentage` and `pacePoints` once per plan and hands them to the card and the detail, so the card's marker sits at the percent the detail prints as time elapsed. The pace line reads `On pace` at 0 points. The detail's pace insight takes the warning colour only above 0 points, the integer the label reads.
 
 ## 4. Steps that compare in cents

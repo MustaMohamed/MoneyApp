@@ -154,6 +154,8 @@ only a database-enforced defensive assertion — it also backstops an invariant 
 application code changes could plausibly break**, which is closer to the render-phase throw class
 the boundary exists for than the currency case is.
 
+**Amended 2026-12-24, MA-357 (#1072).** `buildSpendingPlanCardDisplayChips` and its two chip lookup throws are deleted. `buildSpendingPlanCardChips` builds each chip from its category and looks nothing up.
+
 The transaction-domain throw sites in `transaction_amounts.ts` and `transaction_policy.ts` are
 reached only from repository methods and async submit handlers (e.g.
 `add_transaction.hook.ts`, inside its submit handler's `try` block, after `setSaving(true)`) —
