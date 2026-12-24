@@ -20,7 +20,11 @@ import {
   resolveCategoryTileColors,
 } from '@/modules/budget/screens/budget/spending_plans.helpers';
 import { computeSpendingPlansSummary } from '@/modules/budget/screens/budget/spending_plans_summary.helpers';
-import { BUDGET_LIMIT_TAGS, heroStatusTag } from '@/modules/budget/utils/budget_hero';
+import {
+  BUDGET_LIMIT_TAGS,
+  budgetLimitTag,
+  heroStatusTag,
+} from '@/modules/budget/utils/budget_hero';
 import { budgetBandColor } from '@/modules/budget/utils/budget_summary';
 import type { Category } from '@/modules/categories/entities/category.entity';
 import {
@@ -112,12 +116,14 @@ const plan: SpendingPlanWithCategories = {
 
 function planFixture({
   id = 'plan_trip',
+  name = `Plan ${id}`,
   startDate = '2026-07-08',
   endDate = '2026-07-18',
   totalAmount = 8000,
   categoryRows = [{ plan_id: id, category_id: 'cat_food', allocated_amount: 3000 }],
 }: {
   id?: string;
+  name?: string;
   startDate?: string;
   endDate?: string;
   totalAmount?: number;
@@ -125,7 +131,7 @@ function planFixture({
 } = {}): SpendingPlanWithCategories {
   return {
     id,
-    name: `Plan ${id}`,
+    name,
     start_date: startDate,
     end_date: endDate,
     total_amount: totalAmount,
@@ -173,7 +179,7 @@ describe('spending plan helpers', () => {
     ]);
   });
 
-  it('derives a display-ready compact active card and allocation chip', () => {
+  it('derives the allocation row of an active plan and a card chip that holds no amount', () => {
     const row = buildSpendingPlanRows({
       plans: [
         planFixture({
@@ -188,26 +194,6 @@ describe('spending plan helpers', () => {
       today: '2026-07-13',
     })[0];
 
-    expect(row.card).toEqual(
-      expect.objectContaining({
-        statusLabel: 'Watch',
-        statusTone: 'warning',
-        dateLabel: 'Jul 13 - Aug 1 · 19 days left',
-        balanceAmountLabel: '6,800',
-        balanceMetaLabel: 'EGP left',
-        balanceColor: Colors.dark.positive,
-        spentLabel: '1,200 / 8,000 spent',
-        percentageLabel: '15% used',
-        progressColor: Colors.dark.gold,
-        progressStatus: 'under',
-        elapsedMarkerPercentage: 5,
-        elapsedMarkerColor: Colors.shared.transferBlue,
-        paceLabel: '10 pts ahead of pace',
-        allocationFooterLabel: '3,000 assigned · 5,000 flexible',
-        openDetailsAccessibilityLabel: 'Open Plan plan_trip details',
-        balanceAccessibilityLabel: '6,800 EGP left',
-      }),
-    );
     expect(row.allocationRows[0]).toEqual({
       categoryId: 'cat_food',
       categoryName: 'Food',
@@ -219,86 +205,14 @@ describe('spending plan helpers', () => {
       pct: 0.4,
       isOver: false,
     });
-    const allocationChip = row.card.chips[0];
-    expect(allocationChip.type).toBe('allocation');
-    if (allocationChip.type !== 'allocation') throw new Error('Expected allocation chip');
-    expect(allocationChip.id).toBe('cat_food');
-    expect(allocationChip.allocation.amountLabel).toBe('1,200/3,000');
-    expect(allocationChip.allocation.percentageLabel).toBe('40%');
-    expect(allocationChip.allocation.bandColor).toBe(Colors.dark.budgetUnder);
-    expect(allocationChip.allocation.accessibilityLabel).toBe('Food, 1,200 of 3,000, 40% used');
-  });
-
-  it('derives lifecycle copy and omits the elapsed marker outside active plans', () => {
-    const [upcoming, completed, completedOver] = buildSpendingPlanRows({
-      plans: [
-        planFixture({
-          id: 'upcoming',
-          startDate: '2026-07-18',
-          endDate: '2026-07-21',
-          categoryRows: [{ plan_id: 'upcoming', category_id: 'cat_food', allocated_amount: null }],
-        }),
-        planFixture({
-          id: 'completed',
-          startDate: '2026-07-01',
-          endDate: '2026-07-12',
-          totalAmount: 1000,
-          categoryRows: [{ plan_id: 'completed', category_id: 'cat_food', allocated_amount: null }],
-        }),
-        planFixture({
-          id: 'completed_over',
-          startDate: '2026-07-01',
-          endDate: '2026-07-11',
-          totalAmount: 1000,
-          categoryRows: [
-            { plan_id: 'completed_over', category_id: 'cat_food', allocated_amount: null },
-          ],
-        }),
-      ],
-      categories,
-      spendByPlanId: {
-        upcoming: { cat_food: 0 },
-        completed: { cat_food: 800 },
-        completed_over: { cat_food: 1100 },
+    expect(row.card.chips).toStrictEqual([
+      {
+        id: 'cat_food',
+        label: 'Food',
+        accessibilityLabel: 'Food',
+        glyph: { icon: 'food', color: expect.any(String) },
       },
-      selectedMonth: '2026-07',
-      today: '2026-07-13',
-    });
-
-    expect(upcoming.card).toEqual(
-      expect.objectContaining({
-        statusLabel: 'Upcoming',
-        statusTone: 'accent',
-        dateLabel: 'Jul 18 - Jul 21 · starts in 5 days',
-      }),
-    );
-    expect(upcoming.card).not.toHaveProperty('elapsedMarkerPercentage');
-    expect(upcoming.card).not.toHaveProperty('paceLabel');
-
-    expect(completed.card).toEqual(
-      expect.objectContaining({
-        statusLabel: 'On track',
-        statusTone: 'success',
-        dateLabel: 'Jul 1 - Jul 12 · ended yesterday',
-        paceLabel: '200 left at finish',
-      }),
-    );
-    expect(completed.card).not.toHaveProperty('elapsedMarkerPercentage');
-
-    expect(completedOver.card).toEqual(
-      expect.objectContaining({
-        statusLabel: 'Over',
-        statusTone: 'danger',
-        dateLabel: 'Jul 1 - Jul 11 · ended 2 days ago',
-        balanceAmountLabel: '100',
-        balanceMetaLabel: 'EGP over',
-        balanceColor: Colors.dark.negative,
-        progressColor: Colors.dark.negative,
-        progressStatus: 'over',
-        paceLabel: '100 over at finish',
-      }),
-    );
-    expect(completedOver.card).not.toHaveProperty('elapsedMarkerPercentage');
+    ]);
   });
 
   it('reads ends tomorrow for an active plan with one day left and counts days beyond it', () => {
@@ -313,8 +227,8 @@ describe('spending plan helpers', () => {
       today: '2026-07-13',
     });
 
-    expect(oneDay.card.dateLabel).toBe('Jul 8 - Jul 14 · ends tomorrow');
-    expect(twoDays.card.dateLabel).toBe('Jul 8 - Jul 15 · 2 days left');
+    expect(oneDay.card.caption).toBe('8,000 left of 8,000 · ends tomorrow');
+    expect(twoDays.card.caption).toBe('8,000 left of 8,000 · 2 days left');
   });
 
   it('derives unallocated category chip spend without limit or percentage values', () => {
@@ -339,22 +253,14 @@ describe('spending plan helpers', () => {
       color: '#0099FF',
       spent: 125,
     });
-    expect(row.card.chips[0]).toEqual({
-      type: 'category',
-      id: 'cat_travel',
-      category: {
+    expect(row.card.chips).toStrictEqual([
+      {
         id: 'cat_travel',
-        name: 'Travel',
-        icon: 'bag',
-        color: '#0099FF',
-        spent: 125,
-        accessibilityLabel: 'Travel, 125 spent',
+        label: 'Travel',
+        accessibilityLabel: 'Travel',
+        glyph: { icon: 'bag', color: expect.any(String) },
       },
-    });
-    expect(row.card.chips[0]).not.toHaveProperty('category.allocatedAmount');
-    expect(row.card.chips[0]).not.toHaveProperty('category.percentageLabel');
-    expect(row.card.chips[0]).not.toHaveProperty('category.bandColor');
-    expect(row.card.allocationFooterLabel).toBe('0 assigned · 8,000 flexible');
+    ]);
   });
 
   it('computes plans summary from visible rows', () => {
@@ -615,14 +521,6 @@ describe('spending plan helpers', () => {
         isWarning: false,
       },
     ]);
-    expect(row.cardChips).toEqual(
-      expect.arrayContaining([
-        expect.objectContaining({
-          type: 'category',
-          category: expect.objectContaining({ id: 'cat_travel', spent: 125 }),
-        }),
-      ]),
-    );
   });
 
   it('derives honest limit rows and puts the category with no limit on the Flexible card', () => {
@@ -856,37 +754,6 @@ describe('spending plan helpers', () => {
     expect(row.allocationRows.map((allocation) => allocation.categoryId)).toEqual(['cat_travel']);
     expect(row.allocationRows[0].allocatedAmount).toBe(0);
   });
-
-  it('builds compact allocation, category, and overflow chips for plan cards', () => {
-    expect(
-      buildSpendingPlanCardChips({
-        allocationRows: [
-          {
-            categoryId: 'cat_food',
-            categoryName: 'Food',
-            icon: 'food',
-            color: '#caa445',
-            allocatedAmount: 1000,
-            spent: 200,
-            left: 800,
-            pct: 0.2,
-            isOver: false,
-          },
-        ],
-        categoryChips: [
-          { id: 'cat_food', name: 'Food', icon: 'food', color: '#caa445', spent: 200 },
-          { id: 'cat_travel', name: 'Travel', icon: 'bag', color: '#6aa9ff', spent: 100 },
-          { id: 'cat_hotel', name: 'Hotel', icon: 'bed', color: '#64c987', spent: 80 },
-          { id: 'cat_car', name: 'Car', icon: 'car', color: '#ff644e', spent: 40 },
-        ],
-      }),
-    ).toEqual([
-      expect.objectContaining({ type: 'allocation', id: 'cat_food' }),
-      expect.objectContaining({ type: 'category', id: 'cat_travel' }),
-      expect.objectContaining({ type: 'category', id: 'cat_hotel' }),
-      { type: 'more', id: 'more', count: 1 },
-    ]);
-  });
 });
 
 // 0.1 + 0.2 is 0.30000000000000004: a spend one float step past 0.3, a tie to the cent.
@@ -914,8 +781,9 @@ describe('a spend that ties its plan or its allocation to the cent is not over (
     expect(over.row.isOver).toBe(true);
     expect(over.row.status).toBe('over');
     expect(over.row.card).toMatchObject({
-      balanceColor: Colors.dark.negative,
-      progressStatus: 'over',
+      caption: `${formatAmount(0.01)} over ${formatAmount(0.3)} · 5 days left`,
+      bar: { share: 1, color: Colors.dark.budgetOver },
+      amountMetaColor: Colors.dark.negative,
     });
     expect(over.row.allocationRows[0].isOver).toBe(true);
     expect(over.row.allocationRows[0].pct).toBeGreaterThan(1);
@@ -931,8 +799,9 @@ describe('a spend that ties its plan or its allocation to the cent is not over (
     expect(tie.row.isOver).toBe(false);
     expect(tie.row.status).not.toBe('over');
     expect(tie.row.card).toMatchObject({
-      balanceColor: Colors.dark.positive,
-      progressStatus: 'under',
+      caption: `${formatAmount(0)} left of ${formatAmount(0.3)} · 5 days left`,
+      bar: { share: 1, color: Colors.dark.budgetNear },
+      amountMetaColor: Colors.dark.text2,
     });
     expect(tie.row.allocationRows[0]).toMatchObject({ isOver: false, pct: 1 });
     expect(limitRow(tie.row, 'cat_food')).toMatchObject({
@@ -952,7 +821,6 @@ describe('a spend that ties its plan or its allocation to the cent is not over (
 
   it('reads a zero allocation with a spend under half a cent as 0%, and with a spend of 0.01 as over', () => {
     const over = build(0, 0.01, 1000).row;
-    expect(over.card.allocationChips[0].percentageLabel).toBe(Strings.budgetPlansStatusOver);
     expect(limitRow(over, 'cat_food')).toMatchObject({
       progressColor: Colors.dark.budgetOver,
       balanceLabel: Strings.budgetPlansOverStatus,
@@ -960,7 +828,6 @@ describe('a spend that ties its plan or its allocation to the cent is not over (
     });
 
     const leftover = build(0, 5.5e-17, 1000).row;
-    expect(leftover.card.allocationChips[0].percentageLabel).toBe('0%');
     const leftoverRow = limitRow(leftover, 'cat_food');
     expect(leftoverRow).toMatchObject({
       pct: 0,
@@ -1047,34 +914,6 @@ describe('plan percents round a half up, the pace line rounds the exact gap, and
     return { row: rows[0], summary: computeSpendingPlansSummary(rows, '2026-07') };
   };
 
-  const onDayThreeOfThirty = (spent: number) => {
-    const { row } = build({
-      startDate: '2026-07-01',
-      endDate: '2026-07-30',
-      today: '2026-07-03',
-      spent,
-    });
-    return row.card.paceLabel;
-  };
-
-  it('a plan of 1,000 on day 3 of 30 reads 1 pts under pace at 95 spent and 1 pts ahead of pace at 105', () => {
-    const under = Strings.budgetPlansPaceUnder(1);
-    const ahead = Strings.budgetPlansPaceAhead(1);
-
-    expect(onDayThreeOfThirty(95)).toBe(under);
-    expect(onDayThreeOfThirty(105)).toBe(ahead);
-  });
-
-  it('a pace gap whose size rounds to 0 reads On pace: 104 spent on day 3 of 30', () => {
-    expect(onDayThreeOfThirty(104)).toBe(Strings.budgetPlansPaceEven);
-  });
-
-  it('a plan of 1,000 with 145 spent reads 15% used on the card', () => {
-    const { row } = build({ spent: 145 });
-
-    expect(row.card.percentageLabel).toBe(Strings.budgetPlansSummaryUsed(15));
-  });
-
   it('the Plans summary reads 15 used and 15 itemized for one plan of 1,000 with 145 spent and 145 allocated', () => {
     const { summary } = build({ allocated: 145, spent: 145 });
 
@@ -1082,7 +921,7 @@ describe('plan percents round a half up, the pace line rounds the exact gap, and
   });
 
   // 23 days of 40 is 57.49999999999999 in floating point.
-  it('the elapsed marker sits at the whole percent: day 23 of 40 is 58', () => {
+  it("today's tick sits at the whole percent: day 23 of 40 is 58", () => {
     const { row } = build({
       startDate: '2026-07-01',
       endDate: '2026-08-09',
@@ -1090,10 +929,10 @@ describe('plan percents round a half up, the pace line rounds the exact gap, and
       spent: 0,
     });
 
-    expect(row.card.elapsedMarkerPercentage).toBe(58);
+    expect(row.card.bar?.tickPercentage).toBe(58);
   });
 
-  it('an allocation of 200 with 29 spent reads 15% on the chip and in its accessibility label, and the limit row reads its caption and balance, and a zero allocation with 50 spent reads Over', () => {
+  it('the limit row of an allocation of 200 with 29 spent reads its caption and balance, and a zero allocation with 50 spent reads Over', () => {
     const zero = build({ totalAmount: 2000, allocated: 0, spent: 50 }).row;
     expect(limitRow(zero, 'cat_food')).toMatchObject({
       progressColor: Colors.dark.budgetOver,
@@ -1101,23 +940,16 @@ describe('plan percents round a half up, the pace line rounds the exact gap, and
     });
 
     const { row } = build({ allocated: 200, spent: 29 });
-    const chip = row.card.allocationChips[0];
     const detailRow = limitRow(row, 'cat_food');
     const caption = Strings.budgetPlansDetailLimitSpentOf(formatAmount(29), formatAmount(200));
 
-    expect({
-      chip: chip.percentageLabel,
-      chipA11y: chip.accessibilityLabel,
-      detailA11y: detailRow.accessibilityLabel,
-    }).toEqual({
-      chip: '15%',
-      chipA11y: Strings.budgetPlansAllocationChipA11y('Food', '29', '200', 15),
-      detailA11y: Strings.budgetPlansDetailCategoryA11y(
+    expect(detailRow.accessibilityLabel).toBe(
+      Strings.budgetPlansDetailCategoryA11y(
         'Food',
         caption,
         Strings.budgetPlansDetailBalance(formatAmount(171), Strings.budgetPlansLeftStatus),
       ),
-    });
+    );
   });
 
   // 844.9 + 0.05 + 0.05 is 844.9999999999999, which a float quotient prints as 84.
@@ -1310,15 +1142,15 @@ describe('plan detail draws a Category limits card (MA-326)', () => {
     expect(limitRow(row, 'cat_food')).not.toHaveProperty('tag');
   });
 
-  it("moves an active plan's today tick with the day, each day's at its elapsed marker", () => {
+  it("moves an active plan's today tick with the day, each day's at the plan row's tick", () => {
     const onDay = (today: string) =>
       build({ today, limits: { cat_food: 1000 }, spend: { cat_food: 300 } });
     const first = onDay('2026-07-13');
     const second = onDay('2026-07-14');
 
     expect(first.detail.limitsCard?.tickPercentage).toBeDefined();
-    expect(first.detail.limitsCard?.tickPercentage).toBe(first.card.elapsedMarkerPercentage);
-    expect(second.detail.limitsCard?.tickPercentage).toBe(second.card.elapsedMarkerPercentage);
+    expect(first.detail.limitsCard?.tickPercentage).toBe(first.card.bar?.tickPercentage);
+    expect(second.detail.limitsCard?.tickPercentage).toBe(second.card.bar?.tickPercentage);
     expect(second.detail.limitsCard?.tickPercentage).not.toBe(
       first.detail.limitsCard?.tickPercentage,
     );
@@ -1984,4 +1816,250 @@ describe('plan detail draws the Flexible card (MA-327)', () => {
       NON_TEXT_MIN_CONTRAST_RATIO,
     );
   });
+});
+
+describe('a plan row reads its tile, tag, caption, bar and amount by lifecycle (MA-357)', () => {
+  const build = ({
+    startDate = '2026-11-01',
+    endDate = '2026-11-30',
+    today = '2026-11-14',
+    totalAmount = 8000,
+    spent,
+  }: {
+    startDate?: string;
+    endDate?: string;
+    today?: string;
+    totalAmount?: number;
+    spent: number;
+  }) =>
+    buildSpendingPlanRows({
+      plans: [
+        planFixture({
+          name: 'Home office setup',
+          startDate,
+          endDate,
+          totalAmount,
+          categoryRows: [{ plan_id: 'plan_trip', category_id: 'cat_food', allocated_amount: null }],
+        }),
+      ],
+      categories,
+      spendByPlanId: { plan_trip: { cat_food: spent } },
+      selectedMonth: '2026-11',
+      today,
+    })[0].card;
+
+  const amountCode = CURRENCY_CONFIG[Currency.EGP].code;
+  const upcomingTag = () => budgetLimitTag(Strings.budgetPlansStatusUpcoming, 'upcoming');
+
+  it('an active plan reads what is left of its total, its spent figure, and a tick at the day', () => {
+    const card = build({ spent: 7100 });
+
+    expect(card).toMatchObject({
+      accessibilityLabel:
+        'Home office setup, 900 left of 8,000 · 16 days left, 7,100 EGP spent, Watch',
+      dateTile: {
+        month: 'NOV',
+        day: '1',
+        fill: BUDGET_LIMIT_TAGS.watch.fill,
+        ink: BUDGET_LIMIT_TAGS.watch.foreground,
+      },
+      tag: BUDGET_LIMIT_TAGS.watch,
+      caption: '900 left of 8,000 · 16 days left',
+      amountLabel: '7,100',
+      amountCode,
+      amountMeta: Strings.budgetPlansSpentStatus,
+      amountMetaColor: Colors.dark.text2,
+      dimmed: false,
+    });
+    expect(card.bar).toStrictEqual({
+      share: 0.8875,
+      color: budgetBandColor(7100, 8000),
+      tickPercentage: 47,
+    });
+  });
+
+  it('an active plan over its total reads the overage, a full bar in the over colour, and its meta in negative', () => {
+    const card = build({ spent: 8260 });
+
+    expect(card).toMatchObject({
+      tag: BUDGET_LIMIT_TAGS.over,
+      caption: '260 over 8,000 · 16 days left',
+      amountLabel: '8,260',
+      amountMeta: Strings.budgetPlansSpentStatus,
+      amountMetaColor: Colors.dark.negative,
+      dimmed: false,
+    });
+    expect(card.bar).toStrictEqual({
+      share: 1,
+      color: Colors.dark.budgetOver,
+      tickPercentage: 47,
+    });
+  });
+
+  it('an upcoming plan reads its dates and planned total, with no bar', () => {
+    const card = build({
+      startDate: '2026-11-16',
+      endDate: '2026-11-22',
+      totalAmount: 4500,
+      spent: 100,
+    });
+
+    expect(card).toMatchObject({
+      accessibilityLabel:
+        'Home office setup, 16 – 22 Nov · starts in 2 days, 4,500 EGP planned, Upcoming',
+      dateTile: {
+        month: 'NOV',
+        day: '16',
+        fill: upcomingTag().fill,
+        ink: upcomingTag().foreground,
+      },
+      tag: upcomingTag(),
+      caption: '16 – 22 Nov · starts in 2 days',
+      amountLabel: '4,500',
+      amountCode,
+      amountMeta: Strings.budgetPlansPlannedMeta,
+      amountMetaColor: Colors.dark.text2,
+      dimmed: false,
+    });
+    expect(card).not.toHaveProperty('bar');
+  });
+
+  it('an upcoming plan already over its total keeps its planned figure and its meta in text2', () => {
+    const card = build({
+      startDate: '2026-11-16',
+      endDate: '2026-11-22',
+      totalAmount: 1000,
+      spent: 1200,
+    });
+
+    expect(card).toMatchObject({
+      tag: upcomingTag(),
+      amountLabel: '1,000',
+      amountMeta: Strings.budgetPlansPlannedMeta,
+      amountMetaColor: Colors.dark.text2,
+    });
+    expect(card).not.toHaveProperty('bar');
+  });
+
+  it('an ended plan over its total reads Over and its actual figure, dimmed, with no tick', () => {
+    const card = build({ endDate: '2026-11-05', totalAmount: 2000, spent: 2260 });
+
+    expect(card).toMatchObject({
+      dateTile: { fill: upcomingTag().fill, ink: upcomingTag().foreground },
+      tag: BUDGET_LIMIT_TAGS.over,
+      caption: '260 over 2,000 · ended 9 days ago',
+      amountLabel: '2,260',
+      amountMeta: Strings.budgetPlansActualMeta,
+      amountMetaColor: Colors.dark.negative,
+      dimmed: true,
+    });
+    expect(card.bar).toStrictEqual({ share: 1, color: Colors.dark.budgetOver });
+  });
+
+  it('an ended plan within its total at 85% reads Within limit, never Watch, dimmed, with no tick', () => {
+    const card = build({ endDate: '2026-11-05', totalAmount: 2000, spent: 1700 });
+
+    expect(card).toMatchObject({
+      tag: budgetLimitTag(Strings.budgetPlansHeroWithinLimit, 'onTrack'),
+      caption: '300 left of 2,000 · ended 9 days ago',
+      amountLabel: '1,700',
+      amountMeta: Strings.budgetPlansActualMeta,
+      amountMetaColor: Colors.dark.text2,
+      dimmed: true,
+    });
+    expect(card.bar).toStrictEqual({ share: 0.85, color: budgetBandColor(1700, 2000) });
+  });
+
+  it.each([499.99, 500, 799.99, 800, 899.99, 900])(
+    'the bar of a plan of 1,000 with %d spent takes its band colour',
+    (spent) => {
+      expect(build({ totalAmount: 1000, spent }).bar?.color).toBe(budgetBandColor(spent, 1000));
+    },
+  );
+
+  it('the day after its last day, a plan moves its tag, its caption timing and its tick', () => {
+    const onDay = (today: string) => build({ endDate: '2026-11-14', today, spent: 7100 });
+    const lastDay = onDay('2026-11-14');
+    const nextDay = onDay('2026-11-15');
+
+    expect(lastDay).toMatchObject({
+      tag: { label: Strings.budgetPlansStatusOnTrack },
+      caption: '900 left of 8,000 · ends today',
+      bar: { tickPercentage: 100 },
+    });
+    expect(nextDay).toMatchObject({
+      tag: { label: Strings.budgetPlansHeroWithinLimit },
+      caption: '900 left of 8,000 · ended yesterday',
+    });
+    expect(nextDay.bar).not.toHaveProperty('tickPercentage');
+  });
+});
+
+describe('buildSpendingPlanCardChips (MA-357)', () => {
+  const chipsOf = (
+    names: string[],
+    { limited = [], color = '#6AA9FF' }: { limited?: string[]; color?: string } = {},
+  ) =>
+    buildSpendingPlanCardChips({
+      allocationRows: limited.map((name) => ({
+        categoryId: name,
+        categoryName: name,
+        icon: 'tag',
+        color,
+        allocatedAmount: 1000,
+        spent: 200,
+        left: 800,
+        pct: 0.2,
+        isOver: false,
+      })),
+      categoryChips: names.map((name) => ({ id: name, name, icon: 'tag', color, spent: 200 })),
+    });
+  const more = (count: number) => ({
+    id: 'more',
+    label: Strings.budgetPlanMoreCategoriesCount(count),
+    accessibilityLabel: Strings.budgetPlansMoreCategoriesA11y(count),
+  });
+
+  it('shows three categories as three glyph-and-name chips with no amount and no more chip', () => {
+    const chip = (name: string) => ({
+      id: name,
+      label: name,
+      accessibilityLabel: name,
+      glyph: { icon: 'tag', color: expect.any(String) },
+    });
+
+    expect(chipsOf(['Food', 'Travel', 'Hotel'], { limited: ['Food'] })).toStrictEqual([
+      chip('Food'),
+      chip('Travel'),
+      chip('Hotel'),
+    ]);
+  });
+
+  it.each([
+    { names: ['Food', 'Travel', 'Hotel', 'Car'], hidden: 2 },
+    { names: ['Food', 'Travel', 'Hotel', 'Car', 'Gifts'], hidden: 3 },
+  ])('shows the first two of $names.length categories, then more for $hidden', (input) => {
+    const chips = chipsOf(input.names);
+
+    expect(chips.map((chip) => chip.id)).toEqual(['Food', 'Travel', 'more']);
+    expect(chips[2]).toStrictEqual(more(input.hidden));
+  });
+
+  it('puts a limited category that is last in the plan first', () => {
+    const chips = chipsOf(['Food', 'Travel', 'Hotel', 'Car'], { limited: ['Car'] });
+
+    expect(chips.map((chip) => chip.id)).toEqual(['Car', 'Food', 'more']);
+    expect(chips[2]).toStrictEqual(more(2));
+  });
+
+  it.each(['#2A3A4F', '#6AA9FF', '#FFF2CC'])(
+    'gives a %s category a glyph that clears 3:1 on the chip fill',
+    (color) => {
+      const glyph = chipsOf(['Food'], { color })[0].glyph;
+      if (glyph === undefined) throw new Error('Expected a chip glyph');
+
+      const fill = mixHex(Colors.dark.surfaceEl, CoreTokens.surface, 0.4);
+      expect(contrastRatio(glyph.color, fill)).toBeGreaterThanOrEqual(NON_TEXT_MIN_CONTRAST_RATIO);
+    },
+  );
 });

@@ -159,14 +159,12 @@ describe('useBudget spending plans', () => {
         status: 'upcoming',
       }),
     );
-    expect(planRow.card.statusLabel).toBe('Upcoming');
-    expect(planRow.card.dateLabel).toBe('Jul 18 - Jul 21 · starts in 5 days');
-    expect(planRow.card.balanceAmountLabel).toBe('6,800');
-    expect(planRow.card.balanceMetaLabel).toBe('EGP left');
-    expect(planRow.card.spentLabel).toBe('1,200 / 8,000 spent');
-    expect(planRow.card.percentageLabel).toBe('15% used');
-    expect(planRow.card.openDetailsAccessibilityLabel).toBe('Open Alexandria weekend details');
-    expect(planRow.card.balanceAccessibilityLabel).toBe('6,800 EGP left');
+    expect(planRow.card).toMatchObject({
+      caption: '18 – 21 Jul · starts in 5 days',
+      amountLabel: '8,000',
+      accessibilityLabel:
+        'Alexandria weekend, 18 – 21 Jul · starts in 5 days, 8,000 EGP planned, Upcoming',
+    });
     expect(result.current.state.spendingPlansSummary).toEqual({
       planned: 8000,
       spent: 1200,
@@ -224,6 +222,28 @@ describe('useBudget spending plans', () => {
     const { result } = await renderHook(() => useBudget());
 
     expect(result.current.state).not.toHaveProperty('overall');
+  });
+
+  it('reads a plan row for the new day when the local day changes with the tab open (MA-357)', async () => {
+    const { result } = await renderHook(() => useBudget());
+    const card = () => result.current.state.spendingPlanRows[0].card;
+
+    expect(card()).toMatchObject({
+      tag: { label: Strings.budgetPlansStatusUpcoming },
+      caption: '18 – 21 Jul · starts in 5 days',
+    });
+    expect(card()).not.toHaveProperty('bar');
+
+    jest.setSystemTime(new Date(2026, 6, 18, 0, 0, 1));
+    await act(async () => {
+      emitLocalDay('2026-07-18');
+    });
+
+    expect(card()).toMatchObject({
+      tag: { label: Strings.budgetPlansStatusOnTrack },
+      caption: '6,800 left of 8,000 · 3 days left',
+      bar: { tickPercentage: 25 },
+    });
   });
 
   it('routes plan cards to the full-screen plan details screen', async () => {

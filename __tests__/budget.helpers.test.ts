@@ -2,6 +2,8 @@ import { CURRENCY_CONFIG } from '@/constants/currency';
 import { BudgetGroup, CategoryType, Currency } from '@/constants/enums';
 import { Strings } from '@/constants/strings';
 import { Colors } from '@/constants/theme';
+import { BADGE_TEXT_MIN_CONTRAST } from '@/modules/accounts/constants/account_badge_color';
+import { contrastRatio } from '@/modules/accounts/constants/account_palette';
 import type { Budget } from '@/modules/budget/entities/budget.entity';
 import {
   buildBudgetCopyRows,
@@ -27,7 +29,11 @@ import {
   buildBudgetHeroListModel,
   buildBudgetHeroSkeletonModel,
 } from '@/modules/budget/screens/budget/budget_categories_summary.helpers';
-import { BUDGET_HEALTH_ICONS, BUDGET_LIMIT_TAGS } from '@/modules/budget/utils/budget_hero';
+import {
+  BUDGET_HEALTH_ICONS,
+  BUDGET_LIMIT_TAGS,
+  budgetLimitTag,
+} from '@/modules/budget/utils/budget_hero';
 import { BUDGET_WARNING_PERCENT, budgetBandColor } from '@/modules/budget/utils/budget_summary';
 import type { Category } from '@/modules/categories/entities/category.entity';
 import {
@@ -1445,4 +1451,25 @@ describe('the budget tab ring card rows (MA-299)', () => {
     expect(twoBudgetRow(1700).unassigned?.amountLabel).toBe(formatAmount(200));
     expect(twoBudgetRow(1500).unassigned).toBeUndefined();
   });
+});
+
+describe('budgetLimitTag (MA-357)', () => {
+  it.each([
+    { status: 'upcoming', icon: 'calendar-outline', label: Strings.budgetPlansStatusUpcoming },
+    {
+      status: 'onTrack',
+      icon: BUDGET_HEALTH_ICONS['on-track'],
+      label: Strings.budgetPlansStatusOnTrack,
+    },
+  ] as const)(
+    'gives $status its icon and a foreground that clears 4.5:1 on its fill',
+    ({ status, icon, label }) => {
+      const tag = budgetLimitTag(label, status);
+
+      expect(tag).toMatchObject({ label, icon });
+      expect(contrastRatio(tag.foreground, tag.fill)).toBeGreaterThanOrEqual(
+        BADGE_TEXT_MIN_CONTRAST,
+      );
+    },
+  );
 });
